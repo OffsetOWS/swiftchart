@@ -648,6 +648,32 @@ def test_pair_specific_news_uses_compact_formatter_without_raw_stability_fields(
     assert hermes.calls == []
 
 
+def test_pair_specific_news_timeout_is_shown_without_inventing_context(tmp_path):
+    class NoContext:
+        async def fetch(self, text):
+            return None
+
+    class NoHermes:
+        async def respond(self, **kwargs):
+            raise AssertionError("pair news fallback must remain on the compact path")
+
+    service = TradingAgentService(
+        settings(tmp_path), orchestrator=NoHermes(), grok=NoContext(),
+        sessions=ConversationStore(tmp_path / "pair-news-timeout.db"),
+        response_context=SmartResponseContextBuilder(
+            SmartContextTools(snapshot=smart_snapshot(), signals=[]), forex_open=lambda: True,
+        ),
+        tool_executor=PayloadExecutor(),
+    )
+
+    response = asyncio.run(service.handle_message(
+        chat_id=99, user_id=42, text="Give me EURUSD outlook and latest news",
+    ))
+
+    assert "\nNews:\nCurrent news lookup timed out; no unverified headline was added." in response
+    assert "unexpected raw analysis" not in response
+
+
 class InformationalOrchestrator:
     def __init__(self, response="General outlook answered"):
         self.calls = []

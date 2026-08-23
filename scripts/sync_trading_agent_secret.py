@@ -34,7 +34,7 @@ DEFAULTS = {
     "XAI_API_KEY": "",
     "XAI_API_BASE_URL": "https://api.x.ai/v1",
     "TRADING_AGENT_GROK_MODEL": "grok-4.6",
-    "TRADING_AGENT_GROK_TIMEOUT_SECONDS": "8",
+    "TRADING_AGENT_GROK_TIMEOUT_SECONDS": "20",
     "CMC_API_KEY": "",
 }
 

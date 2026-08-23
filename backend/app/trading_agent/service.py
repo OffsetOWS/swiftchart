@@ -224,6 +224,11 @@ class TradingAgentService:
                         context=current_context,
                     )
                     response = render_market_context(response, assessment, current_context)
+                elif route.needs_news:
+                    response = (
+                        f"{response}\n\nNews:\n"
+                        "Current news lookup timed out; no unverified headline was added."
+                    )
             if response is None:
                 path = "hermes"
                 smart_prompt = smart.prompt_block if smart else None
