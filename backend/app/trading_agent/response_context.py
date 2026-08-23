@@ -16,7 +16,10 @@ from app.trading_agent.scope import ALLOWED_CRYPTO_ASSETS
 from app.trading_agent.tools import SwiftChartReadOnlyTools
 
 
-FULL_ANALYSIS_PATTERN = re.compile(r"\b(full|detailed|comprehensive|deep)\s+(analysis|report|breakdown)\b", re.I)
+FULL_ANALYSIS_PATTERN = re.compile(
+    r"\b(?:(full|detailed|comprehensive|deep)\s+(analysis|report|breakdown)|show everything|all details)\b",
+    re.I,
+)
 VALID_SIGNAL_STATUSES = frozenset({"PENDING_ENTRY", "OPEN", "TP1_HIT_TP2_RUNNING"})
 NO_ENTRY_DECISIONS = frozenset({"WAIT", "WAIT_FOR_RETEST", "WAIT_FOR_REJECTION", "NO_TRADE"})
 
@@ -129,13 +132,13 @@ def _wait_condition(snapshot: dict[str, Any], signals: list[dict[str, Any]], *, 
     decision = str(snapshot.get("decision") or "NO_TRADE").upper()
     levels = _dict(snapshot.get("levels"))
     if not market_open:
-        return "Wait for the market to reopen, then revalidate the signal, zone, structure, and risk before entry."
+        return "Wait for market reopen and entry revalidation."
     if decision == "WAIT_FOR_RETEST" and _number(levels.get("retest")):
         return f"Price must retest {_price(levels['retest'])} and SwiftChart must confirm the retest."
     if decision == "WAIT_FOR_REJECTION" and _number(levels.get("confirmation")):
         return f"Price must reject the validated zone and confirm beyond {_price(levels['confirmation'])}."
     if decision == "NO_TRADE":
-        return "SwiftChart must change from NO_TRADE and publish a validated setup with entry, SL, and targets."
+        return "SwiftChart must publish a validated setup with entry, SL, and targets."
     if not signals:
         return "A new validated SwiftChart signal with entry, SL, TP1, and TP2 must be published."
     return "SwiftChart must confirm the pending setup and provide a valid order type before entry."
@@ -266,20 +269,64 @@ class SmartResponseContext:
 
     @property
     def compact_reply(self) -> str:
-        excluded = (
-            "[VERIFIED ",
-            "[END VERIFIED",
-            "Response mode:",
-            "Priority:",
-            "Current SwiftChart decision:",
-            "Response rules:",
-        )
-        lines = [
-            line.replace("Header: ", "", 1)
-            for line in self.prompt_block.splitlines()
-            if line and not line.startswith(excluded)
-        ]
-        return "\n".join(lines)
+        source = self.prompt_block.splitlines()
+
+        def value(prefix: str) -> str | None:
+            return next((line[len(prefix):] for line in source if line.startswith(prefix)), None)
+
+        header = value("Header: ") or self.symbol
+        market = (value("Market: ") or "unknown").lower()
+        last = value("Last: ") or "unavailable"
+        bias = value("Bias: ")
+        output = [header, "", f"Market {market} | Last: {last}"]
+        if bias:
+            output.append(f"Bias: {bias}")
+
+        valid_order = next((line for line in source if line in {"BUY LIMIT", "SELL LIMIT", "MARKET"}), None)
+        entry = value("Entry zone: ")
+        sl = value("SL: ")
+        tp1 = value("TP1: ")
+        tp2 = value("TP2: ")
+        invalidation = value("Invalidation: ")
+        no_entry = "NO ENTRY YET" in source
+        output.append("")
+        if entry:
+            label = f"Entry ({valid_order}):" if valid_order else "Entry:"
+            output.append(f"{label} {entry.replace(' - ', '–')}")
+        elif no_entry:
+            output.append("NO ENTRY YET")
+        if sl:
+            output.append(f"SL: {sl}")
+        if tp1:
+            output.append(f"TP1: {tp1}")
+        if tp2:
+            output.append(f"TP2: {tp2}")
+        if invalidation:
+            output.append(f"Invalidation: {invalidation}")
+        trigger = value("What would change it: ")
+        if trigger:
+            output.append(trigger)
+
+        reason_heading = "Why this setup:" if "Why this setup:" in source else "Why it is weak:"
+        if reason_heading in source:
+            start = source.index(reason_heading) + 1
+            reasons = []
+            for line in source[start:]:
+                if not line.startswith("- "):
+                    break
+                reasons.append(line[2:])
+            if reasons:
+                output.extend(["", "Why:", *reasons[:3]])
+
+        warning = value("Data warning: ")
+        if warning:
+            output.extend(["", f"Data: {warning}"])
+        if "New context:" in source:
+            start = source.index("New context:") + 1
+            changes = [line[2:] for line in source[start:] if line.startswith("- ")][:2]
+            if changes:
+                output.extend(["", "New context:", *changes])
+        return "\n".join(output)
 
 
 class SmartResponseContextBuilder:

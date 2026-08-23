@@ -83,20 +83,12 @@ def render_market_context(reply: str, assessment: MarketContextAssessment, conte
     if lines and assessment.final_presentation != assessment.technical_decision:
         symbol = lines[0].split(" — ", 1)[0]
         lines[0] = f"{symbol} — {assessment.final_presentation}"
-    timing = (
-        f" in {assessment.event_minutes} minutes"
-        if assessment.event_minutes is not None
-        else ""
-    )
-    macro = [
-        "",
-        "Macro context",
-        f"Technical: {assessment.technical_decision} | Technical confidence: "
-        f"{assessment.technical_confidence if assessment.technical_confidence is not None else 'unavailable'}%",
-        f"Alignment: {assessment.alignment.title()} ({assessment.confidence_modifier:+g})",
-        f"Event risk: {assessment.event_risk}{timing}",
-        assessment.summary,
-    ]
+    news: list[str] = []
     if context.text:
-        macro.append(context.text.splitlines()[0][:240])
-    return "\n".join([*lines, *macro])
+        news.append(context.text.splitlines()[0][:240])
+    if assessment.event_risk == "HIGH":
+        timing = f" in {assessment.event_minutes} minutes" if assessment.event_minutes is not None else ""
+        news.append(f"High-impact event risk{timing}; any valid entry is temporarily gated.")
+    if not news:
+        return "\n".join(lines)
+    return "\n".join([*lines, "", "News:", *news[:2]])

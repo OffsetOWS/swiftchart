@@ -353,7 +353,7 @@ def test_agent_prompt_makes_news_informational_without_changing_swiftchart_rules
     assert "BTC, ETH, and HYPE" in SYSTEM_PROMPT
     assert "never override, modify" in SYSTEM_PROMPT
     assert "Markdown tables" in SYSTEM_PROMPT
-    assert "roughly 1,200 characters" in SYSTEM_PROMPT
+    assert "roughly 700 characters" in SYSTEM_PROMPT
     assert "simple follow-up" in SYSTEM_PROMPT
 
 
@@ -454,10 +454,46 @@ def test_full_analysis_is_long_form_opt_in_only():
 
     compact = asyncio.run(builder.build("Analyze EURUSD"))
     detailed = asyncio.run(builder.build("Give me a full analysis of EURUSD"))
+    show_everything = asyncio.run(builder.build("Show everything for EURUSD"))
 
     assert "Response mode: CONCISE" in compact.prompt_block
     assert "Response mode: FULL ANALYSIS" in detailed.prompt_block
+    assert "Response mode: FULL ANALYSIS" in show_everything.prompt_block
     assert "In FULL ANALYSIS mode, details may be longer" in detailed.prompt_block
+
+
+def test_default_pair_reply_is_compact_and_contains_only_core_trade_fields():
+    builder = SmartResponseContextBuilder(
+        SmartContextTools(snapshot=smart_snapshot(), signals=[validated_long_signal()]),
+        forex_open=lambda: True,
+    )
+
+    result = asyncio.run(builder.build("Analyze EURUSD"))
+    reply = result.compact_reply
+
+    assert reply.startswith("EURUSD — BUY\n\nMarket open | Last: 1.105")
+    assert "Bias: Bullish | HTF: Bullish" in reply
+    assert "Entry (BUY LIMIT): 1.1–1.101" in reply
+    assert "SL: 1.097" in reply
+    assert "TP1: 1.11" in reply
+    assert "TP2: 1.115" in reply
+    assert "\nWhy:\n" in reply
+    assert len(reply.splitlines()) <= 16
+    for omitted in ("Plan:", "Confidence/context:", "Priority:", "Response rules:", "Technical confidence"):
+        assert omitted not in reply
+
+
+def test_detailed_pair_analysis_keeps_extended_context_as_explicit_opt_in():
+    builder = SmartResponseContextBuilder(
+        SmartContextTools(snapshot=smart_snapshot(), signals=[validated_long_signal()]),
+        forex_open=lambda: True,
+    )
+
+    result = asyncio.run(builder.build("Show everything for EURUSD"))
+
+    assert "Response mode: FULL ANALYSIS" in result.prompt_block
+    assert "Confidence/context: 82; BULLISH" in result.prompt_block
+    assert "Response rules:" in result.prompt_block
 
 
 @pytest.mark.parametrize(
@@ -679,7 +715,7 @@ def test_live_entry_request_remains_blocked_when_market_is_closed(tmp_path):
         chat_id=99, user_id=42, text="Give me a live EURUSD entry",
     ))
 
-    assert "Market: CLOSED" in response
+    assert "Market closed | Last: 1.105" in response
     assert "NO ENTRY YET" in response
     assert "reopen" in response
 
@@ -765,7 +801,7 @@ def test_smart_context_says_no_entry_yet_for_invalid_setup():
 
     assert "Priority: NO TRADE" in result.prompt_block
     assert "NO ENTRY YET" in result.prompt_block
-    assert "SwiftChart must change from NO_TRADE" in result.prompt_block
+    assert "SwiftChart must publish a validated setup" in result.prompt_block
 
 
 def test_smart_context_closed_market_requires_revalidation():
@@ -778,7 +814,7 @@ def test_smart_context_closed_market_requires_revalidation():
 
     assert "Market: CLOSED" in result.prompt_block
     assert "NO ENTRY YET" in result.prompt_block
-    assert "Wait for the market to reopen, then revalidate" in result.prompt_block
+    assert "Wait for market reopen and entry revalidation" in result.prompt_block
     assert "BUY LIMIT" not in result.prompt_block
 
 
