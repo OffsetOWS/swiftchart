@@ -14,6 +14,16 @@ backend/*.db-*
 *.db-*
 execution_bot.db
 execution_bot*.db-*
+.swiftchart_trading_agent.db
+logs/trading-agent.log*
+.swiftchart_trading_agent_hermes/
+.tmp-*/
+cdk.out/
+infra/trading-agent/cdk.out/
+infra/trading-agent/node_modules/
+infra/trading-agent/cdk-outputs.json
+*.pem
+*.key
 
 frontend/node_modules/
 frontend/dist/
@@ -25,3 +35,5 @@ propr_scalper.py
 config.json
 .vercel
 .env*
+!.env.example
+!**/.env.example

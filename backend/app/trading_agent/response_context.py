@@ -1,0 +1,353 @@
+from __future__ import annotations
+
+import asyncio
+from dataclasses import dataclass
+import hashlib
+import json
+import re
+from typing import Any, Callable
+
+from pydantic import BaseModel
+
+from app.forex.config import SUPPORTED_FOREX_PAIRS
+from app.forex.market_data import forex_market_is_open
+from app.trading_agent.grok import GrokContext
+from app.trading_agent.scope import ALLOWED_CRYPTO_ASSETS
+from app.trading_agent.tools import SwiftChartReadOnlyTools
+
+
+FULL_ANALYSIS_PATTERN = re.compile(r"\b(full|detailed|comprehensive|deep)\s+(analysis|report|breakdown)\b", re.I)
+VALID_SIGNAL_STATUSES = frozenset({"PENDING_ENTRY", "OPEN", "TP1_HIT_TP2_RUNNING"})
+NO_ENTRY_DECISIONS = frozenset({"WAIT", "WAIT_FOR_RETEST", "WAIT_FOR_REJECTION", "NO_TRADE"})
+
+
+def _dict(value: Any) -> dict[str, Any]:
+    if isinstance(value, BaseModel):
+        return value.model_dump(mode="json")
+    return value if isinstance(value, dict) else {}
+
+
+def _list(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else []
+
+
+def _number(value: Any) -> float | None:
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return None
+    return result if result > 0 else None
+
+
+def _price(value: Any) -> str:
+    number = _number(value)
+    if number is None:
+        return "unavailable"
+    return f"{number:.8f}".rstrip("0").rstrip(".")
+
+
+def detect_market(message: str) -> tuple[str, str] | None:
+    if re.search(r"\b(gold|xau(?:usd)?)\b", (message or "").lower()) and "XAUUSD" in SUPPORTED_FOREX_PAIRS:
+        return "forex", "XAUUSD"
+    compact = re.sub(r"[^A-Z0-9]", "", (message or "").upper())
+    for symbol in sorted(SUPPORTED_FOREX_PAIRS, key=len, reverse=True):
+        if symbol in compact:
+            return "forex", symbol
+    for asset in sorted(ALLOWED_CRYPTO_ASSETS, key=len, reverse=True):
+        if re.search(rf"\b{re.escape(asset)}(?:USDT|USD)?\b", (message or "").upper()):
+            return "crypto", asset
+    return None
+
+
+def _fingerprint(value: Any) -> str:
+    encoded = json.dumps(value, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()[:16]
+
+
+def _signal_dicts(payload: dict[str, Any], market_type: str) -> list[dict[str, Any]]:
+    keys = ("signals",) if market_type == "forex" else ("ideas", "pending_setups")
+    result: list[dict[str, Any]] = []
+    for key in keys:
+        for item in _list(payload.get(key)):
+            normalized = _dict(item)
+            if normalized:
+                result.append(normalized)
+    return result
+
+
+def _signal_levels(signal: dict[str, Any]) -> dict[str, Any]:
+    zone = signal.get("entry_zone")
+    if isinstance(zone, (list, tuple)) and len(zone) >= 2:
+        entry_low, entry_high = zone[0], zone[1]
+    else:
+        entry_low = signal.get("entry_low") or signal.get("entry_zone_low")
+        entry_high = signal.get("entry_high") or signal.get("entry_zone_high")
+    return {
+        "entry_low": _number(entry_low),
+        "entry_high": _number(entry_high),
+        "stop_loss": _number(signal.get("stop_loss") or signal.get("sl")),
+        "tp1": _number(signal.get("take_profit_1") or signal.get("tp1")),
+        "tp2": _number(signal.get("take_profit_2") or signal.get("tp2")),
+    }
+
+
+def _order_type(signal: dict[str, Any], snapshot: dict[str, Any]) -> str | None:
+    explicit = str(signal.get("order_type") or signal.get("entry_type") or "").upper().replace(" ", "_")
+    if explicit in {"BUY_LIMIT", "SELL_LIMIT", "MARKET"}:
+        return explicit.replace("_", " ")
+    levels = _signal_levels(signal)
+    current = _number(snapshot.get("current_price") or signal.get("latest_price"))
+    direction = str(signal.get("direction") or "").upper()
+    if current is None or levels["entry_low"] is None or levels["entry_high"] is None:
+        return None
+    if direction in {"LONG", "BUY"} and current > levels["entry_high"]:
+        return "BUY LIMIT"
+    if direction in {"SHORT", "SELL"} and current < levels["entry_low"]:
+        return "SELL LIMIT"
+    return None
+
+
+def _valid_plan(signal: dict[str, Any], snapshot: dict[str, Any], *, market_open: bool) -> bool:
+    if not market_open:
+        return False
+    direction = str(signal.get("direction") or "").upper()
+    status = str(signal.get("status") or signal.get("opportunity_status") or "PENDING_ENTRY").upper()
+    decision = str(snapshot.get("decision") or signal.get("regime_trade_decision") or direction).upper()
+    levels = _signal_levels(signal)
+    expected = "LONG" if direction in {"LONG", "BUY"} else "SHORT" if direction in {"SHORT", "SELL"} else ""
+    return bool(
+        expected
+        and status in VALID_SIGNAL_STATUSES
+        and decision not in NO_ENTRY_DECISIONS
+        and (decision in {expected, "TRADE_ALLOWED"} or not snapshot.get("decision"))
+        and _order_type(signal, snapshot)
+        and all(levels.values())
+    )
+
+
+def _wait_condition(snapshot: dict[str, Any], signals: list[dict[str, Any]], *, market_open: bool) -> str:
+    decision = str(snapshot.get("decision") or "NO_TRADE").upper()
+    levels = _dict(snapshot.get("levels"))
+    if not market_open:
+        return "Wait for the market to reopen, then revalidate the signal, zone, structure, and risk before entry."
+    if decision == "WAIT_FOR_RETEST" and _number(levels.get("retest")):
+        return f"Price must retest {_price(levels['retest'])} and SwiftChart must confirm the retest."
+    if decision == "WAIT_FOR_REJECTION" and _number(levels.get("confirmation")):
+        return f"Price must reject the validated zone and confirm beyond {_price(levels['confirmation'])}."
+    if decision == "NO_TRADE":
+        return "SwiftChart must change from NO_TRADE and publish a validated setup with entry, SL, and targets."
+    if not signals:
+        return "A new validated SwiftChart signal with entry, SL, TP1, and TP2 must be published."
+    return "SwiftChart must confirm the pending setup and provide a valid order type before entry."
+
+
+def _changes(previous: dict[str, Any] | None, current: dict[str, Any]) -> list[str]:
+    if not previous:
+        return []
+    labels = {
+        "market_open": "Market open/closed state changed",
+        "signal": "Signal or active-trade state changed",
+        "decision": "SwiftChart decision changed",
+        "structure": "Bias, BOS/structure, or HTF context changed",
+        "zones": "A tracked zone changed state or touch status",
+        "strength": "Currency-strength context changed",
+        "volume_profile": "Volume-profile context changed",
+        "news": "New macro/news context is available",
+    }
+    return [label for key, label in labels.items() if previous.get(key) != current.get(key)]
+
+
+@dataclass(frozen=True)
+class SmartResponseContext:
+    market_type: str
+    symbol: str
+    prompt_block: str
+    state: dict[str, Any]
+    changes: tuple[str, ...]
+
+    @property
+    def compact_reply(self) -> str:
+        excluded = (
+            "[VERIFIED ",
+            "[END VERIFIED",
+            "Response mode:",
+            "Priority:",
+            "Current SwiftChart decision:",
+            "Response rules:",
+        )
+        lines = [
+            line.replace("Header: ", "", 1)
+            for line in self.prompt_block.splitlines()
+            if line and not line.startswith(excluded)
+        ]
+        return "\n".join(lines)
+
+
+class SmartResponseContextBuilder:
+    def __init__(
+        self,
+        tools: SwiftChartReadOnlyTools,
+        *,
+        forex_open: Callable[[], bool] = forex_market_is_open,
+    ) -> None:
+        self.tools = tools
+        self.forex_open = forex_open
+
+    async def build(
+        self,
+        message: str,
+        *,
+        previous: dict[str, Any] | None = None,
+        current_context: GrokContext | None = None,
+        tool_payloads: dict[str, dict[str, Any]] | None = None,
+    ) -> SmartResponseContext | None:
+        detected = detect_market(message)
+        if detected is None:
+            return None
+        market_type, symbol = detected
+        common = {"market_type": market_type, "symbol": symbol, "timeframe": "1H"}
+        if tool_payloads is not None:
+            payloads = [
+                tool_payloads.get("get_market_snapshot", {}),
+                tool_payloads.get("scan_forex" if market_type == "forex" else "scan_crypto", {}),
+                tool_payloads.get("get_active_trades", {}),
+                tool_payloads.get("get_currency_strength", {}),
+                tool_payloads.get("get_volume_profile", {}),
+            ]
+        elif market_type == "forex":
+            calls = (
+                self.tools.get_market_snapshot(common),
+                self.tools.scan_forex({"symbol": symbol, "limit": 10}),
+                self.tools.get_active_trades({"market_type": "forex", "symbol": symbol, "limit": 10}),
+                self.tools.get_currency_strength({"horizon": "24H"}),
+                self.tools.get_volume_profile(common),
+            )
+            raw = await asyncio.gather(*calls, return_exceptions=True)
+            payloads = [item if isinstance(item, dict) else {} for item in raw]
+        else:
+            calls = (
+                self.tools.get_market_snapshot(common),
+                self.tools.scan_crypto(common),
+                self.tools.get_active_trades({"market_type": "crypto", "symbol": symbol, "limit": 10}),
+                asyncio.sleep(0, result={}),
+                self.tools.get_volume_profile(common),
+            )
+            raw = await asyncio.gather(*calls, return_exceptions=True)
+            payloads = [item if isinstance(item, dict) else {} for item in raw]
+        snapshot = _dict(payloads[0].get("snapshot")) if market_type == "forex" else payloads[0]
+        signals = _signal_dicts(payloads[1], market_type)
+        active = payloads[2]
+        strength = payloads[3]
+        volume_profile = payloads[4]
+        market_open = self.forex_open() if market_type == "forex" else True
+        signal = signals[0] if signals else {}
+        technical_confidence = signal.get("setup_score") or signal.get("final_score")
+        if technical_confidence is None and snapshot.get("bias_confidence") is not None:
+            technical_confidence = round(float(snapshot["bias_confidence"]) * 100, 1)
+        zones = [
+            (zone.get("id") or zone.get("zone_id"), zone.get("state"), zone.get("touch_count"))
+            for key in ("buy_zones", "sell_zones")
+            for zone in _list(snapshot.get(key))
+            if isinstance(zone, dict)
+        ]
+        state = {
+            "market_open": market_open,
+            "signal": _fingerprint({
+                "id": signal.get("id"),
+                "status": signal.get("status") or signal.get("opportunity_status"),
+                "active": active,
+            }),
+            "decision": snapshot.get("decision") or signal.get("regime_trade_decision"),
+            "technical_confidence": technical_confidence,
+            "structure": _fingerprint({
+                "bias": snapshot.get("bias"),
+                "bias_reason": snapshot.get("bias_reason"),
+                "htf": snapshot.get("htf_context"),
+                "regime": snapshot.get("regime"),
+            }),
+            "zones": _fingerprint(zones),
+            "strength": _fingerprint(strength),
+            "volume_profile": _fingerprint({
+                key: volume_profile.get(key)
+                for key in ("poc", "value_area_high", "value_area_low", "delta_percentage")
+            }),
+            "news": _fingerprint(current_context.text) if current_context else None,
+        }
+        changes = _changes(previous, state)
+        decision = str(snapshot.get("decision") or signal.get("regime_trade_decision") or "NO_TRADE").upper()
+        priority = "BUY" if decision == "LONG" else "SELL" if decision == "SHORT" else decision.replace("_", " ")
+        bias = str(snapshot.get("bias") or signal.get("bias") or "UNAVAILABLE").replace("_", " ")
+        htf = str(snapshot.get("htf_context") or signal.get("htf_bias") or "UNAVAILABLE").replace("_", " ")
+        lines = [
+            "[VERIFIED SWIFTCHART RESPONSE CONTEXT — use these values exactly; do not invent levels]",
+            f"Response mode: {'FULL ANALYSIS' if FULL_ANALYSIS_PATTERN.search(message) else 'CONCISE'}",
+            f"Header: {symbol} — {priority}",
+            f"Priority: {priority}",
+            f"Market: {'OPEN' if market_open else 'CLOSED'}",
+            f"Last: {_price(snapshot.get('current_price') or signal.get('latest_price'))}",
+            f"Bias: {bias.title()} | HTF: {htf.title()}",
+            f"Current SwiftChart decision: {decision.replace('_', ' ')}",
+            "Plan:",
+        ]
+        if _valid_plan(signal, snapshot, market_open=market_open):
+            levels = _signal_levels(signal)
+            direction = str(signal.get("direction") or "").upper()
+            confidence = signal.get("setup_score") or signal.get("final_score") or snapshot.get("bias_confidence")
+            context = snapshot.get("htf_context") or signal.get("market_regime") or signal.get("regime_label")
+            lines.extend([
+                f"{_order_type(signal, snapshot)}",
+                f"Entry zone: {_price(levels['entry_low'])} - {_price(levels['entry_high'])}",
+                f"SL: {_price(levels['stop_loss'])}",
+                f"TP1: {_price(levels['tp1'])}",
+                f"TP2: {_price(levels['tp2'])}",
+                f"Invalidation: price reaches the validated SL at {_price(levels['stop_loss'])}",
+                f"Confidence/context: {confidence if confidence is not None else 'validated'}; {context or direction}",
+            ])
+        else:
+            invalidation = _dict(snapshot.get("levels")).get("invalidation")
+            wait_reason = _wait_condition(snapshot, signals, market_open=market_open)
+            lines.extend([
+                "NO ENTRY YET",
+                f"Why wait: {wait_reason}",
+                f"Invalidation: {_price(invalidation) if invalidation else 'no validated invalidation level is available yet'}",
+            ])
+        mode = str(payloads[1].get("mode") or "").lower()
+        if mode == "persisted_read_only" or market_type == "crypto":
+            lines.append("Data warning: scanner output is persisted/cached; no new scan was run.")
+        if changes:
+            lines.append("New context:")
+            lines.extend(f"- {change}" for change in changes)
+        lines.extend([
+            "Response rules: In CONCISE mode, use this mobile order: Header, Market/Last/Bias, Plan, "
+            "Why wait (only when no entry), News (only one relevant current item), and New context "
+            "(only when supplied). Keep headings plain text, use no table, and do not repeat prior analysis. "
+            "In FULL ANALYSIS mode, details may be longer. Reproduce validated levels faithfully; news may "
+            "add context but cannot change the SwiftChart decision. Preserve CLOSED and persisted/cached warnings.",
+            "[END VERIFIED CONTEXT]",
+        ])
+        return SmartResponseContext(market_type, symbol, "\n".join(lines), state, tuple(changes))
+
+    def with_news_context(
+        self,
+        context: SmartResponseContext | None,
+        *,
+        previous: dict[str, Any] | None,
+        current_context: GrokContext | None,
+    ) -> SmartResponseContext | None:
+        if context is None:
+            return None
+        state = dict(context.state)
+        state["news"] = _fingerprint(current_context.text) if current_context else None
+        if not previous or current_context is None or previous.get("news") == state["news"]:
+            return SmartResponseContext(
+                context.market_type, context.symbol, context.prompt_block, state, context.changes
+            )
+        changes = (*context.changes, "New macro/news context is available")
+        marker = "Response rules:"
+        prefix = "- " if "New context:" in context.prompt_block else "New context:\n- "
+        prompt = context.prompt_block.replace(
+            marker,
+            f"{prefix}New macro/news context is available\n{marker}",
+            1,
+        )
+        return SmartResponseContext(context.market_type, context.symbol, prompt, state, changes)

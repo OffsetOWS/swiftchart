@@ -109,8 +109,18 @@ class QuotaProvider(FakeProvider):
 
 @pytest.fixture()
 def forex_database(monkeypatch, tmp_path: Path):
+    import app.forex.scanner as forex_scanner
     import app.utils.database as database
 
+    class OpenSessionDateTime(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            # Wednesday during the London/New York overlap. Scanner tests must
+            # not inherit the workstation's weekend market-closure state.
+            fixed = datetime(2026, 8, 19, 13, 0, tzinfo=UTC)
+            return fixed if tz is not None else fixed.replace(tzinfo=None)
+
+    monkeypatch.setattr(forex_scanner, "datetime", OpenSessionDateTime)
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'forex.db'}")
     monkeypatch.setenv("BOT_STATE_PATH", str(tmp_path / "bot.json"))
     get_settings.cache_clear()

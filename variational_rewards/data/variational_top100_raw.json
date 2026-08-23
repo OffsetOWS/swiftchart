@@ -1,0 +1,802 @@
+[
+  {
+    "rank": 1,
+    "masked_wallet": "0x4…58a5",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 2,
+    "masked_wallet": "0xa…0482",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 3,
+    "masked_wallet": "0xf…c032",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 4,
+    "masked_wallet": "0x3…c407",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 5,
+    "masked_wallet": "0x1…edf5",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 6,
+    "masked_wallet": "0x0…a902",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 7,
+    "masked_wallet": "0x3…04a7",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 8,
+    "masked_wallet": "0x8…2dae",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 9,
+    "masked_wallet": "0x9…50e9",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 10,
+    "masked_wallet": "0x0…5872",
+    "tier": "Leviathan",
+    "trader_reward": "3,000 Points",
+    "referrer_reward": "15,000 USDC & 300 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 11,
+    "masked_wallet": "0x5…9f20",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 12,
+    "masked_wallet": "0x8…fa05",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 13,
+    "masked_wallet": "0x0…67a0",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 14,
+    "masked_wallet": "0x1…c9dc",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 15,
+    "masked_wallet": "0x9…afc4",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 16,
+    "masked_wallet": "0x6…a62b",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 17,
+    "masked_wallet": "0xe…cf62",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 18,
+    "masked_wallet": "0x3…605e",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 19,
+    "masked_wallet": "0xe…9d55",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 20,
+    "masked_wallet": "0x2…5e00",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 21,
+    "masked_wallet": "0x0…4cbf",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 22,
+    "masked_wallet": "0xe…32a3",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 23,
+    "masked_wallet": "0x7…04ab",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 24,
+    "masked_wallet": "0xc…b8f4",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 25,
+    "masked_wallet": "0xd…0acd",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 26,
+    "masked_wallet": "0x7…2902",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 27,
+    "masked_wallet": "0x8…08d5",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 28,
+    "masked_wallet": "0xa…329d",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 29,
+    "masked_wallet": "0x2…ed0f",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 30,
+    "masked_wallet": "0xc…6e6e",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 31,
+    "masked_wallet": "0xd…99b0",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 32,
+    "masked_wallet": "0xb…e86a",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 33,
+    "masked_wallet": "0x5…6ee3",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 34,
+    "masked_wallet": "0x6…8401",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 35,
+    "masked_wallet": "0x9…d75a",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 36,
+    "masked_wallet": "0x8…ca57",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 37,
+    "masked_wallet": "0x9…f0fc",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 38,
+    "masked_wallet": "0x4…4029",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 39,
+    "masked_wallet": "0x9…04d2",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 40,
+    "masked_wallet": "0x0…129a",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 41,
+    "masked_wallet": "0xa…5078",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 42,
+    "masked_wallet": "0xa…3126",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 43,
+    "masked_wallet": "0xc…a4c9",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 44,
+    "masked_wallet": "0x5…54e5",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 45,
+    "masked_wallet": "0x4…8888",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 46,
+    "masked_wallet": "0x1…a7c2",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 47,
+    "masked_wallet": "0xf…dab2",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 48,
+    "masked_wallet": "0xa…6e1b",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 49,
+    "masked_wallet": "0x0…9a7b",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 50,
+    "masked_wallet": "0xa…2416",
+    "tier": "Whale",
+    "trader_reward": "1,500 Points",
+    "referrer_reward": "4,000 USDC & 150 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 51,
+    "masked_wallet": "0xd…0422",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 52,
+    "masked_wallet": "0x2…6f4b",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 53,
+    "masked_wallet": "0xe…885f",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 54,
+    "masked_wallet": "0x1…dfdb",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 55,
+    "masked_wallet": "0x4…37a2",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 56,
+    "masked_wallet": "0x6…8836",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 57,
+    "masked_wallet": "0xc…5c0e",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 58,
+    "masked_wallet": "0x9…e7a3",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 59,
+    "masked_wallet": "0xe…c78e",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 60,
+    "masked_wallet": "0x0…fb72",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 61,
+    "masked_wallet": "0xf…6728",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 62,
+    "masked_wallet": "0x6…7e1e",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 63,
+    "masked_wallet": "0x9…ab3d",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 64,
+    "masked_wallet": "0xc…ee11",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 65,
+    "masked_wallet": "0xe…49f5",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 66,
+    "masked_wallet": "0xa…4e44",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 67,
+    "masked_wallet": "0x8…6d77",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 68,
+    "masked_wallet": "0x8…bd5e",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 69,
+    "masked_wallet": "0x2…840e",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 70,
+    "masked_wallet": "0xa…7275",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 71,
+    "masked_wallet": "0x9…ac56",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 72,
+    "masked_wallet": "0x2…7da2",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 73,
+    "masked_wallet": "0x9…9226",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 74,
+    "masked_wallet": "0xd…53ff",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 75,
+    "masked_wallet": "0xd…0f51",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 76,
+    "masked_wallet": "0x6…75a9",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 77,
+    "masked_wallet": "0x3…9564",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 78,
+    "masked_wallet": "0x9…b666",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 79,
+    "masked_wallet": "0x6…85f6",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 80,
+    "masked_wallet": "0x5…6a47",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 81,
+    "masked_wallet": "0x9…daab",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 82,
+    "masked_wallet": "0xb…6f4f",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 83,
+    "masked_wallet": "0x0…1bb8",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 84,
+    "masked_wallet": "0xb…806f",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 85,
+    "masked_wallet": "0x4…500e",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 86,
+    "masked_wallet": "0x5…65aa",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 87,
+    "masked_wallet": "0x6…f207",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 88,
+    "masked_wallet": "0x5…89d9",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 89,
+    "masked_wallet": "0x9…7783",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 90,
+    "masked_wallet": "0x1…560e",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 91,
+    "masked_wallet": "0xb…8d1b",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 92,
+    "masked_wallet": "0x7…e4fe",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 93,
+    "masked_wallet": "0x5…e7de",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 94,
+    "masked_wallet": "0x4…3946",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 95,
+    "masked_wallet": "0xd…7349",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 96,
+    "masked_wallet": "0xd…3361",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 97,
+    "masked_wallet": "0x8…0b14",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 98,
+    "masked_wallet": "0xd…f147",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 99,
+    "masked_wallet": "0x0…d4b2",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  },
+  {
+    "rank": 100,
+    "masked_wallet": "0x4…38d3",
+    "tier": "Orca",
+    "trader_reward": "500 Points",
+    "referrer_reward": "1,000 USDC & 50 Points",
+    "status": "Eligible"
+  }
+]

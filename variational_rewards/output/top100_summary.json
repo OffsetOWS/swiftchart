@@ -1,0 +1,463 @@
+{
+  "scope": 100,
+  "full_wallet_candidates": 82,
+  "ambiguous_masks": 2,
+  "unmatched_masks": 16,
+  "x_accounts": 0,
+  "source_address_counts": {
+    "HyperStats public Hyperliquid leaderboard": 16171,
+    "EGOLDS public Hyperliquid leaderboard": 50,
+    "Beacon public Hyperliquid leaderboard": 50
+  },
+  "ens": {
+    "verified_names": 10,
+    "diagnostics": [
+      {
+        "rank": 1,
+        "wallet": "0x469e9a7f624b04c24f0e64edf8d8a277e6bf58a5",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 2,
+        "wallet": "0xa1830e8d9f019feb448478a171bb37cc6c4c0482",
+        "status": "blocked",
+        "reason": "Could not read https://api.ensideas.com/ens/resolve/\ud83c\udf5c\ud83c\udf5c\ud83c\udf5c\ud83c\udf5c\ud83c\udf5c.eth: Exceeded 30 redirects.",
+        "name": "\ud83c\udf5c\ud83c\udf5c\ud83c\udf5c\ud83c\udf5c\ud83c\udf5c.eth"
+      },
+      {
+        "rank": 3,
+        "wallet": "0xf517639a8872e756ac98d3c65507d2ebc25cc032",
+        "status": "verified",
+        "name": "thankjeff.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 4,
+        "wallet": "0x32008fcb6bbd16532afc83ca8b6c920dde22c407",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 5,
+        "wallet": "0x1ee7a73cb5b0b6b056d8138085b2009e6a6bedf5",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 6,
+        "wallet": "0x0ddf9bae2af4b874b96d287a5ad42eb47138a902",
+        "status": "verified",
+        "name": "pension-usdt.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 8,
+        "wallet": "0x8def9f50456c6c4e37fa5d3d57f108ed23992dae",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 9,
+        "wallet": "0x92ea19eceb7a8de0f50978a1583a5d8b018050e9",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 10,
+        "wallet": "0x020ca66c30bec2c4fe3861a94e4db4a498a35872",
+        "status": "verified",
+        "name": "machibigbrother.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 11,
+        "wallet": "0x50b309f78e774a756a2230e1769729094cac9f20",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 12,
+        "wallet": "0x8af700ba841f30e0a3fcb0ee4c4a9d223e1efa05",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 13,
+        "wallet": "0x007d76eec0ba411ce873a8819df50dd443d967a0",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 14,
+        "wallet": "0x152e41f0b83e6cad4b5dc730c1d6279b7d67c9dc",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 16,
+        "wallet": "0x61ceef212ff4a86933c69fb6aca2fe35d8f2a62b",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 17,
+        "wallet": "0xec4a6f59960fb55a7fa49262e2628687b322cf62",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 19,
+        "wallet": "0xeadc152ac1014ace57c6b353f89adf5faffe9d55",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 21,
+        "wallet": "0x0ad9e656d9e6211d0ea1c5462342e1fc94cc4cbf",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 22,
+        "wallet": "0xe7ec7fbf4f195fc8e57d814e15c3a2857cb632a3",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 23,
+        "wallet": "0x7fba7e745bd97f828c824589680749b55a8c04ab",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 24,
+        "wallet": "0xc26cbb6483229e0d0f9a1cab675271eda535b8f4",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 26,
+        "wallet": "0x77eeda199553e33b246e4b4666849b9ad0972902",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 27,
+        "wallet": "0x8607a7d180de23645db594d90621d837749408d5",
+        "status": "verified",
+        "name": "wanyekest69.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 29,
+        "wallet": "0x24fb6523036ebcb3cc51deff138066dccf6bed0f",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 30,
+        "wallet": "0xcab59c7a92b8f7c4d5cde72bb7669ee7d75b6e6e",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 33,
+        "wallet": "0x525232cb6ed5030d2b052b36bfc0baec96986ee3",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 35,
+        "wallet": "0x9321d8117e73b0c79035f0e87debcfd8dbb1d75a",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 36,
+        "wallet": "0x8c96e5a2d770f9f2c9d2464ce4e741df0b2bca57",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 37,
+        "wallet": "0x960b6c2c4b1498681b8422eb572a8b3a6aa3f0fc",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 38,
+        "wallet": "0x45d26f28196d226497130c4bac709d808fed4029",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 39,
+        "wallet": "0x939f95036d2e7b6d7419ec072bf9d967352204d2",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 40,
+        "wallet": "0x091159a8106b077c13e89bc09701117e8b5f129a",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 41,
+        "wallet": "0xa6ee1ed1ae80b8352603654b39f5e7b9bedd5078",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 42,
+        "wallet": "0xa2ce501d9c0c5e23d34272f84402cfb7835b3126",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 43,
+        "wallet": "0xc30c7ea910a71ce06ae840868b0c7e47616ba4c9",
+        "status": "verified",
+        "name": "aurelia.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 44,
+        "wallet": "0x523852be2db1a76a0e088ecbff32e849544054e5",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 45,
+        "wallet": "0x418aa6bf98a2b2bc93779f810330d88cde488888",
+        "status": "verified",
+        "name": "58bro.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 47,
+        "wallet": "0xf17de447fdfa1778db06111e3cbdc878332adab2",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 48,
+        "wallet": "0xaecfe4eff84a1cd9a24accc1914ac537af7f6e1b",
+        "status": "verified",
+        "name": "tub.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 49,
+        "wallet": "0x0cc7cedb0935ceab0b4a6b38ee7dcfd403b19a7b",
+        "status": "verified",
+        "name": "oglecash.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 50,
+        "wallet": "0xaeaab54bbf65bfd6efed7d2eb68372298e3c2416",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 51,
+        "wallet": "0xd45ddb475b20ec2138ee0b316ef2896851390422",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 53,
+        "wallet": "0xebe837cd345469cbc5d6e1fd3d15ee5079ac885f",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 54,
+        "wallet": "0x15a4f009bb324a3fb9e36137136b201e3fe0dfdb",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 55,
+        "wallet": "0x48d826da83e69844f2f84b2db50703a933d137a2",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 56,
+        "wallet": "0x66f463866512fc337c89bad2032acbe38ee38836",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 58,
+        "wallet": "0x931153baac031d055389b41d12cd32c9bf0ae7a3",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 59,
+        "wallet": "0xe867fbdad3291530e41530301ecb77693850c78e",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 60,
+        "wallet": "0x06bc596fb16734f7abc3a5996b580be932c2fb72",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 61,
+        "wallet": "0xf83ff544ed6f00fe7a74782aee3fd9ea54d96728",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 62,
+        "wallet": "0x6859da14835424957a1e6b397d8026b1d9ff7e1e",
+        "status": "verified",
+        "name": "bergspyder.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 63,
+        "wallet": "0x9cc53c5af67fb83a16cc41f61e242bade875ab3d",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 64,
+        "wallet": "0xcf5343ba750a6e30afbb1dadda08bc78f8c8ee11",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 65,
+        "wallet": "0xe0698483810b7ac6ece05988efe06707fd8049f5",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 66,
+        "wallet": "0xad227f63d34e7251c1d0ab65e64eeea07aee4e44",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 67,
+        "wallet": "0x888e000c78b8f1aada5b3c99f880794907b76d77",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 68,
+        "wallet": "0x8eff8ff863c1a54ec6697b7ad98fe30aa344bd5e",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 69,
+        "wallet": "0x2025137a136bea7446deba681cbfc7cf1970840e",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 70,
+        "wallet": "0xa8cde6a19789e4d7964ce0e3da14aa29291d7275",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 72,
+        "wallet": "0x218a65e21eddeece7a9df38c6bbdd89f692b7da2",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 74,
+        "wallet": "0xd67ca2c6f8bc84acf4fa4472b82a8740dc0a53ff",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 75,
+        "wallet": "0xddfe0b953e0c88aaa8f01f769ffeb8c856e80f51",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 76,
+        "wallet": "0x66f889094739dbb7d20aa60f645acd88feba75a9",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 77,
+        "wallet": "0x325edd95bb016c36027ce3b9f7595af7094a9564",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 78,
+        "wallet": "0x9c2694984f6831bc81a04cd917a67b03629cb666",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 79,
+        "wallet": "0x60a8c761f39696b3b419f31dcda20b405cb685f6",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 80,
+        "wallet": "0x519c721de735f7c9e6146d167852e60d60496a47",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 81,
+        "wallet": "0x9eec98d048d06d9cd75318fffa3f3960e081daab",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 83,
+        "wallet": "0x004edcd40360e293e4cf260d2ebdf8c7076c1bb8",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 84,
+        "wallet": "0xb3e475368ed0fa0ad23c04de0423d48a0758806f",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 85,
+        "wallet": "0x4a96036fb1529561fa3eeeb2781fad2d4f25500e",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 86,
+        "wallet": "0x5f912dbde4530bc43f8322196db54592e3dd65aa",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 87,
+        "wallet": "0x69906b0ed626ca01a4b7c001e5711e5714ccf207",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 88,
+        "wallet": "0x5986347c1d0133d02d307f08bb1efd44c2eb89d9",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 89,
+        "wallet": "0x9c68cd0568eb47bad36ecd8090e6c1d1396a7783",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 91,
+        "wallet": "0xbc1bc64be47052fbab69d12fe5da1c3327788d1b",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 92,
+        "wallet": "0x77435010f5e34e2fa04f5ce7d49e57a8bd8de4fe",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 94,
+        "wallet": "0x42bc06d636e9a9a93edb1ddf781ee97821a73946",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 95,
+        "wallet": "0xd8d5b0f7219aed171efb5ae2ac3b9941206f7349",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 96,
+        "wallet": "0xde6b2a06407575b98724818445178c1f5fd53361",
+        "status": "verified",
+        "name": "samurai.eth",
+        "x_handle": ""
+      },
+      {
+        "rank": 97,
+        "wallet": "0x8bcf7a888c66f635ac4a2caf42a8dd12a3b20b14",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 98,
+        "wallet": "0xdbcc96bcada067864902aad14e029fe7c422f147",
+        "status": "no_reverse"
+      },
+      {
+        "rank": 99,
+        "wallet": "0x0748e296e5a350ec36c8487a1cea406e1b57d4b2",
+        "status": "no_reverse"
+      }
+    ]
+  },
+  "blockers": [
+    "Farcaster address-to-profile lookup was not run: public Warpcast endpoint requires authentication and no authorized API key was available.",
+    "The combined ENS/Farcaster/Lens profile endpoint requested $0.05 USDC per lookup; no payment was authorized or made.",
+    "Indexed X posts were treated as discovery only, not identity proof. The script does not assign a handle from a post that merely mentions a wallet."
+  ],
+  "sources": {
+    "variational": "https://omni.variational.io/trader-rewards",
+    "hyperstats": "https://hyperstats.org/traders",
+    "egolds": "https://egolds.com/leaderboard",
+    "beacon": "https://beacontrade.io/id/leaderboard",
+    "ens_protocol": "https://docs.ens.domains/learn/resolution/",
+    "ens_reverse_gateway": "https://api.ensideas.com/",
+    "ens_text_records": "https://api.web3identity.com/api/ens/records/{name}"
+  }
+}

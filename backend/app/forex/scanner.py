@@ -873,9 +873,16 @@ async def scan_forex(
 
 def forex_pair_infos() -> list[ForexPairInfo]:
     defaults = {"execution": "1h", "setup": "4h", "bias": "1d"}
+    display_names = {
+        "EUR": "Euro", "GBP": "British Pound", "USD": "US Dollar",
+        "JPY": "Japanese Yen", "AUD": "Australian Dollar",
+        "CAD": "Canadian Dollar", "CHF": "Swiss Franc",
+        "NZD": "New Zealand Dollar", "XAU": "Gold",
+    }
     return [
         ForexPairInfo(
             pair=pair.pair,
+            display_name=f"{display_names.get(pair.pair[:3], pair.pair[:3])} / {display_names.get(pair.pair[3:], pair.pair[3:])}",
             pip_size=pair.pip_size,
             sessions=list(pair.relevant_sessions),
             max_spread_pips=pair.max_spread_pips,

@@ -380,11 +380,14 @@ def list_forex_candles(
     timeframe: str,
     *,
     limit: int = 500,
+    provider: str | None = None,
 ) -> list[dict[str, Any]]:
     ensure_forex_schema()
     with get_connection() as connection:
+        provider_clause = "AND provider = ?" if provider else ""
+        parameters: tuple[Any, ...] = (symbol, timeframe, provider, limit) if provider else (symbol, timeframe, limit)
         rows = connection.execute(
-            """
+            f"""
             SELECT * FROM (
                 SELECT *,
                     ROW_NUMBER() OVER (
@@ -393,17 +396,23 @@ def list_forex_candles(
                     ) AS canonical_rank
                 FROM forex_candles
                 WHERE symbol = ? AND timeframe = ? AND complete = 1
+                {provider_clause}
             )
             WHERE canonical_rank = 1
             ORDER BY candle_open_at DESC LIMIT ?
             """,
-            (symbol, timeframe, limit),
+            parameters,
         ).fetchall()
     return [dict(row) for row in reversed(rows)]
 
 
-def latest_forex_candle(symbol: str, timeframe: str) -> dict[str, Any] | None:
-    rows = list_forex_candles(symbol, timeframe, limit=1)
+def latest_forex_candle(
+    symbol: str,
+    timeframe: str,
+    *,
+    provider: str | None = None,
+) -> dict[str, Any] | None:
+    rows = list_forex_candles(symbol, timeframe, limit=1, provider=provider)
     return rows[-1] if rows else None
 
 

@@ -1,0 +1,1161 @@
+{
+  "surface": "report",
+  "manifest": {
+    "version": 1,
+    "surface": "report",
+    "title": "Variational Trader Rewards — top-100 identity enrichment",
+    "description": "Conservative wallet resolution and public wallet-to-X evidence review.",
+    "generatedAt": "2026-08-12T23:56:07+00:00",
+    "cards": [
+      {
+        "id": "candidate_count",
+        "description": "Masks with exactly one matching address across the collected public trader corpora.",
+        "dataset": "summary_metrics",
+        "sourceId": "match_results",
+        "filter": {
+          "metric": "Unique full-wallet candidates"
+        },
+        "metrics": [
+          {
+            "label": "Unique candidates",
+            "field": "value",
+            "format": "number"
+          }
+        ]
+      },
+      {
+        "id": "ambiguous_count",
+        "description": "Masks matching more than one address; full wallet was withheld.",
+        "dataset": "summary_metrics",
+        "sourceId": "match_results",
+        "filter": {
+          "metric": "Ambiguous masks withheld"
+        },
+        "metrics": [
+          {
+            "label": "Ambiguous",
+            "field": "value",
+            "format": "number"
+          }
+        ]
+      },
+      {
+        "id": "unmatched_count",
+        "description": "Masks with no exact prefix-and-suffix match in the collected corpora.",
+        "dataset": "summary_metrics",
+        "sourceId": "match_results",
+        "filter": {
+          "metric": "No match in collected corpora"
+        },
+        "metrics": [
+          {
+            "label": "Unmatched",
+            "field": "value",
+            "format": "number"
+          }
+        ]
+      },
+      {
+        "id": "x_count",
+        "description": "Handles backed by an explicit verified public ownership link.",
+        "dataset": "summary_metrics",
+        "sourceId": "match_results",
+        "filter": {
+          "metric": "Qualifying X accounts"
+        },
+        "metrics": [
+          {
+            "label": "Qualifying X accounts",
+            "field": "value",
+            "format": "number"
+          }
+        ]
+      }
+    ],
+    "charts": [
+      {
+        "id": "resolution_outcomes",
+        "title": "Wallet-resolution outcomes",
+        "subtitle": "Adding broader corpora resolved 11 more masks while preserving ambiguity checks.",
+        "type": "bar",
+        "dataset": "resolution_outcomes",
+        "sourceId": "match_results",
+        "valueFormat": "number",
+        "encodings": {
+          "x": {
+            "field": "outcome",
+            "type": "nominal",
+            "label": "Outcome"
+          },
+          "y": {
+            "field": "count",
+            "type": "quantitative",
+            "label": "Wallets"
+          },
+          "tooltip": [
+            {
+              "field": "share",
+              "type": "quantitative",
+              "label": "Share",
+              "format": "percent"
+            }
+          ]
+        }
+      }
+    ],
+    "tables": [
+      {
+        "id": "match_detail",
+        "title": "Top-100 reviewed results",
+        "subtitle": "Unique-only output; ambiguous candidates appear only in evidence.",
+        "dataset": "matches",
+        "sourceId": "match_results",
+        "defaultSort": {
+          "field": "rank",
+          "direction": "asc"
+        },
+        "columns": [
+          {
+            "field": "rank",
+            "label": "Rank",
+            "format": "number"
+          },
+          {
+            "field": "masked_wallet",
+            "label": "Masked wallet"
+          },
+          {
+            "field": "full_wallet",
+            "label": "Full wallet"
+          },
+          {
+            "field": "x_handle",
+            "label": "X handle"
+          },
+          {
+            "field": "confidence",
+            "label": "Confidence"
+          },
+          {
+            "field": "evidence",
+            "label": "Evidence"
+          }
+        ]
+      }
+    ],
+    "sources": [
+      {
+        "id": "match_results",
+        "label": "Reviewed top-100 matching output",
+        "path": "output/top100_enriched.csv"
+      },
+      {
+        "id": "variational",
+        "label": "Variational Trader Rewards",
+        "url": "https://omni.variational.io/trader-rewards"
+      },
+      {
+        "id": "hyperstats",
+        "label": "HyperStats public Hyperliquid leaderboard",
+        "url": "https://hyperstats.org/traders"
+      },
+      {
+        "id": "hyperliquid",
+        "label": "Official Hyperliquid leaderboard",
+        "url": "https://app.hyperliquid.xyz/leaderboard"
+      },
+      {
+        "id": "egolds",
+        "label": "EGOLDS public Hyperliquid leaderboard",
+        "url": "https://egolds.com/leaderboard"
+      },
+      {
+        "id": "beacon",
+        "label": "Beacon public Hyperliquid leaderboard",
+        "url": "https://beacontrade.io/id/leaderboard"
+      },
+      {
+        "id": "labelyx",
+        "label": "LabelYX public Hyperliquid leaderboard",
+        "url": "https://labelyx.com/leaderboard"
+      },
+      {
+        "id": "hyprpulse",
+        "label": "HyprPulse public trader page",
+        "url": "https://hyprpulse.com/"
+      },
+      {
+        "id": "ens",
+        "label": "ENS public enrichment",
+        "url": "https://ensdata.net/"
+      },
+      {
+        "id": "farcaster",
+        "label": "Farcaster public Hub",
+        "url": "https://hub.pinata.cloud/"
+      },
+      {
+        "id": "lens",
+        "label": "Lens public GraphQL API",
+        "url": "https://api.lens.xyz/graphql"
+      }
+    ],
+    "blocks": [
+      {
+        "id": "title",
+        "type": "markdown",
+        "body": "# Variational Trader Rewards — top-100 identity enrichment"
+      },
+      {
+        "id": "technical_summary",
+        "type": "markdown",
+        "sourceId": "match_results",
+        "body": "## Technical summary\n\nThe expanded public trader corpus produced **93 unique full-wallet candidates** from 100 masks; 3 are ambiguous and 4 remain unmatched. Identity review found **one POSSIBLE X mapping** and no HIGH or CONFIRMED mappings. The sole match is an explicit third-party biography linking the full wallet and handle, so it is deliberately not upgraded to ownership proof."
+      },
+      {
+        "id": "metrics",
+        "type": "metric-strip",
+        "cardIds": [
+          "candidate_count",
+          "ambiguous_count",
+          "unmatched_count",
+          "x_count"
+        ]
+      },
+      {
+        "id": "outcomes",
+        "type": "chart",
+        "chartId": "resolution_outcomes"
+      },
+      {
+        "id": "method",
+        "type": "markdown",
+        "body": "## Scope, definitions, and method\n\nScope remains ranks 1–100. Full wallets require exactly one prefix-and-suffix match across HyperStats, the official Hyperliquid leaderboard, EGOLDS, Beacon, LabelYX, and HyprPulse. Identity enrichment checks forward-verified ENS records, Farcaster custody plus signed user data, Lens wallet-controlled profiles, and reviewed public pages. CONFIRMED requires cryptographic or owner-controlled evidence; HIGH requires an explicit self-claim; POSSIBLE permits an explicit third-party page; simple mentions and mask-only matches remain UNMATCHED."
+      },
+      {
+        "id": "detail",
+        "type": "table",
+        "tableId": "match_detail",
+        "layout": "full"
+      },
+      {
+        "id": "limitations",
+        "type": "markdown",
+        "body": "## Limitations and blockers\n\nPublic leaderboards are snapshots and remain incomplete. Eleven forward-verified ENS names and three wallet-controlled Lens profiles exposed no X link. The free Farcaster Hub custody endpoint was slow and a verification-address reverse lookup required authentication or payment; no payment was authorized or made. Indexed X search did not surface an explicit self-claim among reviewed candidates. Legacy or unmigrated social profiles can therefore be missed."
+      },
+      {
+        "id": "next_steps",
+        "type": "markdown",
+        "body": "## Decision before scaling\n\nDo not scale yet. First obtain an authorized bulk Farcaster verification lookup, add a reproducible legacy Lens path, and preserve timestamped corpus snapshots. The broader corpus already turned one prior unique match into an ambiguity, showing why every expansion must rerun collision checks."
+      }
+    ]
+  },
+  "snapshot": {
+    "version": 1,
+    "generatedAt": "2026-08-12T23:56:07+00:00",
+    "status": "ready",
+    "datasets": {
+      "summary_metrics": [
+        {
+          "metric": "Unique full-wallet candidates",
+          "value": 93
+        },
+        {
+          "metric": "Ambiguous masks withheld",
+          "value": 3
+        },
+        {
+          "metric": "No match in collected corpora",
+          "value": 4
+        },
+        {
+          "metric": "Qualifying X accounts",
+          "value": 1
+        }
+      ],
+      "resolution_outcomes": [
+        {
+          "outcome": "Unique candidate",
+          "count": 93,
+          "share": 0.93
+        },
+        {
+          "outcome": "Ambiguous / withheld",
+          "count": 3,
+          "share": 0.03
+        },
+        {
+          "outcome": "No match",
+          "count": 4,
+          "share": 0.04
+        }
+      ],
+      "matches": [
+        {
+          "rank": 1,
+          "masked_wallet": "0x4…58a5",
+          "full_wallet": "0x469e9a7f624b04c24f0e64edf8d8a277e6bf58a5",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x469e9a7f624b04c24f0e64edf8d8a277e6bf58a5, https://beacontrade.io/id/leaderboard, https://hyperstats.org/wallet/0x469e9a7f624b04c24f0e64edf8d8a277e6bf58a5, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 2,
+          "masked_wallet": "0xa…0482",
+          "full_wallet": "0xa1830e8d9f019feb448478a171bb37cc6c4c0482",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xa1830e8d9f019feb448478a171bb37cc6c4c0482, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0xa1830e8d9f019feb448478a171bb37cc6c4c0482, https://labelyx.com/leaderboard | Forward-verified ENS name 🍜🍜🍜🍜🍜.eth, with no public X text record: https://ensdata.net/0xa1830e8d9f019feb448478a171bb37cc6c4c0482 | Lens returned 1 wallet-controlled profile(s), none with an explicit X link: https://hey.xyz/u/crash"
+        },
+        {
+          "rank": 3,
+          "masked_wallet": "0xf…c032",
+          "full_wallet": "0xf517639a8872e756ac98d3c65507d2ebc25cc032",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xf517639a8872e756ac98d3c65507d2ebc25cc032, https://hyperstats.org/wallet/0xf517639a8872e756ac98d3c65507d2ebc25cc032, https://labelyx.com/leaderboard | Forward-verified ENS name thankjeff.eth, with no public X text record: https://ensdata.net/0xf517639a8872e756ac98d3c65507d2ebc25cc032"
+        },
+        {
+          "rank": 4,
+          "masked_wallet": "0x3…c407",
+          "full_wallet": "0x32008fcb6bbd16532afc83ca8b6c920dde22c407",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x32008fcb6bbd16532afc83ca8b6c920dde22c407, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0x32008fcb6bbd16532afc83ca8b6c920dde22c407, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 5,
+          "masked_wallet": "0x1…edf5",
+          "full_wallet": "0x1ee7a73cb5b0b6b056d8138085b2009e6a6bedf5",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, EGOLDS public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x1ee7a73cb5b0b6b056d8138085b2009e6a6bedf5, https://beacontrade.io/id/leaderboard, https://egolds.com/leaderboard"
+        },
+        {
+          "rank": 6,
+          "masked_wallet": "0x0…a902",
+          "full_wallet": "0x0ddf9bae2af4b874b96d287a5ad42eb47138a902",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x0ddf9bae2af4b874b96d287a5ad42eb47138a902, https://hyperstats.org/wallet/0x0ddf9bae2af4b874b96d287a5ad42eb47138a902, https://labelyx.com/leaderboard | Forward-verified ENS name pension-usdt.eth, with no public X text record: https://ensdata.net/0x0ddf9bae2af4b874b96d287a5ad42eb47138a902"
+        },
+        {
+          "rank": 7,
+          "masked_wallet": "0x3…04a7",
+          "full_wallet": "",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "2 public trader addresses match the mask; full_wallet withheld: 0x3177050ebd6db5dd920b67cd88d6ccb141f404a7, 0x3b883b85fd41b81ef23b6041248bc6ac0b1c04a7"
+        },
+        {
+          "rank": 8,
+          "masked_wallet": "0x8…2dae",
+          "full_wallet": "0x8def9f50456c6c4e37fa5d3d57f108ed23992dae",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x8def9f50456c6c4e37fa5d3d57f108ed23992dae, https://hyperstats.org/wallet/0x8def9f50456c6c4e37fa5d3d57f108ed23992dae"
+        },
+        {
+          "rank": 9,
+          "masked_wallet": "0x9…50e9",
+          "full_wallet": "0x92ea19eceb7a8de0f50978a1583a5d8b018050e9",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x92ea19eceb7a8de0f50978a1583a5d8b018050e9, https://hyperstats.org/wallet/0x92ea19eceb7a8de0f50978a1583a5d8b018050e9"
+        },
+        {
+          "rank": 10,
+          "masked_wallet": "0x0…5872",
+          "full_wallet": "0x020ca66c30bec2c4fe3861a94e4db4a498a35872",
+          "x_handle": "@machibigbrother",
+          "confidence": "POSSIBLE",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x020ca66c30bec2c4fe3861a94e4db4a498a35872, https://hyperstats.org/wallet/0x020ca66c30bec2c4fe3861a94e4db4a498a35872 | Forward-verified ENS name machibigbrother.eth, with no public X text record: https://ensdata.net/0x020ca66c30bec2c4fe3861a94e4db4a498a35872 | The public biography page explicitly lists this full wallet and X handle; it is not owner-controlled or cryptographic evidence: https://zh.feixiaohao.wiki/%E9%BB%84%E7%AB%8B%E6%88%90 | The public biography page explicitly lists this full wallet and X handle; it is not owner-controlled or cryptographic evidence: https://zh.feixiaohao.wiki/%E9%BB%84%E7%AB%8B%E6%88%90"
+        },
+        {
+          "rank": 11,
+          "masked_wallet": "0x5…9f20",
+          "full_wallet": "0x50b309f78e774a756a2230e1769729094cac9f20",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x50b309f78e774a756a2230e1769729094cac9f20, https://beacontrade.io/id/leaderboard, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0x50b309f78e774a756a2230e1769729094cac9f20"
+        },
+        {
+          "rank": 12,
+          "masked_wallet": "0x8…fa05",
+          "full_wallet": "0x8af700ba841f30e0a3fcb0ee4c4a9d223e1efa05",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x8af700ba841f30e0a3fcb0ee4c4a9d223e1efa05, https://hyperstats.org/wallet/0x8af700ba841f30e0a3fcb0ee4c4a9d223e1efa05, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 13,
+          "masked_wallet": "0x0…67a0",
+          "full_wallet": "0x007d76eec0ba411ce873a8819df50dd443d967a0",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x007d76eec0ba411ce873a8819df50dd443d967a0, https://hyperstats.org/wallet/0x007d76eec0ba411ce873a8819df50dd443d967a0"
+        },
+        {
+          "rank": 14,
+          "masked_wallet": "0x1…c9dc",
+          "full_wallet": "0x152e41f0b83e6cad4b5dc730c1d6279b7d67c9dc",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x152e41f0b83e6cad4b5dc730c1d6279b7d67c9dc, https://hyperstats.org/wallet/0x152e41f0b83e6cad4b5dc730c1d6279b7d67c9dc, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 15,
+          "masked_wallet": "0x9…afc4",
+          "full_wallet": "0x9e8b1e51c642f4c8b87c6ba11c53d516a218afc4",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x9e8b1e51c642f4c8b87c6ba11c53d516a218afc4, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 16,
+          "masked_wallet": "0x6…a62b",
+          "full_wallet": "0x61ceef212ff4a86933c69fb6aca2fe35d8f2a62b",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x61ceef212ff4a86933c69fb6aca2fe35d8f2a62b, https://hyperstats.org/wallet/0x61ceef212ff4a86933c69fb6aca2fe35d8f2a62b"
+        },
+        {
+          "rank": 17,
+          "masked_wallet": "0xe…cf62",
+          "full_wallet": "0xec4a6f59960fb55a7fa49262e2628687b322cf62",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xec4a6f59960fb55a7fa49262e2628687b322cf62, https://beacontrade.io/id/leaderboard, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0xec4a6f59960fb55a7fa49262e2628687b322cf62"
+        },
+        {
+          "rank": 18,
+          "masked_wallet": "0x3…605e",
+          "full_wallet": "",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "No exact match in the collected public trader corpora"
+        },
+        {
+          "rank": 19,
+          "masked_wallet": "0xe…9d55",
+          "full_wallet": "0xeadc152ac1014ace57c6b353f89adf5faffe9d55",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xeadc152ac1014ace57c6b353f89adf5faffe9d55, https://hyperstats.org/wallet/0xeadc152ac1014ace57c6b353f89adf5faffe9d55"
+        },
+        {
+          "rank": 20,
+          "masked_wallet": "0x2…5e00",
+          "full_wallet": "0x2d23b731e5f04996a2dfdbe434c7d922afdb5e00",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x2d23b731e5f04996a2dfdbe434c7d922afdb5e00, https://labelyx.com/leaderboard | Forward-verified ENS name 0xguni.eth, with no public X text record: https://ensdata.net/0x2d23b731e5f04996a2dfdbe434c7d922afdb5e00 | Lens returned 1 wallet-controlled profile(s), none with an explicit X link: https://hey.xyz/u/phangjunyu"
+        },
+        {
+          "rank": 21,
+          "masked_wallet": "0x0…4cbf",
+          "full_wallet": "0x0ad9e656d9e6211d0ea1c5462342e1fc94cc4cbf",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x0ad9e656d9e6211d0ea1c5462342e1fc94cc4cbf, https://hyperstats.org/wallet/0x0ad9e656d9e6211d0ea1c5462342e1fc94cc4cbf, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 22,
+          "masked_wallet": "0xe…32a3",
+          "full_wallet": "0xe7ec7fbf4f195fc8e57d814e15c3a2857cb632a3",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xe7ec7fbf4f195fc8e57d814e15c3a2857cb632a3, https://hyperstats.org/wallet/0xe7ec7fbf4f195fc8e57d814e15c3a2857cb632a3"
+        },
+        {
+          "rank": 23,
+          "masked_wallet": "0x7…04ab",
+          "full_wallet": "0x7fba7e745bd97f828c824589680749b55a8c04ab",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x7fba7e745bd97f828c824589680749b55a8c04ab, https://hyperstats.org/wallet/0x7fba7e745bd97f828c824589680749b55a8c04ab, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 24,
+          "masked_wallet": "0xc…b8f4",
+          "full_wallet": "0xc26cbb6483229e0d0f9a1cab675271eda535b8f4",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xc26cbb6483229e0d0f9a1cab675271eda535b8f4, https://hyperstats.org/wallet/0xc26cbb6483229e0d0f9a1cab675271eda535b8f4"
+        },
+        {
+          "rank": 25,
+          "masked_wallet": "0xd…0acd",
+          "full_wallet": "",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "No exact match in the collected public trader corpora"
+        },
+        {
+          "rank": 26,
+          "masked_wallet": "0x7…2902",
+          "full_wallet": "0x77eeda199553e33b246e4b4666849b9ad0972902",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x77eeda199553e33b246e4b4666849b9ad0972902, https://hyperstats.org/wallet/0x77eeda199553e33b246e4b4666849b9ad0972902"
+        },
+        {
+          "rank": 27,
+          "masked_wallet": "0x8…08d5",
+          "full_wallet": "0x8607a7d180de23645db594d90621d837749408d5",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x8607a7d180de23645db594d90621d837749408d5, https://hyperstats.org/wallet/0x8607a7d180de23645db594d90621d837749408d5, https://labelyx.com/leaderboard | Forward-verified ENS name wanyekest69.eth, with no public X text record: https://ensdata.net/0x8607a7d180de23645db594d90621d837749408d5"
+        },
+        {
+          "rank": 28,
+          "masked_wallet": "0xa…329d",
+          "full_wallet": "0xa445a0a15b1d50fa0c4bfe6796d9447e0da5329d",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xa445a0a15b1d50fa0c4bfe6796d9447e0da5329d"
+        },
+        {
+          "rank": 29,
+          "masked_wallet": "0x2…ed0f",
+          "full_wallet": "0x24fb6523036ebcb3cc51deff138066dccf6bed0f",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x24fb6523036ebcb3cc51deff138066dccf6bed0f, https://hyperstats.org/wallet/0x24fb6523036ebcb3cc51deff138066dccf6bed0f"
+        },
+        {
+          "rank": 30,
+          "masked_wallet": "0xc…6e6e",
+          "full_wallet": "0xcab59c7a92b8f7c4d5cde72bb7669ee7d75b6e6e",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xcab59c7a92b8f7c4d5cde72bb7669ee7d75b6e6e, https://beacontrade.io/id/leaderboard, https://hyperstats.org/wallet/0xcab59c7a92b8f7c4d5cde72bb7669ee7d75b6e6e"
+        },
+        {
+          "rank": 31,
+          "masked_wallet": "0xd…99b0",
+          "full_wallet": "0xd8c5228c515db3043dfa0c8cd6f22450ee9a99b0",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xd8c5228c515db3043dfa0c8cd6f22450ee9a99b0, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 32,
+          "masked_wallet": "0xb…e86a",
+          "full_wallet": "",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "2 public trader addresses match the mask; full_wallet withheld: 0xb1ec7febea4f841d525785955b7fe0e812d6e86a, 0xbe714a04c08195e691e4f772bc41ff51255fe86a"
+        },
+        {
+          "rank": 33,
+          "masked_wallet": "0x5…6ee3",
+          "full_wallet": "0x525232cb6ed5030d2b052b36bfc0baec96986ee3",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x525232cb6ed5030d2b052b36bfc0baec96986ee3, https://hyperstats.org/wallet/0x525232cb6ed5030d2b052b36bfc0baec96986ee3"
+        },
+        {
+          "rank": 34,
+          "masked_wallet": "0x6…8401",
+          "full_wallet": "",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "No exact match in the collected public trader corpora"
+        },
+        {
+          "rank": 35,
+          "masked_wallet": "0x9…d75a",
+          "full_wallet": "0x9321d8117e73b0c79035f0e87debcfd8dbb1d75a",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x9321d8117e73b0c79035f0e87debcfd8dbb1d75a, https://hyperstats.org/wallet/0x9321d8117e73b0c79035f0e87debcfd8dbb1d75a, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 36,
+          "masked_wallet": "0x8…ca57",
+          "full_wallet": "0x8c96e5a2d770f9f2c9d2464ce4e741df0b2bca57",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x8c96e5a2d770f9f2c9d2464ce4e741df0b2bca57, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0x8c96e5a2d770f9f2c9d2464ce4e741df0b2bca57, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 37,
+          "masked_wallet": "0x9…f0fc",
+          "full_wallet": "0x960b6c2c4b1498681b8422eb572a8b3a6aa3f0fc",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x960b6c2c4b1498681b8422eb572a8b3a6aa3f0fc, https://hyperstats.org/wallet/0x960b6c2c4b1498681b8422eb572a8b3a6aa3f0fc"
+        },
+        {
+          "rank": 38,
+          "masked_wallet": "0x4…4029",
+          "full_wallet": "0x45d26f28196d226497130c4bac709d808fed4029",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x45d26f28196d226497130c4bac709d808fed4029, https://hyperstats.org/wallet/0x45d26f28196d226497130c4bac709d808fed4029, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 39,
+          "masked_wallet": "0x9…04d2",
+          "full_wallet": "0x939f95036d2e7b6d7419ec072bf9d967352204d2",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x939f95036d2e7b6d7419ec072bf9d967352204d2, https://hyperstats.org/wallet/0x939f95036d2e7b6d7419ec072bf9d967352204d2, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 40,
+          "masked_wallet": "0x0…129a",
+          "full_wallet": "0x091159a8106b077c13e89bc09701117e8b5f129a",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x091159a8106b077c13e89bc09701117e8b5f129a, https://hyperstats.org/wallet/0x091159a8106b077c13e89bc09701117e8b5f129a, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 41,
+          "masked_wallet": "0xa…5078",
+          "full_wallet": "0xa6ee1ed1ae80b8352603654b39f5e7b9bedd5078",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xa6ee1ed1ae80b8352603654b39f5e7b9bedd5078, https://hyperstats.org/wallet/0xa6ee1ed1ae80b8352603654b39f5e7b9bedd5078"
+        },
+        {
+          "rank": 42,
+          "masked_wallet": "0xa…3126",
+          "full_wallet": "0xa2ce501d9c0c5e23d34272f84402cfb7835b3126",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xa2ce501d9c0c5e23d34272f84402cfb7835b3126, https://hyperstats.org/wallet/0xa2ce501d9c0c5e23d34272f84402cfb7835b3126"
+        },
+        {
+          "rank": 43,
+          "masked_wallet": "0xc…a4c9",
+          "full_wallet": "0xc30c7ea910a71ce06ae840868b0c7e47616ba4c9",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xc30c7ea910a71ce06ae840868b0c7e47616ba4c9, https://hyperstats.org/wallet/0xc30c7ea910a71ce06ae840868b0c7e47616ba4c9, https://labelyx.com/leaderboard | Forward-verified ENS name aurelia.eth, with no public X text record: https://ensdata.net/0xc30c7ea910a71ce06ae840868b0c7e47616ba4c9"
+        },
+        {
+          "rank": 44,
+          "masked_wallet": "0x5…54e5",
+          "full_wallet": "0x523852be2db1a76a0e088ecbff32e849544054e5",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x523852be2db1a76a0e088ecbff32e849544054e5, https://hyperstats.org/wallet/0x523852be2db1a76a0e088ecbff32e849544054e5"
+        },
+        {
+          "rank": 45,
+          "masked_wallet": "0x4…8888",
+          "full_wallet": "",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "2 public trader addresses match the mask; full_wallet withheld: 0x418aa6bf98a2b2bc93779f810330d88cde488888, 0x424b4febc1676aa22a92cda62ae3f80d94ab8888"
+        },
+        {
+          "rank": 46,
+          "masked_wallet": "0x1…a7c2",
+          "full_wallet": "0x15271757b398cd1d3d7cca05c4f7b0c159afa7c2",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x15271757b398cd1d3d7cca05c4f7b0c159afa7c2"
+        },
+        {
+          "rank": 47,
+          "masked_wallet": "0xf…dab2",
+          "full_wallet": "0xf17de447fdfa1778db06111e3cbdc878332adab2",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xf17de447fdfa1778db06111e3cbdc878332adab2, https://hyperstats.org/wallet/0xf17de447fdfa1778db06111e3cbdc878332adab2, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 48,
+          "masked_wallet": "0xa…6e1b",
+          "full_wallet": "0xaecfe4eff84a1cd9a24accc1914ac537af7f6e1b",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xaecfe4eff84a1cd9a24accc1914ac537af7f6e1b, https://hyperstats.org/wallet/0xaecfe4eff84a1cd9a24accc1914ac537af7f6e1b, https://labelyx.com/leaderboard | Forward-verified ENS name tub.eth, with no public X text record: https://ensdata.net/0xaecfe4eff84a1cd9a24accc1914ac537af7f6e1b"
+        },
+        {
+          "rank": 49,
+          "masked_wallet": "0x0…9a7b",
+          "full_wallet": "0x0cc7cedb0935ceab0b4a6b38ee7dcfd403b19a7b",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x0cc7cedb0935ceab0b4a6b38ee7dcfd403b19a7b, https://hyperstats.org/wallet/0x0cc7cedb0935ceab0b4a6b38ee7dcfd403b19a7b | Forward-verified ENS name oglecash.eth, with no public X text record: https://ensdata.net/0x0cc7cedb0935ceab0b4a6b38ee7dcfd403b19a7b"
+        },
+        {
+          "rank": 50,
+          "masked_wallet": "0xa…2416",
+          "full_wallet": "0xaeaab54bbf65bfd6efed7d2eb68372298e3c2416",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xaeaab54bbf65bfd6efed7d2eb68372298e3c2416, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0xaeaab54bbf65bfd6efed7d2eb68372298e3c2416, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 51,
+          "masked_wallet": "0xd…0422",
+          "full_wallet": "0xd45ddb475b20ec2138ee0b316ef2896851390422",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xd45ddb475b20ec2138ee0b316ef2896851390422, https://hyperstats.org/wallet/0xd45ddb475b20ec2138ee0b316ef2896851390422"
+        },
+        {
+          "rank": 52,
+          "masked_wallet": "0x2…6f4b",
+          "full_wallet": "0x2b804617c6f63c040377e95bb276811747006f4b",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x2b804617c6f63c040377e95bb276811747006f4b"
+        },
+        {
+          "rank": 53,
+          "masked_wallet": "0xe…885f",
+          "full_wallet": "0xebe837cd345469cbc5d6e1fd3d15ee5079ac885f",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xebe837cd345469cbc5d6e1fd3d15ee5079ac885f, https://hyperstats.org/wallet/0xebe837cd345469cbc5d6e1fd3d15ee5079ac885f"
+        },
+        {
+          "rank": 54,
+          "masked_wallet": "0x1…dfdb",
+          "full_wallet": "0x15a4f009bb324a3fb9e36137136b201e3fe0dfdb",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x15a4f009bb324a3fb9e36137136b201e3fe0dfdb, https://hyperstats.org/wallet/0x15a4f009bb324a3fb9e36137136b201e3fe0dfdb"
+        },
+        {
+          "rank": 55,
+          "masked_wallet": "0x4…37a2",
+          "full_wallet": "0x48d826da83e69844f2f84b2db50703a933d137a2",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x48d826da83e69844f2f84b2db50703a933d137a2, https://hyperstats.org/wallet/0x48d826da83e69844f2f84b2db50703a933d137a2, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 56,
+          "masked_wallet": "0x6…8836",
+          "full_wallet": "0x66f463866512fc337c89bad2032acbe38ee38836",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, EGOLDS public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x66f463866512fc337c89bad2032acbe38ee38836, https://beacontrade.io/id/leaderboard, https://egolds.com/leaderboard"
+        },
+        {
+          "rank": 57,
+          "masked_wallet": "0xc…5c0e",
+          "full_wallet": "0xcf90cfecf74e631feea816d02e757c0c8e895c0e",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xcf90cfecf74e631feea816d02e757c0c8e895c0e"
+        },
+        {
+          "rank": 58,
+          "masked_wallet": "0x9…e7a3",
+          "full_wallet": "0x931153baac031d055389b41d12cd32c9bf0ae7a3",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x931153baac031d055389b41d12cd32c9bf0ae7a3, https://hyperstats.org/wallet/0x931153baac031d055389b41d12cd32c9bf0ae7a3"
+        },
+        {
+          "rank": 59,
+          "masked_wallet": "0xe…c78e",
+          "full_wallet": "0xe867fbdad3291530e41530301ecb77693850c78e",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xe867fbdad3291530e41530301ecb77693850c78e, https://hyperstats.org/wallet/0xe867fbdad3291530e41530301ecb77693850c78e, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 60,
+          "masked_wallet": "0x0…fb72",
+          "full_wallet": "0x06bc596fb16734f7abc3a5996b580be932c2fb72",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x06bc596fb16734f7abc3a5996b580be932c2fb72, https://hyperstats.org/wallet/0x06bc596fb16734f7abc3a5996b580be932c2fb72"
+        },
+        {
+          "rank": 61,
+          "masked_wallet": "0xf…6728",
+          "full_wallet": "0xf83ff544ed6f00fe7a74782aee3fd9ea54d96728",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xf83ff544ed6f00fe7a74782aee3fd9ea54d96728, https://hyperstats.org/wallet/0xf83ff544ed6f00fe7a74782aee3fd9ea54d96728"
+        },
+        {
+          "rank": 62,
+          "masked_wallet": "0x6…7e1e",
+          "full_wallet": "0x6859da14835424957a1e6b397d8026b1d9ff7e1e",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x6859da14835424957a1e6b397d8026b1d9ff7e1e, https://hyperstats.org/wallet/0x6859da14835424957a1e6b397d8026b1d9ff7e1e, https://labelyx.com/leaderboard | Forward-verified ENS name bergspyder.eth, with no public X text record: https://ensdata.net/0x6859da14835424957a1e6b397d8026b1d9ff7e1e"
+        },
+        {
+          "rank": 63,
+          "masked_wallet": "0x9…ab3d",
+          "full_wallet": "0x9cc53c5af67fb83a16cc41f61e242bade875ab3d",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x9cc53c5af67fb83a16cc41f61e242bade875ab3d, https://beacontrade.io/id/leaderboard, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0x9cc53c5af67fb83a16cc41f61e242bade875ab3d"
+        },
+        {
+          "rank": 64,
+          "masked_wallet": "0xc…ee11",
+          "full_wallet": "0xcf5343ba750a6e30afbb1dadda08bc78f8c8ee11",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xcf5343ba750a6e30afbb1dadda08bc78f8c8ee11, https://hyperstats.org/wallet/0xcf5343ba750a6e30afbb1dadda08bc78f8c8ee11, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 65,
+          "masked_wallet": "0xe…49f5",
+          "full_wallet": "0xe0698483810b7ac6ece05988efe06707fd8049f5",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xe0698483810b7ac6ece05988efe06707fd8049f5, https://hyperstats.org/wallet/0xe0698483810b7ac6ece05988efe06707fd8049f5, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 66,
+          "masked_wallet": "0xa…4e44",
+          "full_wallet": "0xad227f63d34e7251c1d0ab65e64eeea07aee4e44",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xad227f63d34e7251c1d0ab65e64eeea07aee4e44, https://hyperstats.org/wallet/0xad227f63d34e7251c1d0ab65e64eeea07aee4e44"
+        },
+        {
+          "rank": 67,
+          "masked_wallet": "0x8…6d77",
+          "full_wallet": "0x888e000c78b8f1aada5b3c99f880794907b76d77",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x888e000c78b8f1aada5b3c99f880794907b76d77, https://hyperstats.org/wallet/0x888e000c78b8f1aada5b3c99f880794907b76d77"
+        },
+        {
+          "rank": 68,
+          "masked_wallet": "0x8…bd5e",
+          "full_wallet": "0x8eff8ff863c1a54ec6697b7ad98fe30aa344bd5e",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x8eff8ff863c1a54ec6697b7ad98fe30aa344bd5e, https://beacontrade.io/id/leaderboard, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0x8eff8ff863c1a54ec6697b7ad98fe30aa344bd5e"
+        },
+        {
+          "rank": 69,
+          "masked_wallet": "0x2…840e",
+          "full_wallet": "0x2025137a136bea7446deba681cbfc7cf1970840e",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x2025137a136bea7446deba681cbfc7cf1970840e, https://hyperstats.org/wallet/0x2025137a136bea7446deba681cbfc7cf1970840e"
+        },
+        {
+          "rank": 70,
+          "masked_wallet": "0xa…7275",
+          "full_wallet": "0xa8cde6a19789e4d7964ce0e3da14aa29291d7275",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xa8cde6a19789e4d7964ce0e3da14aa29291d7275, https://hyperstats.org/wallet/0xa8cde6a19789e4d7964ce0e3da14aa29291d7275"
+        },
+        {
+          "rank": 71,
+          "masked_wallet": "0x9…ac56",
+          "full_wallet": "0x9cc10bd3c7e2486c0ae4623e4f7cc3ff143fac56",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x9cc10bd3c7e2486c0ae4623e4f7cc3ff143fac56"
+        },
+        {
+          "rank": 72,
+          "masked_wallet": "0x2…7da2",
+          "full_wallet": "0x218a65e21eddeece7a9df38c6bbdd89f692b7da2",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x218a65e21eddeece7a9df38c6bbdd89f692b7da2, https://hyperstats.org/wallet/0x218a65e21eddeece7a9df38c6bbdd89f692b7da2, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 73,
+          "masked_wallet": "0x9…9226",
+          "full_wallet": "",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "No exact match in the collected public trader corpora"
+        },
+        {
+          "rank": 74,
+          "masked_wallet": "0xd…53ff",
+          "full_wallet": "0xd67ca2c6f8bc84acf4fa4472b82a8740dc0a53ff",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xd67ca2c6f8bc84acf4fa4472b82a8740dc0a53ff, https://hyperstats.org/wallet/0xd67ca2c6f8bc84acf4fa4472b82a8740dc0a53ff | Lens returned 1 wallet-controlled profile(s), none with an explicit X link: https://hey.xyz/u/ypfxx4"
+        },
+        {
+          "rank": 75,
+          "masked_wallet": "0xd…0f51",
+          "full_wallet": "0xddfe0b953e0c88aaa8f01f769ffeb8c856e80f51",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xddfe0b953e0c88aaa8f01f769ffeb8c856e80f51, https://hyperstats.org/wallet/0xddfe0b953e0c88aaa8f01f769ffeb8c856e80f51"
+        },
+        {
+          "rank": 76,
+          "masked_wallet": "0x6…75a9",
+          "full_wallet": "0x66f889094739dbb7d20aa60f645acd88feba75a9",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x66f889094739dbb7d20aa60f645acd88feba75a9, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0x66f889094739dbb7d20aa60f645acd88feba75a9, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 77,
+          "masked_wallet": "0x3…9564",
+          "full_wallet": "0x325edd95bb016c36027ce3b9f7595af7094a9564",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x325edd95bb016c36027ce3b9f7595af7094a9564, https://hyperstats.org/wallet/0x325edd95bb016c36027ce3b9f7595af7094a9564"
+        },
+        {
+          "rank": 78,
+          "masked_wallet": "0x9…b666",
+          "full_wallet": "0x9c2694984f6831bc81a04cd917a67b03629cb666",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x9c2694984f6831bc81a04cd917a67b03629cb666, https://hyperstats.org/wallet/0x9c2694984f6831bc81a04cd917a67b03629cb666"
+        },
+        {
+          "rank": 79,
+          "masked_wallet": "0x6…85f6",
+          "full_wallet": "0x60a8c761f39696b3b419f31dcda20b405cb685f6",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x60a8c761f39696b3b419f31dcda20b405cb685f6, https://hyperstats.org/wallet/0x60a8c761f39696b3b419f31dcda20b405cb685f6"
+        },
+        {
+          "rank": 80,
+          "masked_wallet": "0x5…6a47",
+          "full_wallet": "0x519c721de735f7c9e6146d167852e60d60496a47",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x519c721de735f7c9e6146d167852e60d60496a47, https://hyperstats.org/wallet/0x519c721de735f7c9e6146d167852e60d60496a47, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 81,
+          "masked_wallet": "0x9…daab",
+          "full_wallet": "0x9eec98d048d06d9cd75318fffa3f3960e081daab",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x9eec98d048d06d9cd75318fffa3f3960e081daab, https://hyperstats.org/wallet/0x9eec98d048d06d9cd75318fffa3f3960e081daab"
+        },
+        {
+          "rank": 82,
+          "masked_wallet": "0xb…6f4f",
+          "full_wallet": "0xb581d667c53fd8a50bf7ffd817be0e62daa16f4f",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xb581d667c53fd8a50bf7ffd817be0e62daa16f4f, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 83,
+          "masked_wallet": "0x0…1bb8",
+          "full_wallet": "0x004edcd40360e293e4cf260d2ebdf8c7076c1bb8",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, EGOLDS public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x004edcd40360e293e4cf260d2ebdf8c7076c1bb8, https://beacontrade.io/id/leaderboard, https://egolds.com/leaderboard, https://hyperstats.org/wallet/0x004edcd40360e293e4cf260d2ebdf8c7076c1bb8"
+        },
+        {
+          "rank": 84,
+          "masked_wallet": "0xb…806f",
+          "full_wallet": "0xb3e475368ed0fa0ad23c04de0423d48a0758806f",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xb3e475368ed0fa0ad23c04de0423d48a0758806f, https://hyperstats.org/wallet/0xb3e475368ed0fa0ad23c04de0423d48a0758806f, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 85,
+          "masked_wallet": "0x4…500e",
+          "full_wallet": "0x4a96036fb1529561fa3eeeb2781fad2d4f25500e",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x4a96036fb1529561fa3eeeb2781fad2d4f25500e, https://hyperstats.org/wallet/0x4a96036fb1529561fa3eeeb2781fad2d4f25500e, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 86,
+          "masked_wallet": "0x5…65aa",
+          "full_wallet": "0x5f912dbde4530bc43f8322196db54592e3dd65aa",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x5f912dbde4530bc43f8322196db54592e3dd65aa, https://hyperstats.org/wallet/0x5f912dbde4530bc43f8322196db54592e3dd65aa"
+        },
+        {
+          "rank": 87,
+          "masked_wallet": "0x6…f207",
+          "full_wallet": "0x69906b0ed626ca01a4b7c001e5711e5714ccf207",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x69906b0ed626ca01a4b7c001e5711e5714ccf207, https://hyperstats.org/wallet/0x69906b0ed626ca01a4b7c001e5711e5714ccf207"
+        },
+        {
+          "rank": 88,
+          "masked_wallet": "0x5…89d9",
+          "full_wallet": "0x5986347c1d0133d02d307f08bb1efd44c2eb89d9",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Beacon public Hyperliquid leaderboard, HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x5986347c1d0133d02d307f08bb1efd44c2eb89d9, https://beacontrade.io/id/leaderboard, https://hyperstats.org/wallet/0x5986347c1d0133d02d307f08bb1efd44c2eb89d9"
+        },
+        {
+          "rank": 89,
+          "masked_wallet": "0x9…7783",
+          "full_wallet": "0x9c68cd0568eb47bad36ecd8090e6c1d1396a7783",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x9c68cd0568eb47bad36ecd8090e6c1d1396a7783, https://hyperstats.org/wallet/0x9c68cd0568eb47bad36ecd8090e6c1d1396a7783"
+        },
+        {
+          "rank": 90,
+          "masked_wallet": "0x1…560e",
+          "full_wallet": "0x1367df28c0681431b8a8f3d887576a1cad85560e",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x1367df28c0681431b8a8f3d887576a1cad85560e"
+        },
+        {
+          "rank": 91,
+          "masked_wallet": "0xb…8d1b",
+          "full_wallet": "0xbc1bc64be47052fbab69d12fe5da1c3327788d1b",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xbc1bc64be47052fbab69d12fe5da1c3327788d1b, https://hyperstats.org/wallet/0xbc1bc64be47052fbab69d12fe5da1c3327788d1b"
+        },
+        {
+          "rank": 92,
+          "masked_wallet": "0x7…e4fe",
+          "full_wallet": "0x77435010f5e34e2fa04f5ce7d49e57a8bd8de4fe",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x77435010f5e34e2fa04f5ce7d49e57a8bd8de4fe, https://hyperstats.org/wallet/0x77435010f5e34e2fa04f5ce7d49e57a8bd8de4fe"
+        },
+        {
+          "rank": 93,
+          "masked_wallet": "0x5…e7de",
+          "full_wallet": "0x5647249079e257329ecb6f46ed41821d3c69e7de",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x5647249079e257329ecb6f46ed41821d3c69e7de, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 94,
+          "masked_wallet": "0x4…3946",
+          "full_wallet": "0x42bc06d636e9a9a93edb1ddf781ee97821a73946",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x42bc06d636e9a9a93edb1ddf781ee97821a73946, https://hyperstats.org/wallet/0x42bc06d636e9a9a93edb1ddf781ee97821a73946, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 95,
+          "masked_wallet": "0xd…7349",
+          "full_wallet": "0xd8d5b0f7219aed171efb5ae2ac3b9941206f7349",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xd8d5b0f7219aed171efb5ae2ac3b9941206f7349, https://hyperstats.org/wallet/0xd8d5b0f7219aed171efb5ae2ac3b9941206f7349"
+        },
+        {
+          "rank": 96,
+          "masked_wallet": "0xd…3361",
+          "full_wallet": "0xde6b2a06407575b98724818445178c1f5fd53361",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xde6b2a06407575b98724818445178c1f5fd53361, https://hyperstats.org/wallet/0xde6b2a06407575b98724818445178c1f5fd53361 | Forward-verified ENS name samurai.eth, with no public X text record: https://ensdata.net/0xde6b2a06407575b98724818445178c1f5fd53361"
+        },
+        {
+          "rank": 97,
+          "masked_wallet": "0x8…0b14",
+          "full_wallet": "0x8bcf7a888c66f635ac4a2caf42a8dd12a3b20b14",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x8bcf7a888c66f635ac4a2caf42a8dd12a3b20b14, https://hyperstats.org/wallet/0x8bcf7a888c66f635ac4a2caf42a8dd12a3b20b14"
+        },
+        {
+          "rank": 98,
+          "masked_wallet": "0xd…f147",
+          "full_wallet": "0xdbcc96bcada067864902aad14e029fe7c422f147",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, LabelYX public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0xdbcc96bcada067864902aad14e029fe7c422f147, https://hyperstats.org/wallet/0xdbcc96bcada067864902aad14e029fe7c422f147, https://labelyx.com/leaderboard"
+        },
+        {
+          "rank": 99,
+          "masked_wallet": "0x0…d4b2",
+          "full_wallet": "0x0748e296e5a350ec36c8487a1cea406e1b57d4b2",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (HyperStats public Hyperliquid leaderboard, Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x0748e296e5a350ec36c8487a1cea406e1b57d4b2, https://hyperstats.org/wallet/0x0748e296e5a350ec36c8487a1cea406e1b57d4b2"
+        },
+        {
+          "rank": 100,
+          "masked_wallet": "0x4…38d3",
+          "full_wallet": "0x4ff9b58ed112bf3df108d1d62bd95e7352ef38d3",
+          "x_handle": "",
+          "confidence": "UNMATCHED",
+          "evidence": "Exact masked prefix/suffix; unique across the collected public trader corpora (Official Hyperliquid leaderboard): https://app.hyperliquid.xyz/explorer/address/0x4ff9b58ed112bf3df108d1d62bd95e7352ef38d3"
+        }
+      ]
+    },
+    "accessIssues": []
+  },
+  "sources": [
+    {
+      "id": "match_results",
+      "label": "Reviewed top-100 matching output",
+      "path": "output/top100_enriched.csv",
+      "query": {
+        "engine": "duckdb",
+        "language": "sql",
+        "sql": "SELECT rank, masked_wallet, full_wallet, x_handle, confidence, evidence FROM read_csv_auto('output/top100_enriched.csv') ORDER BY rank",
+        "description": "Reads the reviewed, uniquely resolved top-100 output in rank order."
+      }
+    },
+    {
+      "id": "variational",
+      "label": "Variational Trader Rewards",
+      "url": "https://omni.variational.io/trader-rewards"
+    },
+    {
+      "id": "hyperstats",
+      "label": "HyperStats public Hyperliquid leaderboard",
+      "url": "https://hyperstats.org/traders"
+    },
+    {
+      "id": "hyperliquid",
+      "label": "Official Hyperliquid leaderboard",
+      "url": "https://app.hyperliquid.xyz/leaderboard"
+    },
+    {
+      "id": "egolds",
+      "label": "EGOLDS public Hyperliquid leaderboard",
+      "url": "https://egolds.com/leaderboard"
+    },
+    {
+      "id": "beacon",
+      "label": "Beacon public Hyperliquid leaderboard",
+      "url": "https://beacontrade.io/id/leaderboard"
+    },
+    {
+      "id": "labelyx",
+      "label": "LabelYX public Hyperliquid leaderboard",
+      "url": "https://labelyx.com/leaderboard"
+    },
+    {
+      "id": "hyprpulse",
+      "label": "HyprPulse public trader page",
+      "url": "https://hyprpulse.com/"
+    },
+    {
+      "id": "ens",
+      "label": "ENS public enrichment",
+      "url": "https://ensdata.net/"
+    },
+    {
+      "id": "farcaster",
+      "label": "Farcaster public Hub",
+      "url": "https://hub.pinata.cloud/"
+    },
+    {
+      "id": "lens",
+      "label": "Lens public GraphQL API",
+      "url": "https://api.lens.xyz/graphql"
+    }
+  ]
+}

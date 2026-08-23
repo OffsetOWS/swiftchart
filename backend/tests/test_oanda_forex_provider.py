@@ -184,6 +184,27 @@ def test_oanda_candles_are_normalized_and_incomplete_candle_is_ignored(monkeypat
     assert calls[0]["params"]["price"] == "M"
 
 
+def test_oanda_can_include_forming_candle_for_chart_display(monkeypatch):
+    import app.forex.oanda as oanda
+
+    calls: list[dict] = []
+    actions = [_response(200, {"candles": [
+        {"complete": True, "time": "2026-08-19T11:00:00Z", "volume": 100,
+         "mid": {"o": "1.1000", "h": "1.1010", "l": "1.0990", "c": "1.1005"}},
+        {"complete": False, "time": "2026-08-19T12:00:00Z", "volume": 20,
+         "mid": {"o": "1.1005", "h": "1.1020", "l": "1.1000", "c": "1.1015"}},
+    ]})]
+    monkeypatch.setattr(oanda.httpx, "AsyncClient", lambda **kwargs: ActionClient(actions, calls))
+
+    frame = asyncio.run(_provider().candles(
+        SUPPORTED_FOREX_PAIRS["EURUSD"], "1h", 2, include_incomplete=True
+    ))
+
+    assert len(frame) == 2
+    assert frame["complete"].tolist() == [True, False]
+    assert frame.iloc[-1]["close"] == 1.1015
+
+
 def test_oanda_retries_timeout_then_succeeds(monkeypatch):
     import app.forex.oanda as oanda
 
@@ -263,7 +284,9 @@ class StubProvider(ForexDataProvider):
         self.error = error
         self.calls = 0
 
-    async def candles(self, pair, timeframe: str, limit: int = 240):
+    async def candles(
+        self, pair, timeframe: str, limit: int = 240, *, include_incomplete: bool = False
+    ):
         self.calls += 1
         if self.error:
             raise self.error

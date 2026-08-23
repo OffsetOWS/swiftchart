@@ -34,6 +34,20 @@ test("SwiftChart Refined preserves the four-item navigation and market branches"
   assert.match(mobileApp, /market === MARKET_TYPES\.forex/);
   assert.match(mobileApp, /<ForexHomeScreen/);
   assert.match(mobileApp, /Active signals/);
+  assert.match(mobileApp, /aria-label="Open first matching Forex pair"/);
+  assert.match(mobileApp, /event\.key === "Enter"/);
+});
+
+test("Forex pair search is rendered by Scan, not Home", () => {
+  const homeStart = mobileApp.indexOf("function ForexHomeScreen");
+  const scanStart = mobileApp.indexOf("function ScanScreen");
+  const scanEnd = mobileApp.indexOf("function HistoryScreen", scanStart);
+  const homeSource = mobileApp.slice(homeStart, scanStart);
+  const scanSource = mobileApp.slice(scanStart, scanEnd);
+
+  assert.doesNotMatch(homeSource, /<ForexPairSearch/);
+  assert.match(scanSource, /<ForexPairSearch pairs=\{forexPairs\} onSelectPair=\{onSelectPair\}/);
+  assert.equal((mobileApp.match(/aria-label="Search Forex pairs"/g) || []).length, 1);
 });
 
 test("refined state presentation reuses one Forex loading state", () => {

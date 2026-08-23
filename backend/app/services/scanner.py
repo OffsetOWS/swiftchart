@@ -418,6 +418,35 @@ async def cached_top_ideas(exchange: str, timeframe: str) -> dict:
     )
 
 
+def read_cached_top_ideas(exchange: str, timeframe: str) -> dict:
+    """Return the current scanner cache without starting analysis or dispatch work."""
+    selected_exchange = normalize_exchange(exchange)
+    normalized_timeframe = timeframe.lower()
+    key = (selected_exchange, normalized_timeframe)
+    cached = _scan_cache.get(key)
+    if cached:
+        return _with_refresh_metadata(key, cached[1])
+    return _with_refresh_metadata(
+        key,
+        {
+            "timeframe": timeframe,
+            "exchange": selected_exchange,
+            "ideas": [],
+            "pending_setups": [],
+            "errors": [],
+            "message": "No cached scanner result is available. Read-only agent access did not start a scan.",
+            "scan_stats": {
+                "markets": 0,
+                "scan_window": 0,
+                "filtered": 0,
+                "analyzed": 0,
+                "valid_setups": 0,
+                "pending_setups": 0,
+            },
+        },
+    )
+
+
 def _task_running(key: tuple[str, str]) -> bool:
     task = _refresh_tasks.get(key)
     return task is not None and not task.done()

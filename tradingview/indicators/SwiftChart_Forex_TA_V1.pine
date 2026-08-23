@@ -1,0 +1,894 @@
+//@version=6
+indicator(
+     "SwiftChart Forex TA V2",
+     shorttitle = "SwiftChart FX V2",
+     overlay = true,
+     max_bars_back = 600,
+     max_boxes_count = 50,
+     max_lines_count = 20,
+     max_labels_count = 100)
+
+// SwiftChart TradingView V2
+// Mirrors backend/app/forex/pair_analysis.py and its scanner.py TA dependencies.
+// The indicator intentionally excludes scanner plans, persistence, news, sessions,
+// currency strength, Telegram, and backend/API state. The V2 volume profile is
+// informational only and cannot affect decisions, trade levels, or alerts.
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Inputs and constants
+// ─────────────────────────────────────────────────────────────────────────────
+
+const int REPLAY_BARS = 240
+const int SIDE_DEMAND = 1
+const int SIDE_SUPPLY = -1
+
+const int ST_FRESH = 0
+const int ST_ACTIVE = 1
+const int ST_TOUCHED = 2
+const int ST_SWEPT = 3
+const int ST_RECLAIMED = 4
+const int ST_CONFIRMED = 5
+const int ST_WEAKENED = 6
+const int ST_ROLE_REVERSED = 7
+const int ST_RETESTING = 8
+const int ST_BROKEN = 9
+const int ST_INVALIDATED = 10
+const int ST_EXPIRED = 11
+
+const int VP_ROWS = 32
+const int VP_MAX_ZONE_BARS = 160
+const int VP_FALLBACK_BARS = 120
+const int VP_REVERSION_BARS = 8
+
+string pipMode = input.string("Automatic", "Pip size", options = ["Automatic", "Custom"], group = "Calculation")
+float customPip = input.float(0.0001, "Custom pip size", minval = 0.00000001, step = 0.00001, group = "Calculation")
+bool showZones = input.bool(true, "Zones", group = "Display")
+bool showLevels = input.bool(true, "Trade Levels", group = "Display")
+bool showSignals = input.bool(true, "Signals", group = "Display")
+bool showStatus = input.bool(true, "Status Panel", group = "Display")
+bool showVolumeProfile = input.bool(true, "Volume Profile", group = "Volume Profile")
+bool showVpLevels = input.bool(true, "POC/VA Levels", group = "Volume Profile")
+bool showVaBand = input.bool(true, "Value Area Band", group = "Volume Profile")
+bool showVpHistogram = input.bool(false, "Profile Histogram", group = "Volume Profile")
+bool showVpEvents = input.bool(false, "VP Events", group = "Volume Profile")
+bool trackVpReversion = input.bool(true, "Track 8-bar POC Reversion", group = "Volume Profile")
+float vpValueAreaPercent = input.float(70.0, "Value Area %", minval = 50.0, maxval = 95.0, step = 1.0, group = "Volume Profile")
+
+f_autoPip() =>
+    syminfo.basecurrency == "XAU" ? 0.1 : syminfo.currency == "JPY" ? 0.01 : 0.0001
+
+float pipSize = pipMode == "Custom" ? customPip : f_autoPip()
+float chartSeconds = timeframe.in_seconds()
+bool supportedTimeframe = chartSeconds == 3600 or chartSeconds == 14400 or chartSeconds == 86400
+string higherTimeframe = chartSeconds == 3600 ? "240" : chartSeconds == 14400 ? "1D" : "1D"
+
+if barstate.isfirst and not supportedTimeframe
+    runtime.error("SwiftChart Forex TA V1 supports standard 1H, 4H and 1D charts only.")
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Backend-compatible price calculations
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Pandas ewm(span=n, adjust=False), rebuilt from the oldest value in the
+// requested window. endOffset=5 reproduces close.iloc[:-5].
+f_ewmWindowAt(float source, int span, int endOffset, int windowBars) =>
+    int available = math.min(windowBars, bar_index + 1)
+    int count = math.max(0, available - endOffset)
+    float result = na
+    if count > 0
+        int effectiveSpan = math.min(span, count)
+        float alpha = 2.0 / (effectiveSpan + 1.0)
+        for step = count - 1 to 0
+            float value = source[endOffset + step]
+            result := na(result) ? value : alpha * value + (1.0 - alpha) * result
+    result
+
+f_trendCode() =>
+    int available = math.min(REPLAY_BARS, bar_index + 1)
+    int result = 0
+    if available >= 25
+        float fast = f_ewmWindowAt(close, 20, 0, REPLAY_BARS)
+        float slow = f_ewmWindowAt(close, 50, 0, REPLAY_BARS)
+        float previousFast = f_ewmWindowAt(close, 20, 5, REPLAY_BARS)
+        result := close > fast and fast > slow and fast >= previousFast ? 1 :
+             close < fast and fast < slow and fast <= previousFast ? -1 : 0
+    result
+
+f_structureCode() =>
+    int result = 0
+    if bar_index + 1 >= 60
+        float recentHigh = ta.highest(high, 30)
+        float recentLow = ta.lowest(low, 30)
+        float previousHigh = ta.highest(high[30], 30)
+        float previousLow = ta.lowest(low[30], 30)
+        result := recentHigh > previousHigh and recentLow > previousLow ? 1 :
+             recentHigh < previousHigh and recentLow < previousLow ? -1 : 0
+    result
+
+// The backend's first true range in a supplied frame is high-low because the
+// shifted prior close is NaN. replayStart recreates that boundary behavior.
+f_atrAtIndex(int absoluteIndex, int replayStart, float pipFloor) =>
+    int available = math.max(1, absoluteIndex - replayStart + 1)
+    int count = math.min(14, available)
+    int newestOffset = bar_index - absoluteIndex
+    float total = 0.0
+    for step = 0 to count - 1
+        int offset = newestOffset + step
+        int candleIndex = absoluteIndex - step
+        float highLow = high[offset] - low[offset]
+        float trueRange = candleIndex == replayStart ? highLow : math.max(highLow, math.max(math.abs(high[offset] - close[offset + 1]), math.abs(low[offset] - close[offset + 1])))
+        total += trueRange
+    math.max(total / count, pipFloor)
+
+int requestedHtfTrend = request.security(
+     syminfo.tickerid,
+     higherTimeframe,
+     f_trendCode()[1],
+     gaps = barmerge.gaps_off,
+     lookahead = barmerge.lookahead_on)
+int htfTrend = chartSeconds == 86400 ? 0 : requestedHtfTrend
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Stateful zone engine
+// ─────────────────────────────────────────────────────────────────────────────
+
+type Zone
+    string id
+    int side
+    float low
+    float high
+    int createdIndex
+    int originIndex
+    int originTime
+    float originAtr
+    float baseStrength
+    float strength
+    float displacementAtr
+    float prominenceAtr
+    int state
+    int touchCount
+    int successfulReactions
+    int failedReactions
+    bool roleReversed
+    int lineageDepth
+    string suppressedBy
+    int lastTouchIndex
+    int lastExitIndex
+    int stateChangedIndex
+    bool interactionActive
+    int consecutiveBreakCloses
+
+var array<Zone> zones = array.new<Zone>()
+var array<int> breakIndexes = array.new_int()
+var array<int> breakDirections = array.new_int()
+var string primaryDemandId = ""
+var string primarySupplyId = ""
+
+f_isTerminal(int state) =>
+    state == ST_BROKEN or state == ST_INVALIDATED or state == ST_EXPIRED
+
+f_isActionable(int state) =>
+    state >= ST_FRESH and state <= ST_RETESTING
+
+f_stateName(int state) =>
+    state == ST_FRESH ? "FRESH" :
+     state == ST_ACTIVE ? "ACTIVE" :
+     state == ST_TOUCHED ? "TOUCHED" :
+     state == ST_SWEPT ? "SWEPT" :
+     state == ST_RECLAIMED ? "RECLAIMED" :
+     state == ST_CONFIRMED ? "CONFIRMED" :
+     state == ST_WEAKENED ? "WEAKENED" :
+     state == ST_ROLE_REVERSED ? "ROLE REVERSED" :
+     state == ST_RETESTING ? "RETESTING" :
+     state == ST_BROKEN ? "BROKEN" :
+     state == ST_INVALIDATED ? "INVALIDATED" : "EXPIRED"
+
+f_findZoneIndex(string id) =>
+    int found = -1
+    int index = 0
+    while index < array.size(zones) and found == -1
+        if array.get(zones, index).id == id
+            found := index
+        index += 1
+    found
+
+// This preserves the backend's recursive suppression rule. An active chain
+// alternates suppression at every link; a missing/terminal blocker ends it.
+f_suppressionActive(Zone zone) =>
+    string blockerId = zone.suppressedBy
+    int activeLinks = 0
+    int guard = 0
+    bool done = blockerId == ""
+    while not done and guard < 32
+        int blockerIndex = f_findZoneIndex(blockerId)
+        if blockerIndex < 0
+            done := true
+        else
+            Zone blocker = array.get(zones, blockerIndex)
+            if f_isTerminal(blocker.state)
+                done := true
+            else
+                activeLinks += 1
+                blockerId := blocker.suppressedBy
+                done := blockerId == ""
+        guard += 1
+    activeLinks % 2 == 1
+
+f_materialOverlap(Zone first, Zone second) =>
+    float tolerance = math.max(first.originAtr, second.originAtr) * 0.30
+    first.low <= second.high + tolerance and second.low <= first.high + tolerance
+
+f_addZone(Zone candidate) =>
+    bool duplicate = f_findZoneIndex(candidate.id) >= 0
+    if not duplicate and not candidate.roleReversed
+        float blockerStrength = na
+        string blockerId = ""
+        if array.size(zones) > 0
+            for index = 0 to array.size(zones) - 1
+                Zone peer = array.get(zones, index)
+                if peer.side == candidate.side and f_isActionable(peer.state) and not f_suppressionActive(peer) and f_materialOverlap(peer, candidate)
+                    if na(blockerStrength) or peer.strength > blockerStrength
+                        blockerStrength := peer.strength
+                        blockerId := peer.id
+        if not na(blockerStrength) and blockerStrength >= candidate.strength - 8.0
+            candidate.suppressedBy := blockerId
+    if not duplicate
+        array.push(zones, candidate)
+    not duplicate
+
+f_setStrength(Zone zone, int index) =>
+    float agePenalty = math.max(0.0, (index - zone.createdIndex - 60) * 0.10)
+    float touchPenalty = math.max(0, zone.touchCount - 1) * 9.0
+    zone.strength := math.round(math.max(0.0, math.min(100.0,
+         zone.baseStrength - agePenalty - touchPenalty - zone.failedReactions * 12.0 +
+         math.min(zone.successfulReactions, 2) * 3.0 + (zone.roleReversed ? 5.0 : 0.0))), 1)
+
+f_transition(Zone zone, int newState, int index) =>
+    if zone.state != newState
+        zone.state := newState
+        zone.stateChangedIndex := index
+
+f_makeReversal(Zone parent, int index) =>
+    if not parent.roleReversed and parent.lineageDepth < 1
+        int side = parent.side == SIDE_DEMAND ? SIDE_SUPPLY : SIDE_DEMAND
+        string id = "R:" + str.tostring(side) + ":" + str.tostring(parent.originTime)
+        float reversedStrength = math.max(45.0, math.round(parent.strength * 0.88, 1))
+        Zone reversed = Zone.new(
+             id, side, parent.low, parent.high, index, parent.originIndex, parent.originTime,
+             parent.originAtr, math.max(45.0, parent.strength * 0.88), reversedStrength,
+             parent.displacementAtr, parent.prominenceAtr, ST_ROLE_REVERSED, 0, 0, 0,
+             true, parent.lineageDepth + 1, "", -1, index, index, false, 0)
+        f_addZone(reversed)
+
+f_processZone(Zone zone, int index, int replayStart, float atr) =>
+    int structuralBreakDirection = 0
+    if not f_isTerminal(zone.state) and index > zone.createdIndex
+        int age = index - zone.createdIndex
+        int lastInteraction = zone.lastTouchIndex >= 0 ? zone.lastTouchIndex : zone.createdIndex
+        float midpoint = (zone.low + zone.high) / 2.0
+        if age > 160 and index - lastInteraction > 80 and math.abs(close - midpoint) / math.max(atr, pipSize) > 4.0
+            f_transition(zone, ST_EXPIRED, index)
+        else
+            bool beyond = zone.side == SIDE_DEMAND ? close <= zone.low - atr * 0.12 : close >= zone.high + atr * 0.12
+            zone.consecutiveBreakCloses := beyond ? zone.consecutiveBreakCloses + 1 : 0
+            bool bodyConfirms = math.abs(close - open) >= atr * 0.25
+            bool breaks = beyond and (bodyConfirms or zone.consecutiveBreakCloses >= 2)
+            if breaks
+                zone.failedReactions += 1
+                if f_suppressionActive(zone) or zone.roleReversed
+                    f_transition(zone, ST_INVALIDATED, index)
+                else
+                    f_transition(zone, ST_BROKEN, index)
+                    structuralBreakDirection := zone.side == SIDE_DEMAND ? -1 : 1
+                    f_makeReversal(zone, index)
+                f_setStrength(zone, index)
+            else
+                bool overlap = low <= zone.high and high >= zone.low
+                bool favorableExit = zone.side == SIDE_DEMAND ? close >= zone.high + atr * 0.25 : close <= zone.low - atr * 0.25
+                int priorState = zone.state
+                if overlap and not zone.interactionActive and zone.lastExitIndex >= 0 and index > zone.lastExitIndex
+                    zone.interactionActive := true
+                    zone.touchCount += 1
+                    zone.lastTouchIndex := index
+                    f_transition(zone, zone.touchCount == 1 ? ST_TOUCHED : ST_RETESTING, index)
+                bool swept = zone.side == SIDE_DEMAND ? low < zone.low and close >= zone.low : high > zone.high and close <= zone.high
+                bool reclaimedNow = false
+                if swept
+                    f_transition(zone, ST_SWEPT, index)
+                else if priorState == ST_SWEPT
+                    reclaimedNow := zone.side == SIDE_DEMAND ? close >= zone.high + atr * 0.12 : close <= zone.low - atr * 0.12
+                    if reclaimedNow
+                        f_transition(zone, ST_RECLAIMED, index)
+                if favorableExit
+                    if zone.interactionActive
+                        zone.interactionActive := false
+                        zone.lastExitIndex := index
+                    if zone.state == ST_FRESH
+                        zone.lastExitIndex := index
+                        f_transition(zone, ST_ACTIVE, index)
+                    else if (zone.state == ST_TOUCHED or zone.state == ST_RETESTING or zone.state == ST_SWEPT or zone.state == ST_RECLAIMED or zone.state == ST_WEAKENED) and not reclaimedNow
+                        zone.successfulReactions += 1
+                        f_transition(zone, ST_CONFIRMED, index)
+                if zone.touchCount >= 3 and not f_isTerminal(zone.state)
+                    f_transition(zone, ST_WEAKENED, index)
+                f_setStrength(zone, index)
+    structuralBreakDirection
+
+f_createCandidate(int side, int index, int replayStart) =>
+    int originIndex = index - 2
+    if originIndex >= replayStart + 2
+        float atr = f_atrAtIndex(originIndex, replayStart, pipSize * 2.0)
+        float pivot = side == SIDE_DEMAND ? low[2] : high[2]
+        float windowExtreme = side == SIDE_DEMAND ? ta.lowest(low, 5) : ta.highest(high, 5)
+        bool isPivot = pivot == windowExtreme
+        if isPivot
+            float otherExtreme = side == SIDE_DEMAND ? math.min(math.min(low, low[1]), math.min(low[3], low[4])) : math.max(math.max(high, high[1]), math.max(high[3], high[4]))
+            float prominence = side == SIDE_DEMAND ? math.max(0.0, otherExtreme - pivot) / atr : math.max(0.0, pivot - otherExtreme) / atr
+            float zoneLow = na
+            float zoneHigh = na
+            float displacement = na
+            if side == SIDE_DEMAND
+                zoneLow := pivot
+                zoneHigh := math.max(math.min(math.max(open[2], close[2]), pivot + atr * 0.45), pivot + atr * 0.12)
+                displacement := (math.max(math.max(high, high[1]), high[2]) - zoneHigh) / atr
+            else
+                zoneHigh := pivot
+                zoneLow := math.min(math.max(math.min(open[2], close[2]), pivot - atr * 0.45), pivot - atr * 0.12)
+                displacement := (zoneLow - math.min(math.min(low, low[1]), low[2])) / atr
+            if displacement >= 0.55 and (prominence >= 0.015 or displacement >= 0.62)
+                float score = math.min(92.0, 52.0 + math.min(displacement, 2.0) * 13.0 + math.min(prominence, 0.6) * 20.0)
+                int originTimestamp = time[2]
+                string id = "P:" + str.tostring(side) + ":" + str.tostring(originTimestamp)
+                Zone candidate = Zone.new(
+                     id, side, zoneLow, zoneHigh, index, originIndex, originTimestamp,
+                     atr, score, math.round(score, 1), displacement, prominence,
+                     ST_FRESH, 0, 0, 0, false, 0, "", -1, -1, index, false, 0)
+                f_addZone(candidate)
+
+f_rank(Zone zone, float price, float atr, int higherBias) =>
+    float midpoint = (zone.low + zone.high) / 2.0
+    float distancePenalty = math.min(24.0, math.abs(price - midpoint) / math.max(atr, pipSize) * 2.5)
+    float alignment = higherBias == 1 ? (zone.side == SIDE_DEMAND ? 6.0 : -3.0) : higherBias == -1 ? (zone.side == SIDE_SUPPLY ? 6.0 : -3.0) : 0.0
+    zone.strength + alignment + (zone.roleReversed ? 10.0 : 0.0) - distancePenalty
+
+f_candidateEligible(Zone zone, int side, float price, float atr) =>
+    zone.side == side and f_isActionable(zone.state) and zone.strength >= 40.0 and
+     not f_suppressionActive(zone) and
+     (side == SIDE_DEMAND ? zone.low <= price + atr * 0.15 : zone.high >= price - atr * 0.15)
+
+f_selectPrimary(int side, string currentId, float price, float atr, int higherBias) =>
+    string bestId = ""
+    float bestRank = na
+    if array.size(zones) > 0
+        for index = 0 to array.size(zones) - 1
+            Zone zone = array.get(zones, index)
+            if f_candidateEligible(zone, side, price, atr)
+                float rank = f_rank(zone, price, atr, higherBias)
+                if na(bestRank) or rank > bestRank
+                    bestRank := rank
+                    bestId := zone.id
+    int currentIndex = f_findZoneIndex(currentId)
+    bool currentValid = currentIndex >= 0 and f_candidateEligible(array.get(zones, currentIndex), side, price, atr)
+    string selectedId = currentValid ? currentId : bestId
+    if currentValid and bestId != "" and bestId != currentId
+        Zone current = array.get(zones, currentIndex)
+        Zone best = array.get(zones, f_findZoneIndex(bestId))
+        float replacementMargin = best.roleReversed ? 5.0 : 10.0
+        if f_rank(best, price, atr, higherBias) >= f_rank(current, price, atr, higherBias) + replacementMargin
+            selectedId := bestId
+    selectedId
+
+f_purgeBefore(int replayStart) =>
+    int index = array.size(zones) - 1
+    while index >= 0
+        if array.get(zones, index).originIndex < replayStart
+            array.remove(zones, index)
+        index -= 1
+    int breakIndex = array.size(breakIndexes) - 1
+    while breakIndex >= 0
+        if array.get(breakIndexes, breakIndex) < replayStart
+            array.remove(breakIndexes, breakIndex)
+            array.remove(breakDirections, breakIndex)
+        breakIndex -= 1
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Replay and decision engine
+// ─────────────────────────────────────────────────────────────────────────────
+
+int replayStart = math.max(0, last_bar_index - REPLAY_BARS + 1)
+bool inReplayWindow = bar_index >= replayStart
+
+if bar_index == replayStart
+    array.clear(zones)
+    array.clear(breakIndexes)
+    array.clear(breakDirections)
+    primaryDemandId := ""
+    primarySupplyId := ""
+
+if barstate.isconfirmed and inReplayWindow
+    f_purgeBefore(replayStart)
+    float processingAtr = f_atrAtIndex(bar_index, replayStart, pipSize * 2.0)
+    int zonesAtOpen = array.size(zones)
+    if zonesAtOpen > 0
+        for index = 0 to zonesAtOpen - 1
+            Zone zone = array.get(zones, index)
+            int breakDirection = f_processZone(zone, bar_index, replayStart, processingAtr)
+            if breakDirection != 0
+                array.push(breakIndexes, bar_index)
+                array.push(breakDirections, breakDirection)
+    if bar_index >= replayStart + 4
+        f_createCandidate(SIDE_DEMAND, bar_index, replayStart)
+        f_createCandidate(SIDE_SUPPLY, bar_index, replayStart)
+    primaryDemandId := f_selectPrimary(SIDE_DEMAND, primaryDemandId, close, processingAtr, htfTrend)
+    primarySupplyId := f_selectPrimary(SIDE_SUPPLY, primarySupplyId, close, processingAtr, htfTrend)
+
+int demandIndex = f_findZoneIndex(primaryDemandId)
+int supplyIndex = f_findZoneIndex(primarySupplyId)
+Zone demandZone = demandIndex >= 0 ? array.get(zones, demandIndex) : na
+Zone supplyZone = supplyIndex >= 0 ? array.get(zones, supplyIndex) : na
+
+int localTrend = inReplayWindow ? f_trendCode() : 0
+int localStructure = inReplayWindow ? f_structureCode() : 0
+int latestBreakDirection = array.size(breakDirections) > 0 ? array.last(breakDirections) : 0
+float biasScore = localTrend + localStructure + htfTrend * 0.8 + latestBreakDirection * 4.4
+int bias = biasScore >= 1.5 ? 1 : biasScore <= -1.5 ? -1 : 0
+
+float currentAtr = inReplayWindow ? f_atrAtIndex(bar_index, replayStart, pipSize * 2.0) : na
+float rangeLow = inReplayWindow and bar_index - replayStart + 1 >= 60 ? ta.lowest(low, 60) : na
+float rangeHigh = inReplayWindow and bar_index - replayStart + 1 >= 60 ? ta.highest(high, 60) : na
+float rangeWidth = not na(rangeLow) ? math.max(rangeHigh - rangeLow, currentAtr) : na
+float rangePosition = not na(rangeWidth) ? (close - rangeLow) / rangeWidth : na
+bool rangeExhausted = not na(rangePosition) and (rangePosition > 0.88 or rangePosition < 0.12)
+
+Zone activeZone = bias == 1 ? demandZone : bias == -1 ? supplyZone : na
+bool hasActiveZone = not na(activeZone)
+float entry = na
+float stopLoss = na
+float target1 = na
+float target2 = na
+float planRisk = na
+
+if hasActiveZone and bias == 1
+    entry := activeZone.high + currentAtr * 0.18
+    stopLoss := activeZone.low - currentAtr * 0.18
+    planRisk := math.max(entry - stopLoss, currentAtr * 0.5)
+    target1 := not na(supplyZone) and supplyZone.low > entry ? supplyZone.low : entry + planRisk
+    target2 := math.max(entry + planRisk * 1.8, target1 + planRisk * 0.5)
+else if hasActiveZone and bias == -1
+    entry := activeZone.low - currentAtr * 0.18
+    stopLoss := activeZone.high + currentAtr * 0.18
+    planRisk := math.max(stopLoss - entry, currentAtr * 0.5)
+    target1 := not na(demandZone) and demandZone.high < entry ? demandZone.high : entry - planRisk
+    target2 := math.min(entry - planRisk * 1.8, target1 - planRisk * 0.5)
+
+bool confirmationCrossed = not na(entry) and (bias == 1 ? close >= entry : bias == -1 ? close <= entry : false)
+bool confirmationFresh = hasActiveZone and activeZone.stateChangedIndex >= 0 and bar_index - activeZone.stateChangedIndex <= 2
+bool triggerOverextended = not na(entry) and (bias == 1 ? close - entry > currentAtr * 0.5 : entry - close > currentAtr * 0.5)
+float remainingRisk = bias == 1 ? close - stopLoss : bias == -1 ? stopLoss - close : na
+float remainingReward = bias == 1 ? target1 - close : bias == -1 ? close - target1 : na
+bool targetSpaceOk = not na(remainingRisk) and remainingRisk > 0 and remainingReward >= remainingRisk * (1.0 - 1e-9)
+bool zoneConfirmed = hasActiveZone and activeZone.state == ST_CONFIRMED
+bool htfAligned = bias != 0 and htfTrend == bias
+bool entryRequirementsPass = zoneConfirmed and confirmationFresh and confirmationCrossed and htfAligned and not rangeExhausted and not triggerOverextended and targetSpaceOk
+
+int decision = entryRequirementsPass ? bias : 0
+
+string reason = not supportedTimeframe ? "Unsupported timeframe" :
+     bias == 0 ? "Local structure is not aligned" :
+     not hasActiveZone ? "No eligible primary zone" :
+     rangeExhausted ? "Price is at the exhausted range edge" :
+     triggerOverextended ? "Price is over 0.5 ATR beyond confirmation" :
+     not zoneConfirmed ? "Waiting for completed zone reaction" :
+     not confirmationFresh ? "Zone confirmation is older than two bars" :
+     not confirmationCrossed ? "Waiting for confirmation-level cross" :
+     not htfAligned ? "Higher timeframe is not aligned" :
+     not targetSpaceOk ? "Less than 1R remains to TP1" : "All entry gates passed"
+
+float rrToTp1 = not na(remainingRisk) and remainingRisk > 0 ? remainingReward / remainingRisk : na
+
+// Indicators execute on every realtime update. Freeze all user-visible values
+// at their last completed-bar values until the current candle confirms.
+int displayedDecision = barstate.isconfirmed ? decision : nz(decision[1], 0)
+int displayedBias = barstate.isconfirmed ? bias : nz(bias[1], 0)
+int displayedHtf = barstate.isconfirmed ? htfTrend : nz(htfTrend[1], 0)
+float displayedEntry = barstate.isconfirmed ? entry : entry[1]
+float displayedStop = barstate.isconfirmed ? stopLoss : stopLoss[1]
+float displayedTarget1 = barstate.isconfirmed ? target1 : target1[1]
+float displayedTarget2 = barstate.isconfirmed ? target2 : target2[1]
+float displayedRr = barstate.isconfirmed ? rrToTp1 : rrToTp1[1]
+bool displayedTargetSpaceOk = barstate.isconfirmed ? targetSpaceOk : targetSpaceOk[1]
+string displayedReason = barstate.isconfirmed ? reason : reason[1]
+bool displayedRangeExhausted = barstate.isconfirmed ? rangeExhausted : rangeExhausted[1]
+bool displayedTriggerOverextended = barstate.isconfirmed ? triggerOverextended : triggerOverextended[1]
+bool displayedConfirmationFresh = barstate.isconfirmed ? confirmationFresh : confirmationFresh[1]
+string decisionText = displayedDecision == 1 ? "BUY" : displayedDecision == -1 ? "SELL" : "WAIT"
+string biasText = displayedBias == 1 ? "BULLISH" : displayedBias == -1 ? "BEARISH" : "NEUTRAL"
+string htfText = chartSeconds == 86400 ? "UNAVAILABLE" : displayedHtf == 1 ? "BULLISH" : displayedHtf == -1 ? "BEARISH" : "NEUTRAL"
+bool waitingZoneState = hasActiveZone and (activeZone.state == ST_ROLE_REVERSED or activeZone.state == ST_TOUCHED or activeZone.state == ST_RETESTING or activeZone.state == ST_SWEPT)
+bool activeWaitingPlan = displayedDecision == 0 and hasActiveZone and not na(displayedEntry) and
+     not displayedRangeExhausted and not displayedTriggerOverextended and displayedTargetSpaceOk and
+     (waitingZoneState or zoneConfirmed and displayedConfirmationFresh)
+bool showCurrentTradePlan = showLevels and not na(displayedEntry) and (displayedDecision != 0 or activeWaitingPlan)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// V2 volume profile (confirmation/information only)
+// This module reads completed V1.1 state but is deliberately downstream of the
+// decision engine. None of its values feed decisions, levels, or alerts.
+// ─────────────────────────────────────────────────────────────────────────────
+
+var array<float> vpTotalBins = array.new_float(VP_ROWS, 0.0)
+var array<float> vpUpBins = array.new_float(VP_ROWS, 0.0)
+var array<float> vpDownBins = array.new_float(VP_ROWS, 0.0)
+
+f_zoneDistance(Zone zone, float price) =>
+    price < zone.low ? zone.low - price : price > zone.high ? price - zone.high : 0.0
+
+f_buildVolumeProfile(int anchorStart, float valueAreaPercent, array<float> totalBins, array<float> upBins, array<float> downBins) =>
+    array.fill(totalBins, 0.0)
+    array.fill(upBins, 0.0)
+    array.fill(downBins, 0.0)
+    int profileBars = math.max(1, bar_index - anchorStart + 1)
+    float profileLow = na
+    float profileHigh = na
+    for offset = 0 to profileBars - 1
+        profileLow := na(profileLow) ? low[offset] : math.min(profileLow, low[offset])
+        profileHigh := na(profileHigh) ? high[offset] : math.max(profileHigh, high[offset])
+    float basePrice = math.floor(profileLow / syminfo.mintick) * syminfo.mintick
+    float span = math.max(profileHigh - basePrice, syminfo.mintick)
+    int rowTicks = math.max(1, int(math.ceil(span / (VP_ROWS * syminfo.mintick))))
+    float rowSize = rowTicks * syminfo.mintick
+    float profileVolume = 0.0
+    for offset = 0 to profileBars - 1
+        float barVolume = nz(volume[offset], 0.0)
+        if barVolume > 0.0
+            float barLow = low[offset]
+            float barHigh = high[offset]
+            float barRange = barHigh - barLow
+            bool upBar = close[offset] >= open[offset]
+            if barRange <= 0.0
+                int singleBin = math.max(0, math.min(VP_ROWS - 1, int(math.floor((close[offset] - basePrice) / rowSize))))
+                array.set(totalBins, singleBin, array.get(totalBins, singleBin) + barVolume)
+                if upBar
+                    array.set(upBins, singleBin, array.get(upBins, singleBin) + barVolume)
+                else
+                    array.set(downBins, singleBin, array.get(downBins, singleBin) + barVolume)
+                profileVolume += barVolume
+            else
+                int firstBin = math.max(0, math.min(VP_ROWS - 1, int(math.floor((barLow - basePrice) / rowSize))))
+                int lastBin = math.max(0, math.min(VP_ROWS - 1, int(math.floor((barHigh - basePrice) / rowSize))))
+                for binIndex = firstBin to lastBin
+                    float binLow = basePrice + binIndex * rowSize
+                    float binHigh = binLow + rowSize
+                    float overlap = math.max(0.0, math.min(barHigh, binHigh) - math.max(barLow, binLow))
+                    float allocated = barVolume * overlap / barRange
+                    if allocated > 0.0
+                        array.set(totalBins, binIndex, array.get(totalBins, binIndex) + allocated)
+                        if upBar
+                            array.set(upBins, binIndex, array.get(upBins, binIndex) + allocated)
+                        else
+                            array.set(downBins, binIndex, array.get(downBins, binIndex) + allocated)
+                        profileVolume += allocated
+    bool available = profileVolume > 0.0
+    int pocIndex = 0
+    float maxBinVolume = 0.0
+    float profileMid = (profileLow + profileHigh) * 0.5
+    if available
+        for binIndex = 0 to VP_ROWS - 1
+            float binVolume = array.get(totalBins, binIndex)
+            float binMid = basePrice + (binIndex + 0.5) * rowSize
+            float selectedMid = basePrice + (pocIndex + 0.5) * rowSize
+            bool closerTie = binVolume == maxBinVolume and (math.abs(binMid - profileMid) < math.abs(selectedMid - profileMid) or
+                 math.abs(binMid - profileMid) == math.abs(selectedMid - profileMid) and binIndex > pocIndex)
+            if binVolume > maxBinVolume or closerTie
+                maxBinVolume := binVolume
+                pocIndex := binIndex
+    int valueLowIndex = pocIndex
+    int valueHighIndex = pocIndex
+    float includedVolume = available ? array.get(totalBins, pocIndex) : 0.0
+    float targetVolume = profileVolume * valueAreaPercent / 100.0
+    while available and includedVolume < targetVolume and (valueLowIndex > 0 or valueHighIndex < VP_ROWS - 1)
+        float belowVolume = valueLowIndex > 0 ? array.get(totalBins, valueLowIndex - 1) : -1.0
+        float aboveVolume = valueHighIndex < VP_ROWS - 1 ? array.get(totalBins, valueHighIndex + 1) : -1.0
+        if aboveVolume >= belowVolume and valueHighIndex < VP_ROWS - 1
+            valueHighIndex += 1
+            includedVolume += math.max(0.0, aboveVolume)
+        else if valueLowIndex > 0
+            valueLowIndex -= 1
+            includedVolume += math.max(0.0, belowVolume)
+    float upVolume = array.sum(upBins)
+    float downVolume = array.sum(downBins)
+    float deltaPercent = available ? (upVolume - downVolume) / profileVolume * 100.0 : na
+    float poc = available ? basePrice + (pocIndex + 0.5) * rowSize : na
+    float vah = available ? basePrice + (valueHighIndex + 1.0) * rowSize : na
+    float val = available ? basePrice + valueLowIndex * rowSize : na
+    [available, basePrice, rowSize, poc, vah, val, deltaPercent, maxBinVolume, profileVolume]
+
+bool vpDemandEligible = not na(demandZone)
+bool vpSupplyEligible = not na(supplyZone)
+int vpSelectedZoneOrigin = na
+string vpAnchorSourceNow = "ROLLING"
+if bias == 1 and vpDemandEligible
+    vpSelectedZoneOrigin := demandZone.originIndex
+    vpAnchorSourceNow := "DEMAND"
+else if bias == -1 and vpSupplyEligible
+    vpSelectedZoneOrigin := supplyZone.originIndex
+    vpAnchorSourceNow := "SUPPLY"
+else if bias == 0
+    if vpDemandEligible and vpSupplyEligible
+        float demandDistance = f_zoneDistance(demandZone, close)
+        float supplyDistance = f_zoneDistance(supplyZone, close)
+        bool useDemand = demandDistance < supplyDistance or demandDistance == supplyDistance and demandZone.originIndex >= supplyZone.originIndex
+        vpSelectedZoneOrigin := useDemand ? demandZone.originIndex : supplyZone.originIndex
+        vpAnchorSourceNow := useDemand ? "DEMAND" : "SUPPLY"
+    else if vpDemandEligible
+        vpSelectedZoneOrigin := demandZone.originIndex
+        vpAnchorSourceNow := "DEMAND"
+    else if vpSupplyEligible
+        vpSelectedZoneOrigin := supplyZone.originIndex
+        vpAnchorSourceNow := "SUPPLY"
+
+int vpAnchorStartNow = na(vpSelectedZoneOrigin) ? math.max(replayStart, bar_index - VP_FALLBACK_BARS + 1) :
+     math.max(math.max(replayStart, vpSelectedZoneOrigin), bar_index - VP_MAX_ZONE_BARS + 1)
+
+var bool vpAvailable = false
+var int vpAnchorStart = na
+var string vpAnchorSource = "ROLLING"
+var float vpBasePrice = na
+var float vpRowSize = na
+var float vpPoc = na
+var float vpVah = na
+var float vpVal = na
+var float vpDeltaPercent = na
+var float vpMaxBinVolume = na
+var float vpProfileVolume = na
+
+if barstate.isconfirmed and inReplayWindow
+    [vpAvailableNow, vpBaseNow, vpRowNow, vpPocNow, vpVahNow, vpValNow, vpDeltaNow, vpMaxBinNow, vpTotalNow] =
+         f_buildVolumeProfile(vpAnchorStartNow, vpValueAreaPercent, vpTotalBins, vpUpBins, vpDownBins)
+    vpAvailable := vpAvailableNow
+    vpAnchorStart := vpAnchorStartNow
+    vpAnchorSource := vpAnchorSourceNow
+    vpBasePrice := vpBaseNow
+    vpRowSize := vpRowNow
+    vpPoc := vpPocNow
+    vpVah := vpVahNow
+    vpVal := vpValNow
+    vpDeltaPercent := vpDeltaNow
+    vpMaxBinVolume := vpMaxBinNow
+    vpProfileVolume := vpTotalNow
+
+float vpEventTolerance = math.max(syminfo.mintick * 2.0, nz(currentAtr, syminfo.mintick) * 0.05)
+bool vpPreviousAvailable = vpAvailable[1] and not na(vpPoc[1]) and not na(vpVah[1]) and not na(vpVal[1])
+bool vpBullishValRejection = barstate.isconfirmed and vpPreviousAvailable and low <= vpVal[1] - vpEventTolerance and close >= vpVal[1] and close > open
+bool vpBearishVahRejection = barstate.isconfirmed and vpPreviousAvailable and high >= vpVah[1] + vpEventTolerance and close <= vpVah[1] and close < open
+bool vpBullishReentry = barstate.isconfirmed and vpPreviousAvailable and close[1] < vpVal[1] - vpEventTolerance and close >= vpVal[1] and close <= vpVah[1]
+bool vpBearishReentry = barstate.isconfirmed and vpPreviousAvailable and close[1] > vpVah[1] + vpEventTolerance and close <= vpVah[1] and close >= vpVal[1]
+
+var bool vpReversionActive = false
+var float vpReversionTarget = na
+var int vpReversionDirection = 0
+var int vpReversionStart = na
+bool vpPocReversion = false
+if barstate.isconfirmed
+    vpPocReversion := false
+    if trackVpReversion and (vpBullishReentry or vpBearishReentry)
+        vpReversionTarget := vpPoc[1]
+        vpReversionDirection := vpBullishReentry ? 1 : -1
+        vpReversionStart := bar_index
+        vpPocReversion := not na(vpReversionTarget) and low <= vpReversionTarget and high >= vpReversionTarget
+        vpReversionActive := not vpPocReversion
+    else if trackVpReversion and vpReversionActive
+        bool targetTouched = low <= vpReversionTarget and high >= vpReversionTarget
+        bool expired = bar_index - vpReversionStart >= VP_REVERSION_BARS
+        bool cancelled = vpReversionDirection == 1 ? close < vpVal[1] - vpEventTolerance : close > vpVah[1] + vpEventTolerance
+        vpPocReversion := targetTouched
+        if targetTouched or expired or cancelled
+            vpReversionActive := false
+    else if not trackVpReversion
+        vpReversionActive := false
+        vpReversionTarget := na
+        vpReversionDirection := 0
+        vpReversionStart := na
+
+string vpDistribution = not vpAvailable ? "NO VOLUME" : vpDeltaPercent >= 10.0 ? "BULLISH" : vpDeltaPercent <= -10.0 ? "BEARISH" : "BALANCED"
+string vpEventText = vpPocReversion ? "POC REVERSION" : vpBullishValRejection ? "VAL REJECT" : vpBearishVahRejection ? "VAH REJECT" :
+     vpBullishReentry ? "VAL RE-ENTRY" : vpBearishReentry ? "VAH RE-ENTRY" : vpReversionActive ? "POC TRACK" : ""
+string vpStatusText = not showVolumeProfile ? "OFF" : not vpAvailable ? "NO VOLUME" :
+     vpDistribution + " " + (vpDeltaPercent >= 0.0 ? "+" : "") + str.tostring(vpDeltaPercent, "#.0") + "%" + (vpEventText == "" ? "" : " · " + vpEventText)
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Chart objects, plots, markers and alerts
+// ─────────────────────────────────────────────────────────────────────────────
+
+var box demandBox = na
+var box supplyBox = na
+var line entryLine = na
+var line stopLine = na
+var line target1Line = na
+var line target2Line = na
+var label entryLabel = na
+var label stopLabel = na
+var label target1Label = na
+var label target2Label = na
+var line vpPocLine = na
+var line vpVahLine = na
+var line vpValLine = na
+var label vpPocLabel = na
+var label vpVahLabel = na
+var label vpValLabel = na
+var box vpValueAreaBox = na
+var array<box> vpHistogramBoxes = array.new<box>(VP_ROWS, na)
+
+f_levelLine(float price, color lineColor, lineStyle) =>
+    line.new(math.max(0, bar_index - 12), price, bar_index + 3, price,
+         xloc = xloc.bar_index, extend = extend.none, color = lineColor, style = lineStyle, width = 2)
+
+f_levelLabel(float price, string name, color labelColor) =>
+    label.new(bar_index + 4, price, name + "  " + str.tostring(price, format.mintick),
+         xloc = xloc.bar_index, yloc = yloc.price, style = label.style_label_left,
+         color = labelColor, textcolor = color.white, size = size.tiny)
+
+if barstate.islast and (barstate.isnew or barstate.isconfirmed)
+    if not na(demandBox)
+        box.delete(demandBox)
+        demandBox := na
+    if not na(supplyBox)
+        box.delete(supplyBox)
+        supplyBox := na
+    if showZones and not na(demandZone)
+        demandBox := box.new(demandZone.originIndex, demandZone.high, bar_index + 1, demandZone.low,
+             xloc = xloc.bar_index, extend = extend.right, border_color = color.new(color.teal, 0), border_width = 2,
+             bgcolor = color.new(color.teal, 87), text = "DEMAND · " + f_stateName(demandZone.state),
+             text_color = color.new(color.teal, 0), text_size = size.tiny)
+    if showZones and not na(supplyZone)
+        supplyBox := box.new(supplyZone.originIndex, supplyZone.high, bar_index + 1, supplyZone.low,
+             xloc = xloc.bar_index, extend = extend.right, border_color = color.new(color.red, 0), border_width = 2,
+             bgcolor = color.new(color.red, 89), text = "SUPPLY · " + f_stateName(supplyZone.state),
+             text_color = color.new(color.red, 0), text_size = size.tiny)
+
+    if not na(entryLine)
+        line.delete(entryLine)
+        entryLine := na
+    if not na(stopLine)
+        line.delete(stopLine)
+        stopLine := na
+    if not na(target1Line)
+        line.delete(target1Line)
+        target1Line := na
+    if not na(target2Line)
+        line.delete(target2Line)
+        target2Line := na
+    if not na(entryLabel)
+        label.delete(entryLabel)
+        entryLabel := na
+    if not na(stopLabel)
+        label.delete(stopLabel)
+        stopLabel := na
+    if not na(target1Label)
+        label.delete(target1Label)
+        target1Label := na
+    if not na(target2Label)
+        label.delete(target2Label)
+        target2Label := na
+
+    if showCurrentTradePlan
+        entryLine := f_levelLine(displayedEntry, color.new(color.blue, 0), line.style_solid)
+        stopLine := f_levelLine(displayedStop, color.new(color.red, 0), line.style_dashed)
+        target1Line := f_levelLine(displayedTarget1, color.new(color.green, 0), line.style_solid)
+        target2Line := f_levelLine(displayedTarget2, color.new(color.teal, 0), line.style_dotted)
+        entryLabel := f_levelLabel(displayedEntry, "Entry", color.new(color.blue, 10))
+        stopLabel := f_levelLabel(displayedStop, "SL", color.new(color.red, 5))
+        target1Label := f_levelLabel(displayedTarget1, "TP1", color.new(color.green, 10))
+        target2Label := f_levelLabel(displayedTarget2, "TP2", color.new(color.teal, 10))
+
+    bool drawVpLevels = showVolumeProfile and showVpLevels and vpAvailable and not na(vpAnchorStart)
+    if drawVpLevels
+        if na(vpPocLine)
+            vpPocLine := line.new(vpAnchorStart, vpPoc, bar_index + 3, vpPoc, xloc = xloc.bar_index, extend = extend.none, color = color.new(color.orange, 0), width = 2)
+            vpVahLine := line.new(vpAnchorStart, vpVah, bar_index + 3, vpVah, xloc = xloc.bar_index, extend = extend.none, color = color.new(color.blue, 35), style = line.style_dotted)
+            vpValLine := line.new(vpAnchorStart, vpVal, bar_index + 3, vpVal, xloc = xloc.bar_index, extend = extend.none, color = color.new(color.blue, 35), style = line.style_dotted)
+            vpPocLabel := f_levelLabel(vpPoc, "POC", color.new(color.orange, 5))
+            vpVahLabel := f_levelLabel(vpVah, "VAH", color.new(color.blue, 20))
+            vpValLabel := f_levelLabel(vpVal, "VAL", color.new(color.blue, 20))
+        else
+            line.set_xy1(vpPocLine, vpAnchorStart, vpPoc)
+            line.set_xy2(vpPocLine, bar_index + 3, vpPoc)
+            line.set_xy1(vpVahLine, vpAnchorStart, vpVah)
+            line.set_xy2(vpVahLine, bar_index + 3, vpVah)
+            line.set_xy1(vpValLine, vpAnchorStart, vpVal)
+            line.set_xy2(vpValLine, bar_index + 3, vpVal)
+            label.set_xy(vpPocLabel, bar_index + 4, vpPoc)
+            label.set_text(vpPocLabel, "POC  " + str.tostring(vpPoc, format.mintick))
+            label.set_xy(vpVahLabel, bar_index + 4, vpVah)
+            label.set_text(vpVahLabel, "VAH  " + str.tostring(vpVah, format.mintick))
+            label.set_xy(vpValLabel, bar_index + 4, vpVal)
+            label.set_text(vpValLabel, "VAL  " + str.tostring(vpVal, format.mintick))
+    else
+        if not na(vpPocLine)
+            line.delete(vpPocLine)
+            line.delete(vpVahLine)
+            line.delete(vpValLine)
+            label.delete(vpPocLabel)
+            label.delete(vpVahLabel)
+            label.delete(vpValLabel)
+            vpPocLine := na
+            vpVahLine := na
+            vpValLine := na
+            vpPocLabel := na
+            vpVahLabel := na
+            vpValLabel := na
+
+    bool drawVaBand = showVolumeProfile and showVaBand and vpAvailable and not na(vpAnchorStart)
+    if drawVaBand
+        if na(vpValueAreaBox)
+            vpValueAreaBox := box.new(vpAnchorStart, vpVah, bar_index + 1, vpVal, xloc = xloc.bar_index,
+                 border_color = color.new(color.blue, 88), bgcolor = color.new(color.blue, 94))
+        else
+            box.set_left(vpValueAreaBox, vpAnchorStart)
+            box.set_right(vpValueAreaBox, bar_index + 1)
+            box.set_top(vpValueAreaBox, vpVah)
+            box.set_bottom(vpValueAreaBox, vpVal)
+    else if not na(vpValueAreaBox)
+        box.delete(vpValueAreaBox)
+        vpValueAreaBox := na
+
+    bool drawVpHistogram = showVolumeProfile and showVpHistogram and vpAvailable and vpMaxBinVolume > 0.0
+    for binIndex = 0 to VP_ROWS - 1
+        box histogramBox = array.get(vpHistogramBoxes, binIndex)
+        if drawVpHistogram
+            float binVolume = array.get(vpTotalBins, binIndex)
+            float binUp = array.get(vpUpBins, binIndex)
+            float binDown = array.get(vpDownBins, binIndex)
+            int widthBars = binVolume > 0.0 ? math.max(1, int(math.round(binVolume / vpMaxBinVolume * 10.0))) : 0
+            float binBottom = vpBasePrice + binIndex * vpRowSize
+            float binTop = binBottom + vpRowSize
+            color binColor = binVolume <= 0.0 ? color.new(color.gray, 100) : binUp - binDown >= binVolume * 0.10 ? color.new(color.teal, 72) :
+                 binDown - binUp >= binVolume * 0.10 ? color.new(color.red, 74) : color.new(color.gray, 82)
+            if na(histogramBox)
+                histogramBox := box.new(bar_index - widthBars + 1, binTop, bar_index + 1, binBottom,
+                     xloc = xloc.bar_index, border_color = color.new(binColor, 100), bgcolor = binColor)
+                array.set(vpHistogramBoxes, binIndex, histogramBox)
+            else
+                box.set_left(histogramBox, bar_index - widthBars + 1)
+                box.set_right(histogramBox, bar_index + 1)
+                box.set_top(histogramBox, binTop)
+                box.set_bottom(histogramBox, binBottom)
+                box.set_bgcolor(histogramBox, binColor)
+                box.set_border_color(histogramBox, color.new(binColor, 100))
+        else if not na(histogramBox)
+            box.delete(histogramBox)
+            array.set(vpHistogramBoxes, binIndex, na)
+
+bool buyTransition = barstate.isconfirmed and decision == 1 and nz(decision[1], 0) != 1
+bool sellTransition = barstate.isconfirmed and decision == -1 and nz(decision[1], 0) != -1
+
+plotshape(showSignals and buyTransition, title = "SwiftChart BUY", text = "BUY", style = shape.labelup, location = location.belowbar, color = color.new(color.lime, 0), textcolor = color.black, size = size.small)
+plotshape(showSignals and sellTransition, title = "SwiftChart SELL", text = "SELL", style = shape.labeldown, location = location.abovebar, color = color.new(color.red, 0), textcolor = color.white, size = size.small)
+plotshape(showVolumeProfile and showVpEvents and vpBullishValRejection, title = "VP VAL rejection", text = "VAL R", style = shape.triangleup, location = location.belowbar, color = color.new(color.teal, 0), textcolor = color.white, size = size.tiny)
+plotshape(showVolumeProfile and showVpEvents and vpBearishVahRejection, title = "VP VAH rejection", text = "VAH R", style = shape.triangledown, location = location.abovebar, color = color.new(color.orange, 0), textcolor = color.white, size = size.tiny)
+plotshape(showVolumeProfile and showVpEvents and vpBullishReentry, title = "VP VAL re-entry", text = "VAL IN", style = shape.circle, location = location.belowbar, color = color.new(color.aqua, 0), textcolor = color.black, size = size.tiny)
+plotshape(showVolumeProfile and showVpEvents and vpBearishReentry, title = "VP VAH re-entry", text = "VAH IN", style = shape.circle, location = location.abovebar, color = color.new(color.yellow, 0), textcolor = color.black, size = size.tiny)
+plotshape(showVolumeProfile and showVpEvents and vpPocReversion ? vpReversionTarget : na, title = "VP POC reversion", text = "POC", style = shape.diamond, location = location.absolute, color = color.new(color.orange, 0), textcolor = color.white, size = size.tiny)
+
+alertcondition(buyTransition, "SwiftChart Forex BUY", "SwiftChart Forex V1 confirmed BUY on {{ticker}} {{interval}} at {{close}}")
+alertcondition(sellTransition, "SwiftChart Forex SELL", "SwiftChart Forex V1 confirmed SELL on {{ticker}} {{interval}} at {{close}}")
+
+var table statusTable = table.new(position.top_right, 2, 6, border_width = 0, frame_width = 1,
+     frame_color = color.new(color.gray, 75), bgcolor = color.new(color.black, 82))
+
+if barstate.islast and showStatus
+    color decisionColor = displayedDecision == 1 ? color.lime : displayedDecision == -1 ? color.red : color.orange
+    table.cell(statusTable, 0, 0, "SwiftChart", text_color = color.white, bgcolor = color.new(color.blue, 55), text_size = size.tiny)
+    table.cell(statusTable, 1, 0, decisionText, text_color = displayedDecision == 1 ? color.black : color.white, bgcolor = decisionColor, text_size = size.tiny)
+    table.cell(statusTable, 0, 1, "Bias / HTF", text_color = color.silver, text_size = size.tiny)
+    table.cell(statusTable, 1, 1, biasText + " / " + htfText, text_color = color.white, text_size = size.tiny)
+    table.cell(statusTable, 0, 2, "Zone", text_color = color.silver, text_size = size.tiny)
+    table.cell(statusTable, 1, 2, hasActiveZone ? f_stateName(activeZone.state) : "NONE", text_color = color.white, text_size = size.tiny)
+    table.cell(statusTable, 0, 3, "TP1 space", text_color = color.silver, text_size = size.tiny)
+    table.cell(statusTable, 1, 3, na(displayedRr) ? "—" : str.tostring(displayedRr, "#.##") + "R", text_color = displayedTargetSpaceOk ? color.lime : color.orange, text_size = size.tiny)
+    table.cell(statusTable, 0, 4, "Why", text_color = color.silver, text_size = size.tiny)
+    table.cell(statusTable, 1, 4, displayedReason, text_color = color.white, text_size = size.tiny)
+    table.cell(statusTable, 0, 5, "VP", text_color = color.silver, text_size = size.tiny)
+    table.cell(statusTable, 1, 5, vpStatusText, text_color = not vpAvailable ? color.orange : vpDeltaPercent >= 10.0 ? color.lime : vpDeltaPercent <= -10.0 ? color.red : color.white, text_size = size.tiny)
+else if barstate.islast and not showStatus
+    table.clear(statusTable, 0, 0, 1, 5)

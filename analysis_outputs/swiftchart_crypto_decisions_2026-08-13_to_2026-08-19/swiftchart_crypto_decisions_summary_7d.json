@@ -1,0 +1,245 @@
+{
+  "source": {
+    "database_table_inputs": [
+      "signal_reviews",
+      "trade_ideas"
+    ],
+    "window_start_utc": "2026-08-13 00:00:00",
+    "window_end_utc": "2026-08-19 22:14:45",
+    "snapshot_quick_check": "ok",
+    "crypto_filter": "exchange != 'forex'",
+    "candidate_grain": "one persisted signal_review evaluation, augmented by a generated trade_idea when matched within 2 seconds; unmatched generated ideas are retained"
+  },
+  "all_crypto": {
+    "candidate_evaluation_rows": 29200,
+    "generated_opportunities": 109,
+    "symbols_with_candidate_rows": 81,
+    "decision_counts": {
+      "NO_TRADE": 29141,
+      "SHADOW": 18,
+      "TRADE": 41
+    }
+  },
+  "long_summary": {
+    "total_long_candidates": 6805,
+    "long_trade": 3,
+    "long_shadow": 18,
+    "long_wait": 0,
+    "long_no_trade": 6784,
+    "generated_long_opportunities": 43,
+    "generated_long_decision_counts": {
+      "TRADE": 3,
+      "SHADOW": 18,
+      "WAIT": 0,
+      "NO_TRADE": 22
+    },
+    "top_blocking_categories": [
+      {
+        "category": "RISK_REWARD_BELOW_MINIMUM",
+        "count": 2535
+      },
+      {
+        "category": "ENTRY_QUALITY_OR_EXHAUSTION",
+        "count": 2433
+      },
+      {
+        "category": "TRANSITION_CONFIRMATION_MISSING",
+        "count": 1442
+      },
+      {
+        "category": "OPPOSING_STRUCTURE_ACTIVE",
+        "count": 233
+      },
+      {
+        "category": "SETUP_SCORE_BELOW_MINIMUM",
+        "count": 119
+      },
+      {
+        "category": "EXPERIMENTAL_STRATEGY_SHADOW",
+        "count": 18
+      },
+      {
+        "category": "STRATEGY_DISABLED",
+        "count": 15
+      },
+      {
+        "category": "STRATEGY_UNVALIDATED",
+        "count": 7
+      }
+    ]
+  },
+  "focus_symbol_coverage": {
+    "BTCUSDT": {
+      "candidate_evaluation_rows": 0,
+      "generated_opportunities": 0,
+      "decision_counts": {},
+      "first_record_utc": null,
+      "last_record_utc": null,
+      "active_trade_state_rows_at_snapshot": [
+        {
+          "id": 35962,
+          "symbol": "BTCUSDT",
+          "direction": "LONG",
+          "created_at": "2026-08-02 02:11:03",
+          "executable_at": "2026-08-02T03:18:59+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-03T00:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        },
+        {
+          "id": 35984,
+          "symbol": "BTCUSDT",
+          "direction": "LONG",
+          "created_at": "2026-08-02 05:45:04",
+          "executable_at": "2026-08-02T05:48:50+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-03T04:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        },
+        {
+          "id": 35993,
+          "symbol": "BTCUSDT",
+          "direction": "LONG",
+          "created_at": "2026-08-02 08:32:18",
+          "executable_at": "2026-08-02T10:22:15+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-03T08:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        }
+      ]
+    },
+    "ETHUSDT": {
+      "candidate_evaluation_rows": 172,
+      "generated_opportunities": 2,
+      "decision_counts": {
+        "NO_TRADE": 172
+      },
+      "first_record_utc": "2026-08-17 15:53:48",
+      "last_record_utc": "2026-08-19 22:14:22",
+      "active_trade_state_rows_at_snapshot": []
+    },
+    "HYPEUSDT": {
+      "candidate_evaluation_rows": 0,
+      "generated_opportunities": 0,
+      "decision_counts": {},
+      "first_record_utc": null,
+      "last_record_utc": null,
+      "active_trade_state_rows_at_snapshot": [
+        {
+          "id": 36685,
+          "symbol": "HYPEUSDT",
+          "direction": "SHORT",
+          "created_at": "2026-08-12 16:02:39",
+          "executable_at": "2026-08-12T16:02:39+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-13T16:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        }
+      ]
+    },
+    "LITUSDT": {
+      "candidate_evaluation_rows": 0,
+      "generated_opportunities": 0,
+      "decision_counts": {},
+      "first_record_utc": null,
+      "last_record_utc": null,
+      "active_trade_state_rows_at_snapshot": [
+        {
+          "id": 35833,
+          "symbol": "LITUSDT",
+          "direction": "LONG",
+          "created_at": "2026-07-31 15:44:50",
+          "executable_at": "2026-07-31T15:50:30+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-01T12:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        },
+        {
+          "id": 35848,
+          "symbol": "LITUSDT",
+          "direction": "LONG",
+          "created_at": "2026-07-31 19:33:56",
+          "executable_at": "2026-07-31T19:59:53+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-01T16:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        },
+        {
+          "id": 35860,
+          "symbol": "LITUSDT",
+          "direction": "LONG",
+          "created_at": "2026-07-31 21:08:01",
+          "executable_at": "2026-07-31T23:56:59+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-01T20:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        },
+        {
+          "id": 35969,
+          "symbol": "LITUSDT",
+          "direction": "LONG",
+          "created_at": "2026-08-02 02:28:09",
+          "executable_at": "2026-08-02T03:58:55+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-03T00:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        },
+        {
+          "id": 35973,
+          "symbol": "LITUSDT",
+          "direction": "LONG",
+          "created_at": "2026-08-02 04:01:54",
+          "executable_at": "2026-08-02T07:06:13+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-03T04:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        },
+        {
+          "id": 35995,
+          "symbol": "LITUSDT",
+          "direction": "LONG",
+          "created_at": "2026-08-02 08:57:13",
+          "executable_at": "2026-08-02T11:58:53+00:00",
+          "status": "PENDING",
+          "lifecycle_status": "active",
+          "expires_at": "2026-08-03T08:00:00+00:00",
+          "strategy_decision": "TRADE",
+          "entry_status": "READY"
+        }
+      ]
+    },
+    "SOLUSDT": {
+      "candidate_evaluation_rows": 479,
+      "generated_opportunities": 3,
+      "decision_counts": {
+        "NO_TRADE": 479
+      },
+      "first_record_utc": "2026-08-17 15:50:09",
+      "last_record_utc": "2026-08-19 22:14:22",
+      "active_trade_state_rows_at_snapshot": []
+    }
+  },
+  "limitations": [
+    "signal_reviews does not store a scan_id, detected regime type, strategy family/version, HTF bias, or proposed levels when rejection occurs before idea generation; those fields are blank rather than inferred.",
+    "The scanner's active-trade skip diagnostics are emitted to application logs but not persisted as database rows. No retained INFO-level skip rows were found in the PM2 logs.",
+    "Repeated review rows are separate background evaluations at different timestamps, not deduplicated market opportunities."
+  ]
+}

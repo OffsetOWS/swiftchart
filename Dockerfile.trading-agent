@@ -1,0 +1,27 @@
+FROM python:3.12-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    PIP_NO_CACHE_DIR=1 \
+    PYTHONPATH=/app/backend:/app
+
+WORKDIR /app
+
+RUN groupadd --system --gid 10001 swiftchart \
+    && useradd --system --uid 10001 --gid swiftchart --home-dir /app swiftchart
+
+COPY trading_agent_bot/requirements.txt /tmp/requirements.txt
+RUN python -m pip install --upgrade pip \
+    && python -m pip install --requirement /tmp/requirements.txt
+
+COPY backend/app /app/backend/app
+COPY trading_agent_bot /app/trading_agent_bot
+
+RUN mkdir -p /state/hermes /state/logs \
+    && chown -R swiftchart:swiftchart /app /state
+
+USER 10001:10001
+
+STOPSIGNAL SIGTERM
+CMD ["python", "-m", "trading_agent_bot.main"]

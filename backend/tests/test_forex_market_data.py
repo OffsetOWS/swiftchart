@@ -15,7 +15,7 @@ from app.forex.market_data import (
     seconds_until_next_candle_close,
 )
 from app.forex.providers import ForexDataProvider
-from app.forex.storage import list_forex_candles
+from app.forex.storage import list_forex_candles, upsert_forex_candles
 
 
 class CountingProvider(ForexDataProvider):
@@ -44,6 +44,21 @@ class CountingProvider(ForexDataProvider):
         )
 
 
+class LiveCandleProvider(ForexDataProvider):
+    name = "oanda"
+
+    async def candles(
+        self, pair, timeframe: str, limit: int = 240, *, include_incomplete: bool = False
+    ) -> pd.DataFrame:
+        assert include_incomplete is True
+        return pd.DataFrame([
+            {"timestamp": datetime(2026, 8, 19, 11, tzinfo=UTC), "open": 1.1,
+             "high": 1.2, "low": 1.0, "close": 1.15, "volume": 100, "complete": True},
+            {"timestamp": datetime(2026, 8, 19, 12, tzinfo=UTC), "open": 1.15,
+             "high": 1.21, "low": 1.14, "close": 1.19, "volume": 20, "complete": False},
+        ])
+
+
 @pytest.fixture()
 def candle_database(monkeypatch, tmp_path: Path):
     import app.utils.database as database
@@ -59,6 +74,20 @@ def candle_database(monkeypatch, tmp_path: Path):
 
 def test_active_timeframes_include_15m(candle_database):
     assert enabled_forex_timeframes() == ("15M", "1H", "4H", "1D")
+
+
+def test_live_candle_is_separate_from_completed_cache(candle_database):
+    service = ForexMarketDataService(LiveCandleProvider())
+    live = asyncio.run(service.live_candle(
+        SUPPORTED_FOREX_PAIRS["EURUSD"],
+        "1H",
+        completed_through=datetime(2026, 8, 19, 11, tzinfo=UTC),
+    ))
+
+    assert live is not None
+    assert live["timestamp"] == datetime(2026, 8, 19, 12, tzinfo=UTC)
+    assert live["close"] == 1.19
+    assert list_forex_candles("EURUSD", "1H") == []
 
 
 def test_15m_expected_candle_uses_quarter_hour_boundary(candle_database):
@@ -104,3 +133,76 @@ def test_repeated_and_concurrent_reads_use_one_provider_request(candle_database)
     assert all(not frame.empty for frame in frames)
     stored = list_forex_candles("EURUSD", "1H", limit=500)
     assert len(stored) == len({row["candle_open_at"] for row in stored})
+
+
+def test_provider_filter_prevents_mixed_alignment_frames(candle_database):
+    fetched_at = datetime(2026, 8, 18, 12, tzinfo=UTC).isoformat()
+    rows = []
+    for provider, opened in (
+        ("oanda", datetime(2026, 8, 18, 9, tzinfo=UTC)),
+        ("twelvedata", datetime(2026, 8, 18, 11, tzinfo=UTC)),
+    ):
+        rows.append({
+            "provider": provider,
+            "instrument": "EUR_USD",
+            "symbol": "EURUSD",
+            "timeframe": "4H",
+            "candle_open_at": opened.isoformat(),
+            "candle_close_at": (opened + timedelta(hours=4)).isoformat(),
+            "open": 1.1,
+            "high": 1.2,
+            "low": 1.0,
+            "close": 1.15,
+            "volume": 100,
+            "complete": True,
+            "source_timestamp": opened.isoformat(),
+            "fetched_at": fetched_at,
+        })
+    upsert_forex_candles(rows)
+
+    oanda = list_forex_candles("EURUSD", "4H", provider="oanda")
+    assert len(oanda) == 1
+    assert oanda[0]["provider"] == "oanda"
+    assert oanda[0]["candle_open_at"] == "2026-08-18T09:00:00+00:00"
+
+
+def test_completed_candles_serve_only_fresh_primary_provider_rows(candle_database):
+    now = datetime(2026, 8, 18, 14, 30, tzinfo=UTC)
+    expected = latest_expected_candle_open("4H", now)
+    fetched_at = now.isoformat()
+    rows = []
+    for provider, opened in (
+        ("oanda", expected - timedelta(hours=4)),
+        ("oanda", expected),
+        ("twelvedata", expected + timedelta(hours=2)),
+    ):
+        rows.append({
+            "provider": provider,
+            "instrument": "EUR_USD",
+            "symbol": "EURUSD",
+            "timeframe": "4H",
+            "candle_open_at": opened.isoformat(),
+            "candle_close_at": (opened + timedelta(hours=4)).isoformat(),
+            "open": 1.1,
+            "high": 1.2,
+            "low": 1.0,
+            "close": 1.15,
+            "volume": 100,
+            "complete": True,
+            "source_timestamp": opened.isoformat(),
+            "fetched_at": fetched_at,
+        })
+    upsert_forex_candles(rows)
+    provider = CountingProvider(expected)
+
+    frame = asyncio.run(
+        ForexMarketDataService(provider).completed_candles(
+            SUPPORTED_FOREX_PAIRS["EURUSD"], "4H", limit=20, now=now
+        )
+    )
+
+    assert provider.calls == 0
+    assert frame["timestamp"].tolist() == [
+        pd.Timestamp(expected - timedelta(hours=4)),
+        pd.Timestamp(expected),
+    ]

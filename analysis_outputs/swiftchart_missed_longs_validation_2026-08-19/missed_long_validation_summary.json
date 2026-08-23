@@ -1,0 +1,163 @@
+{
+  "audit_window_utc": {
+    "start": "2026-08-13T00:00:00+00:00",
+    "end": "2026-08-19T22:14:45+00:00"
+  },
+  "outcome_horizon_hours": 48,
+  "candle_interval": "15m",
+  "generated_long_count": 43,
+  "generated_overall": {
+    "entry_triggered": 42,
+    "tp1_reached": 14,
+    "tp2_reached": 8,
+    "sl_reached": 11,
+    "confirmed_profitable_if_allowed": 14,
+    "path_ambiguous": 0,
+    "outcomes": {
+      "OPEN_EXPIRED": 13,
+      "SL_HIT": 10,
+      "TP1_ONLY_EXPIRED": 4,
+      "TP2_HIT": 8,
+      "CLOSED_AFTER_TP1": 1,
+      "NO_ENTRY_EXPIRED": 1,
+      "OPEN_CENSORED": 5,
+      "TP1_OPEN_CENSORED": 1
+    }
+  },
+  "by_strategy_family": {
+    "regime_transition": {
+      "opportunities": 7,
+      "decisions": {
+        "NO_TRADE": 7
+      },
+      "entry_triggered": 7,
+      "tp1_reached": 2,
+      "tp2_reached": 0,
+      "sl_reached": 3,
+      "confirmed_profitable_if_allowed": 2,
+      "median_mfe_pct": 3.4777,
+      "outcomes": {
+        "OPEN_EXPIRED": 2,
+        "TP1_ONLY_EXPIRED": 2,
+        "SL_HIT": 3
+      }
+    },
+    "trend_continuation": {
+      "opportunities": 18,
+      "decisions": {
+        "SHADOW": 18
+      },
+      "entry_triggered": 18,
+      "tp1_reached": 5,
+      "tp2_reached": 3,
+      "sl_reached": 0,
+      "confirmed_profitable_if_allowed": 5,
+      "median_mfe_pct": 7.4713,
+      "outcomes": {
+        "OPEN_EXPIRED": 10,
+        "TP2_HIT": 3,
+        "TP1_ONLY_EXPIRED": 1,
+        "OPEN_CENSORED": 3,
+        "TP1_OPEN_CENSORED": 1
+      }
+    },
+    "range_mean_reversion": {
+      "opportunities": 3,
+      "decisions": {
+        "TRADE": 3
+      },
+      "entry_triggered": 2,
+      "tp1_reached": 0,
+      "tp2_reached": 0,
+      "sl_reached": 2,
+      "confirmed_profitable_if_allowed": 0,
+      "median_mfe_pct": 2.0579,
+      "outcomes": {
+        "SL_HIT": 2,
+        "NO_ENTRY_EXPIRED": 1
+      }
+    },
+    "breakout": {
+      "opportunities": 15,
+      "decisions": {
+        "NO_TRADE": 15
+      },
+      "entry_triggered": 15,
+      "tp1_reached": 7,
+      "tp2_reached": 5,
+      "sl_reached": 6,
+      "confirmed_profitable_if_allowed": 7,
+      "median_mfe_pct": 2.7308,
+      "outcomes": {
+        "CLOSED_AFTER_TP1": 1,
+        "SL_HIT": 5,
+        "OPEN_EXPIRED": 1,
+        "TP1_ONLY_EXPIRED": 1,
+        "TP2_HIT": 5,
+        "OPEN_CENSORED": 2
+      }
+    }
+  },
+  "blocked_only_by_shadow_disabled_unvalidated": {
+    "total": 39,
+    "confirmed_profitable_if_allowed": 13,
+    "trade_idea_ids": [
+      36722,
+      36730,
+      36736,
+      36737,
+      36740,
+      36759,
+      36773,
+      36788,
+      36789,
+      36792,
+      36793,
+      36795,
+      36797
+    ]
+  },
+  "rejected_sample": {
+    "total": 90,
+    "classification": {
+      "CORRECT_REJECTION": 69,
+      "POTENTIALLY_MISSED_LONG": 21
+    },
+    "by_blocker": {
+      "ENTRY_QUALITY_EXHAUSTION": {
+        "sample_size": 30,
+        "correct_rejection": 20,
+        "potentially_missed_long": 10,
+        "median_mfe_pct": 8.2444
+      },
+      "MISSING_TRANSITION_CONFIRMATION": {
+        "sample_size": 30,
+        "correct_rejection": 25,
+        "potentially_missed_long": 5,
+        "median_mfe_pct": 1.8556
+      },
+      "RR_BELOW_MINIMUM": {
+        "sample_size": 30,
+        "correct_rejection": 24,
+        "potentially_missed_long": 6,
+        "median_mfe_pct": 3.1032
+      }
+    },
+    "classification_rule": "POTENTIALLY_MISSED_LONG requires >=2 ATR and >=1.5% MFE, favorable/adverse >=2:1, and <=1 ATR drawdown before first +2 ATR within 48h."
+  },
+  "active_locks": {
+    "rows": 10,
+    "symbols": {
+      "BTCUSDT": 3,
+      "HYPEUSDT": 1,
+      "LITUSDT": 6
+    },
+    "all_expired_before_audit_window": false,
+    "suppressed_full_window_symbols": [
+      "BTCUSDT",
+      "HYPEUSDT",
+      "LITUSDT"
+    ]
+  },
+  "promotion_read": "Evidence may identify a validation candidate, but this observational 43-opportunity cohort is too small and contains overlapping signals; promotion is not supported without a prospective shadow experiment and guardrail comparison against SHORT and Range MR."
+}

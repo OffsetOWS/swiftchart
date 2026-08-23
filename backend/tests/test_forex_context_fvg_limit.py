@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 from datetime import UTC, datetime, timedelta
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
@@ -9,6 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.config import get_settings
+import app.forex.context as forex_context_module
 from app.forex.config import SUPPORTED_FOREX_PAIRS
 from app.forex.context import (
     _adjustment,
@@ -247,6 +249,25 @@ def test_missing_context_data_does_not_crash(monkeypatch):
     monkeypatch.setenv("FOREX_DXY_CONTEXT_ENABLED", "true")
     get_settings.cache_clear()
     result = asyncio.run(evaluate_cross_market_context("EURUSD", "LONG", "1H", MissingContextData(), now=NOW))
+    assert result.total_adjustment == 0
+    assert result.usd_context.state == "UNAVAILABLE"
+
+
+def test_missing_optional_context_settings_do_not_block_signal(monkeypatch):
+    monkeypatch.setattr(
+        forex_context_module,
+        "get_settings",
+        lambda: SimpleNamespace(),
+    )
+    result = asyncio.run(
+        evaluate_cross_market_context(
+            "EURUSD",
+            "LONG",
+            "1H",
+            MissingContextData(),
+            now=NOW,
+        )
+    )
     assert result.total_adjustment == 0
     assert result.usd_context.state == "UNAVAILABLE"
 

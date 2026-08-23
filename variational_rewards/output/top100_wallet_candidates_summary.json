@@ -1,0 +1,34 @@
+{
+  "scope": 100,
+  "full_wallet_candidates": 93,
+  "ambiguous_masks": 3,
+  "unmatched_masks": 4,
+  "x_accounts": 0,
+  "source_address_counts": {
+    "HyperStats public Hyperliquid leaderboard": 16171,
+    "Official Hyperliquid leaderboard": 41585,
+    "EGOLDS public Hyperliquid leaderboard": 50,
+    "Beacon public Hyperliquid leaderboard": 50,
+    "LabelYX public Hyperliquid leaderboard": 273,
+    "HyprPulse public Hyperliquid trader page": 147
+  },
+  "ens": {
+    "verified_names": 0,
+    "diagnostics": []
+  },
+  "blockers": [
+    "Identity enrichment is intentionally separate; run enrich_identities.py after wallet resolution. Mask-only matches are never treated as identity evidence."
+  ],
+  "sources": {
+    "variational": "https://omni.variational.io/trader-rewards",
+    "hyperstats": "https://hyperstats.org/traders",
+    "hyperliquid_official": "https://app.hyperliquid.xyz/leaderboard",
+    "egolds": "https://egolds.com/leaderboard",
+    "beacon": "https://beacontrade.io/id/leaderboard",
+    "labelyx": "https://labelyx.com/leaderboard",
+    "hyprpulse": "https://hyprpulse.com/",
+    "ens_protocol": "https://docs.ens.domains/learn/resolution/",
+    "ens_reverse_gateway": "https://api.ensideas.com/",
+    "ens_text_records": "https://api.web3identity.com/api/ens/records/{name}"
+  }
+}

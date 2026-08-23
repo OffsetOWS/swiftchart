@@ -1,0 +1,29 @@
+{
+  "scope": 100,
+  "unique_full_wallet_candidates": 93,
+  "x_accounts": 1,
+  "confidence_counts": {
+    "UNMATCHED": 99,
+    "POSSIBLE": 1,
+    "HIGH": 0,
+    "CONFIRMED": 0
+  },
+  "x_matches_by_source": {
+    "Explicit third-party public profile": 1
+  },
+  "highest_yield_source": "Explicit third-party public profile",
+  "public_claims_applied": 1,
+  "used_cached_live_enrichment": true,
+  "blockers": [
+    "Farcaster verification-address reverse lookup was unavailable without authentication or payment. The free custody endpoint was attempted, but timed out or was blocked for 92 resolved wallets and produced no positive custody match.",
+    "Lens enrichment covers current public wallet-owned/managed accounts; legacy, unmigrated Lens profiles may be absent.",
+    "Indexed X results are diagnostics only unless an account explicitly claims or cryptographically signs with the same wallet."
+  ],
+  "sources": {
+    "ens": "https://ensdata.net/",
+    "farcaster_registry": "https://hub.pinata.cloud/v1/onChainIdRegistryEventByAddress",
+    "farcaster_profile": "https://hub.pinata.cloud/v1/userDataByFid",
+    "lens": "https://api.lens.xyz/graphql",
+    "indexed_search": null
+  }
+}
