@@ -501,10 +501,11 @@ def test_detailed_pair_analysis_keeps_extended_context_as_explicit_opt_in():
     [
         ("Check EURUSD", "pair_analysis", {"get_market_snapshot", "scan_forex"}, False),
         ("Give me gold entry", "entry_request", {"get_market_snapshot", "scan_forex", "get_volume_profile"}, False),
-        ("Why is gold moving?", "news_macro_question", {"get_market_snapshot", "get_currency_strength", "get_volume_profile"}, True),
+        ("Why is gold moving?", "news_macro_question", {"get_market_snapshot", "scan_forex", "get_currency_strength", "get_volume_profile"}, True),
         ("Find best Forex setup", "entry_request", {"scan_forex", "get_currency_strength"}, False),
         ("Active trades", "active_trade_management", {"get_active_trades"}, False),
         ("What's the general market outlook this week?", "general_market_outlook", {"get_currency_strength"}, True),
+        ("What's the market outlook for XAUUSD?", "pair_analysis", {"get_market_snapshot", "scan_forex"}, False),
     ],
 )
 def test_fast_path_routing(message, intent, tools, news):
@@ -601,6 +602,50 @@ def test_non_news_fast_path_skips_grok_and_hermes_and_logs_latency(caplog, tmp_p
     assert {name for name, _ in executor.calls} == {"get_market_snapshot", "scan_forex"}
     assert response.startswith("EURUSD — BUY")
     assert any("request_timing" in record.message and "path=fast" in record.message for record in caplog.records)
+
+
+def test_pair_specific_news_uses_compact_formatter_without_raw_stability_fields(tmp_path):
+    class NoHermes:
+        def __init__(self):
+            self.calls = []
+
+        async def respond(self, **kwargs):
+            self.calls.append(kwargs)
+            return {"final_response": "unexpected raw analysis", "messages": []}
+
+    class PairNewsExecutor:
+        async def call_many(self, calls, *, request_id):
+            return {
+                "get_market_snapshot": {"snapshot": smart_snapshot(
+                    symbol="XAUUSD",
+                    current_price=4602.99,
+                    stability={"zones_created": 92, "zone_signature_changes": 34},
+                )},
+                "scan_forex": {"mode": "persisted_read_only", "signals": []},
+                "get_currency_strength": {"horizon": "24H", "strength": {"USD": 25}},
+                "get_volume_profile": {},
+            }
+
+    hermes = NoHermes()
+    service = TradingAgentService(
+        settings(tmp_path), orchestrator=hermes, grok=CurrentContextGrok(),
+        sessions=ConversationStore(tmp_path / "pair-news-compact.db"),
+        response_context=SmartResponseContextBuilder(
+            SmartContextTools(snapshot=smart_snapshot(), signals=[]), forex_open=lambda: True,
+        ),
+        tool_executor=PairNewsExecutor(),
+    )
+
+    response = asyncio.run(service.handle_message(
+        chat_id=99, user_id=42, text="Give me the XAUUSD outlook and latest news",
+    ))
+
+    assert response.startswith("XAUUSD — BUY\n\nMarket open | Last: 4602.99")
+    assert "\nNews:\nUpcoming macro events and current themes." in response
+    assert "Stability" not in response
+    assert "zones_created" not in response
+    assert "Bias Confidence" not in response
+    assert hermes.calls == []
 
 
 class InformationalOrchestrator:

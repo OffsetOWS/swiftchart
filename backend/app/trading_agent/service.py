@@ -201,7 +201,9 @@ class TradingAgentService:
                 self._timed_grok(text, request_id=request_id, enabled=route.needs_news),
             )
             smart = None
-            if detected and route.intent in {"pair_analysis", "entry_request", "active_trade_management"}:
+            if detected and route.intent in {
+                "pair_analysis", "entry_request", "news_macro_question", "active_trade_management",
+            }:
                 smart = await self.response_context.build(
                     text, previous=previous, tool_payloads=payloads if route.tools else None,
                 )

@@ -70,21 +70,25 @@ def route_request(message: str, history: list[dict[str, Any]] | None = None) -> 
     history = history or []
     if _ACKNOWLEDGEMENT.fullmatch(text):
         return FastPathRoute("general_followup", frozenset(), acknowledgement=True)
+    detected = detect_market(message)
     # Explicit clarification is evaluated before prior-turn context so the user's
     # latest correction always wins over an earlier inferred pair/entry intent.
-    if _GENERAL_CLARIFICATION.search(text) or _GENERAL_OUTLOOK.search(text):
+    if _GENERAL_CLARIFICATION.search(text) or (_GENERAL_OUTLOOK.search(text) and detected is None):
         return FastPathRoute(
             "general_market_outlook", frozenset({"get_currency_strength"}), True, False,
             long_form=bool(FULL_ANALYSIS_PATTERN.search(text)),
         )
-    detected = detect_market(message)
     news = bool(_NEWS_MACRO.search(text))
     if news:
         tools = {"get_currency_strength"}
         if detected:
-            tools.update({"get_market_snapshot", "get_volume_profile"})
+            tools.update({
+                "get_market_snapshot",
+                "get_volume_profile",
+                "scan_forex" if detected[0] == "forex" else "scan_crypto",
+            })
         return FastPathRoute(
-            "news_macro_question", frozenset(tools), True, False,
+            "news_macro_question", frozenset(tools), True, bool(detected),
             long_form=bool(FULL_ANALYSIS_PATTERN.search(text)),
         )
     if _ACTIVE_MANAGEMENT.search(text):
