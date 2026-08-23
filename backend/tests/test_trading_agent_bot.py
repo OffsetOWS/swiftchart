@@ -345,6 +345,7 @@ def test_grok_current_context_uses_x_and_web_search(tmp_path):
     assert result.sources == ("https://x.com/example/status/1",)
     assert capture["url"] == "https://api.x.ai/v1/responses"
     assert capture["payload"]["tools"] == [{"type": "x_search"}, {"type": "web_search"}]
+    assert capture["payload"]["max_turns"] == 1
     assert "must not override or modify SwiftChart" in capture["payload"]["instructions"]
 
 

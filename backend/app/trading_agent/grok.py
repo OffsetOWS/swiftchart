@@ -122,7 +122,9 @@ class GrokContextClient:
             ),
             "input": message,
             "tools": [{"type": "x_search"}, {"type": "web_search"}],
-            "max_turns": 3,
+            # One search turn is enough for the compact Telegram news note and keeps
+            # X/Web lookup within the strict provider timeout.
+            "max_turns": 1,
         }
         try:
             async with self.client_factory(timeout=self.settings.grok_timeout_seconds) as client:
