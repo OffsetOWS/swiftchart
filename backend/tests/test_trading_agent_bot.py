@@ -463,11 +463,12 @@ def test_full_analysis_is_long_form_opt_in_only():
 @pytest.mark.parametrize(
     "message,intent,tools,news",
     [
-        ("Check EURUSD", "check", {"get_market_snapshot", "scan_forex"}, False),
-        ("Give me gold entry", "entry", {"get_market_snapshot", "scan_forex", "get_volume_profile"}, False),
-        ("Why is gold moving?", "market_explanation", {"get_market_snapshot", "scan_forex", "get_currency_strength", "get_volume_profile"}, True),
-        ("Find best Forex setup", "best_forex", {"scan_forex", "get_currency_strength"}, False),
-        ("Active trades", "active_trades", {"get_active_trades"}, False),
+        ("Check EURUSD", "pair_analysis", {"get_market_snapshot", "scan_forex"}, False),
+        ("Give me gold entry", "entry_request", {"get_market_snapshot", "scan_forex", "get_volume_profile"}, False),
+        ("Why is gold moving?", "news_macro_question", {"get_market_snapshot", "get_currency_strength", "get_volume_profile"}, True),
+        ("Find best Forex setup", "entry_request", {"scan_forex", "get_currency_strength"}, False),
+        ("Active trades", "active_trade_management", {"get_active_trades"}, False),
+        ("What's the general market outlook this week?", "general_market_outlook", {"get_currency_strength"}, True),
     ],
 )
 def test_fast_path_routing(message, intent, tools, news):
@@ -566,6 +567,154 @@ def test_non_news_fast_path_skips_grok_and_hermes_and_logs_latency(caplog, tmp_p
     assert any("request_timing" in record.message and "path=fast" in record.message for record in caplog.records)
 
 
+class InformationalOrchestrator:
+    def __init__(self, response="General outlook answered"):
+        self.calls = []
+        self.response = response
+
+    async def respond(self, **kwargs):
+        self.calls.append(kwargs)
+        return {"final_response": self.response, "messages": []}
+
+
+class CurrentContextGrok:
+    def __init__(self):
+        self.calls = []
+
+    async def fetch(self, text):
+        self.calls.append(text)
+        return GrokContext("Upcoming macro events and current themes.")
+
+
+class StrengthExecutor:
+    def __init__(self):
+        self.calls = []
+
+    async def call_many(self, calls, *, request_id):
+        self.calls.extend(calls)
+        return {"get_currency_strength": {"horizon": "24H", "strength": {"USD": 60, "EUR": 45}}}
+
+
+def test_general_weekly_outlook_is_answered_during_weekend(tmp_path):
+    orchestrator, grok, executor = InformationalOrchestrator(), CurrentContextGrok(), StrengthExecutor()
+    service = TradingAgentService(
+        settings(tmp_path), orchestrator=orchestrator, grok=grok,
+        sessions=ConversationStore(tmp_path / "weekend-outlook.db"),
+        response_context=SmartResponseContextBuilder(
+            SmartContextTools(snapshot=smart_snapshot(), signals=[]), forex_open=lambda: False,
+        ),
+        tool_executor=executor,
+    )
+
+    response = asyncio.run(service.handle_message(
+        chat_id=99, user_id=42, text="What's the general market outlook this new week?",
+    ))
+
+    assert response == "General outlook answered"
+    assert grok.calls == ["What's the general market outlook this new week?"]
+    prompt = orchestrator.calls[0]["smart_context"]
+    assert "Intent: general_market_outlook" in prompt
+    assert "A closed market does not block this answer" in prompt
+    assert "exact entries and live signals still require market-open revalidation" in prompt
+    assert "USD, EUR, GBP, JPY, gold/risk sentiment" in prompt
+
+
+def test_latest_general_clarification_overrides_previous_entry_intent(tmp_path):
+    store = ConversationStore(tmp_path / "clarification.db")
+    key = TradingAgentService.session_key(chat_id=99, user_id=42)
+    store.replace_history(key, [
+        {"role": "user", "content": "Give me a EURUSD entry"},
+        {"role": "assistant", "content": "Market closed; revalidate after reopening."},
+    ])
+    orchestrator = InformationalOrchestrator("Broad outlook, not an entry reply")
+    service = TradingAgentService(
+        settings(tmp_path), orchestrator=orchestrator, grok=CurrentContextGrok(), sessions=store,
+        response_context=SmartResponseContextBuilder(
+            SmartContextTools(snapshot=smart_snapshot(), signals=[]), forex_open=lambda: False,
+        ),
+        tool_executor=StrengthExecutor(),
+    )
+
+    response = asyncio.run(service.handle_message(
+        chat_id=99, user_id=42, text="I am talking about general market outlook",
+    ))
+
+    assert response == "Broad outlook, not an entry reply"
+    assert "Intent: general_market_outlook" in orchestrator.calls[0]["smart_context"]
+    assert "NO ENTRY YET" not in orchestrator.calls[0]["smart_context"]
+
+
+def test_macro_news_question_is_not_blocked_when_market_is_closed(tmp_path):
+    orchestrator = InformationalOrchestrator("Macro answer")
+    service = TradingAgentService(
+        settings(tmp_path), orchestrator=orchestrator, grok=CurrentContextGrok(),
+        sessions=ConversationStore(tmp_path / "macro-closed.db"),
+        response_context=SmartResponseContextBuilder(
+            SmartContextTools(snapshot=smart_snapshot(), signals=[]), forex_open=lambda: False,
+        ),
+        tool_executor=StrengthExecutor(),
+    )
+
+    response = asyncio.run(service.handle_message(
+        chat_id=99, user_id=42, text="What are the main central-bank expectations this week?",
+    ))
+
+    assert response == "Macro answer"
+    assert "Intent: news_macro_question" in orchestrator.calls[0]["smart_context"]
+    assert "NO ENTRY YET" not in orchestrator.calls[0]["smart_context"]
+
+
+def test_live_entry_request_remains_blocked_when_market_is_closed(tmp_path):
+    service = TradingAgentService(
+        settings(tmp_path), orchestrator=InformationalOrchestrator(), grok=CurrentContextGrok(),
+        sessions=ConversationStore(tmp_path / "entry-closed.db"),
+        response_context=SmartResponseContextBuilder(
+            SmartContextTools(snapshot=smart_snapshot(), signals=[validated_long_signal()]),
+            forex_open=lambda: False,
+        ),
+        tool_executor=PayloadExecutor(),
+    )
+
+    response = asyncio.run(service.handle_message(
+        chat_id=99, user_id=42, text="Give me a live EURUSD entry",
+    ))
+
+    assert "Market: CLOSED" in response
+    assert "NO ENTRY YET" in response
+    assert "reopen" in response
+
+
+def test_acknowledgement_does_not_repeat_analysis_or_call_dependencies(tmp_path):
+    orchestrator, grok, executor = InformationalOrchestrator(), CurrentContextGrok(), StrengthExecutor()
+    service = TradingAgentService(
+        settings(tmp_path), orchestrator=orchestrator, grok=grok,
+        sessions=ConversationStore(tmp_path / "ack.db"), tool_executor=executor,
+    )
+
+    response = asyncio.run(service.handle_message(chat_id=99, user_id=42, text="okay"))
+
+    assert response == "Okay."
+    assert orchestrator.calls == []
+    assert grok.calls == []
+    assert executor.calls == []
+
+
+def test_ambiguous_request_asks_one_concise_clarification(tmp_path):
+    orchestrator, grok, executor = InformationalOrchestrator(), CurrentContextGrok(), StrengthExecutor()
+    service = TradingAgentService(
+        settings(tmp_path), orchestrator=orchestrator, grok=grok,
+        sessions=ConversationStore(tmp_path / "ambiguous.db"), tool_executor=executor,
+    )
+
+    response = asyncio.run(service.handle_message(chat_id=99, user_id=42, text="What should I do?"))
+
+    assert response == "Do you want a general market outlook, a specific pair analysis, or an entry check?"
+    assert response.count("?") == 1
+    assert orchestrator.calls == []
+    assert grok.calls == []
+    assert executor.calls == []
+
+
 def test_supportive_and_conflicting_news_have_bounded_modifiers():
     supportive = assess_market_context(
         technical_decision="BUY", technical_confidence=78,
@@ -650,6 +799,49 @@ def test_smart_context_reports_only_changed_context_after_baseline():
     assert "New context:" in second.prompt_block
     assert "SwiftChart decision changed" in second.prompt_block
     assert "Bias, BOS/structure, or HTF context changed" in second.prompt_block
+
+
+def test_different_market_states_produce_materially_different_specific_explanations():
+    weak_tools = SmartContextTools(
+        snapshot=smart_snapshot(
+            decision="NO_TRADE",
+            current_price=1.12,
+            bias="BEARISH",
+            bias_reason="Latest bearish BOS is pushing price back toward demand",
+            htf_context="BULLISH",
+        ),
+        signals=[],
+    )
+    weak_tools.strength = {"horizon": "24H", "strength": {"EUR": 52, "USD": 49}}
+    weak_tools.volume = {
+        "poc": 1.10, "value_area_high": 1.11, "value_area_low": 1.09, "delta_percentage": 1,
+    }
+    strong_tools = SmartContextTools(
+        snapshot=smart_snapshot(
+            current_price=1.1005,
+            bias_reason="Bullish displacement confirmed the break above prior structure",
+            buy_zones=[{
+                "side": "DEMAND", "low": 1.1, "high": 1.101,
+                "state": "CONFIRMED", "strength": 86, "touch_count": 1,
+            }],
+        ),
+        signals=[validated_long_signal()],
+    )
+    strong_tools.strength = {"horizon": "24H", "strength": {"EUR": 82, "USD": 31}}
+
+    weak = asyncio.run(SmartResponseContextBuilder(weak_tools, forex_open=lambda: True).build("Analyze EURUSD"))
+    strong = asyncio.run(SmartResponseContextBuilder(strong_tools, forex_open=lambda: True).build("Analyze EURUSD"))
+
+    assert "Local structure is bearish against a bullish HTF backdrop" in weak.prompt_block
+    assert "EUR and USD strength are nearly even (52 vs 49)" in weak.prompt_block
+    assert "Price is above volume value-area high 1.11" in weak.prompt_block
+    assert "Price is inside confirmed demand at 1.1–1.101 (strength 86)" in strong.prompt_block
+    assert "EUR leads USD by 51 strength points (82 vs 31)" in strong.prompt_block
+    assert "Bullish displacement confirmed the break above prior structure" in strong.prompt_block
+    assert weak.prompt_block != strong.prompt_block
+    for generic in ("wait for confirmation", "market conditions may change", "revalidate structure and risk"):
+        assert generic not in weak.prompt_block.lower()
+        assert generic not in strong.prompt_block.lower()
 
 
 def test_grok_is_not_called_for_non_current_request(tmp_path):

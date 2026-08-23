@@ -21,35 +21,103 @@ class FastPathRoute:
     tools: frozenset[str]
     needs_news: bool = False
     bypass_hermes: bool = True
+    requires_fresh_validation: bool = False
+    acknowledgement: bool = False
+    needs_clarification: bool = False
+    long_form: bool = False
 
 
-def route_request(message: str) -> FastPathRoute:
+_ACKNOWLEDGEMENT = re.compile(
+    r"^(?:ok(?:ay)?|thanks?(?: you)?|thank you|got it|understood|alright|sounds good)[.! ]*$",
+    re.IGNORECASE,
+)
+_GENERAL_OUTLOOK = re.compile(
+    r"\b(?:general\s+(?:market\s+)?outlook|market\s+outlook|weekly\s+(?:market\s+)?outlook|"
+    r"outlook\s+(?:for\s+)?(?:this|the|next|new|coming)\s+week|"
+    r"(?:this|the|next|new|coming)\s+week(?:'s)?\s+(?:market\s+)?outlook|"
+    r"market\s+themes?|risk\s+sentiment)\b",
+    re.IGNORECASE,
+)
+_GENERAL_CLARIFICATION = re.compile(
+    r"\b(?:i\s+(?:am|'m)\s+(?:talking|asking)\s+about|i\s+mean|generally|in\s+general)\b.*"
+    r"\b(?:general|market|weekly|macro|outlook|week)\b",
+    re.IGNORECASE,
+)
+_NEWS_MACRO = re.compile(
+    r"\b(?:why.*(?:move|moving|movement)|news|macro|headline|breaking|x posts?|twitter|"
+    r"event risk|economic (?:event|calendar)|central[- ]banks?|interest rates?|cpi|nfp|fomc|ecb|boe|boj)\b",
+    re.IGNORECASE,
+)
+_ACTIVE_MANAGEMENT = re.compile(
+    r"\b(?:(?:active|open|current)\s+(?:trade|position)s?|manage\s+(?:my\s+)?(?:trade|position)|"
+    r"move\s+(?:my\s+)?(?:stop|sl)|trail(?:ing)?\s+(?:stop|sl))\b",
+    re.IGNORECASE,
+)
+_ENTRY_REQUEST = re.compile(
+    r"\b(?:entry|trade plan|buy now|sell now|should i (?:buy|sell|enter)|live signal|"
+    r"validat(?:e|ion)|revalidat(?:e|ion)|fresh scan|scan (?:the )?market|"
+    r"setup|stop loss|\bsl\b|targets?|\btp[12]?\b|risk)\b",
+    re.IGNORECASE,
+)
+_AMBIGUOUS = re.compile(
+    r"^(?:what(?:'s| is) the outlook|what should i do|any ideas?|check (?:it|the market)|thoughts?)\??$",
+    re.IGNORECASE,
+)
+
+
+def route_request(message: str, history: list[dict[str, Any]] | None = None) -> FastPathRoute:
     text = (message or "").strip().lower()
-    if FULL_ANALYSIS_PATTERN.search(text):
-        return FastPathRoute("full_analysis", frozenset(), needs_current_context(text), False)
-    if re.search(r"\b(active|open)\s+trades?\b|^active trades?$", text):
-        return FastPathRoute("active_trades", frozenset({"get_active_trades"}))
-    if re.search(r"\b(best|top|find)\b.*\bforex\b.*\b(setup|signal|trade)", text):
-        return FastPathRoute("best_forex", frozenset({"scan_forex", "get_currency_strength"}))
-    news = bool(re.search(r"\b(why.*(?:move|moving|movement)|news|macro|headline|breaking|x posts?|twitter|event risk)\b", text))
+    history = history or []
+    if _ACKNOWLEDGEMENT.fullmatch(text):
+        return FastPathRoute("general_followup", frozenset(), acknowledgement=True)
+    # Explicit clarification is evaluated before prior-turn context so the user's
+    # latest correction always wins over an earlier inferred pair/entry intent.
+    if _GENERAL_CLARIFICATION.search(text) or _GENERAL_OUTLOOK.search(text):
+        return FastPathRoute(
+            "general_market_outlook", frozenset({"get_currency_strength"}), True, False,
+            long_form=bool(FULL_ANALYSIS_PATTERN.search(text)),
+        )
     detected = detect_market(message)
+    news = bool(_NEWS_MACRO.search(text))
+    if news:
+        tools = {"get_currency_strength"}
+        if detected:
+            tools.update({"get_market_snapshot", "get_volume_profile"})
+        return FastPathRoute(
+            "news_macro_question", frozenset(tools), True, False,
+            long_form=bool(FULL_ANALYSIS_PATTERN.search(text)),
+        )
+    if _ACTIVE_MANAGEMENT.search(text):
+        return FastPathRoute("active_trade_management", frozenset({"get_active_trades"}))
+    if re.search(r"\b(best|top|find)\b.*\bforex\b.*\b(setup|signal|trade)", text):
+        return FastPathRoute(
+            "entry_request", frozenset({"scan_forex", "get_currency_strength"}),
+            requires_fresh_validation=True,
+        )
     if detected:
         scan_tool = "scan_forex" if detected[0] == "forex" else "scan_crypto"
-        if news:
+        if _ENTRY_REQUEST.search(text):
             return FastPathRoute(
-                "market_explanation",
-                frozenset({"get_market_snapshot", scan_tool, "get_currency_strength", "get_volume_profile"}),
-                True,
-            )
-        if re.search(r"\b(entry|trade plan|setup|levels?|sl|stop|targets?|tp1|tp2|risk)\b", text):
-            return FastPathRoute(
-                "entry",
+                "entry_request",
                 frozenset({"get_market_snapshot", scan_tool, "get_volume_profile"}),
+                requires_fresh_validation=True,
+                long_form=bool(FULL_ANALYSIS_PATTERN.search(text)),
             )
-        return FastPathRoute("check", frozenset({"get_market_snapshot", scan_tool}))
+        return FastPathRoute(
+            "pair_analysis", frozenset({"get_market_snapshot", scan_tool}),
+            bypass_hermes=not bool(FULL_ANALYSIS_PATTERN.search(text)),
+            long_form=bool(FULL_ANALYSIS_PATTERN.search(text)),
+        )
+    if _ENTRY_REQUEST.search(text):
+        return FastPathRoute(
+            "entry_request", frozenset(), requires_fresh_validation=True,
+            needs_clarification=True,
+        )
+    if _AMBIGUOUS.fullmatch(text) and not history:
+        return FastPathRoute("general_followup", frozenset(), needs_clarification=True)
     if needs_current_context(text):
-        return FastPathRoute("news_fallback", frozenset(), True, False)
-    return FastPathRoute("hermes_fallback", frozenset(), False, False)
+        return FastPathRoute("news_macro_question", frozenset(), True, False)
+    return FastPathRoute("general_followup", frozenset(), False, False)
 
 
 class TimedToolExecutor:

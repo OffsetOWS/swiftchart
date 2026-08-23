@@ -141,6 +141,105 @@ def _wait_condition(snapshot: dict[str, Any], signals: list[dict[str, Any]], *, 
     return "SwiftChart must confirm the pending setup and provide a valid order type before entry."
 
 
+def _strength_scores(payload: dict[str, Any]) -> dict[str, float]:
+    scores: dict[str, float] = {}
+    for item in _list(payload.get("ranking")):
+        row = _dict(item)
+        currency = str(row.get("currency") or "").upper()
+        score = _number(row.get("normalized_score"))
+        if currency and score is not None:
+            scores[currency] = score
+    # Retain compatibility with already-cached/older response shapes.
+    for currency, value in _dict(payload.get("strength")).items():
+        score = _number(value)
+        if score is not None:
+            scores[str(currency).upper()] = score
+    return scores
+
+
+def _specific_reasons(
+    *,
+    symbol: str,
+    snapshot: dict[str, Any],
+    signal: dict[str, Any],
+    strength: dict[str, Any],
+    volume_profile: dict[str, Any],
+    has_valid_plan: bool,
+) -> list[str]:
+    """Return the strongest facts from this request's read-only tool payloads."""
+    reasons: list[tuple[int, str]] = []
+    price = _number(snapshot.get("current_price") or signal.get("latest_price"))
+    bias = str(snapshot.get("bias") or signal.get("bias") or "").upper()
+    htf = str(snapshot.get("htf_context") or signal.get("htf_bias") or "").upper()
+    bias_reason = str(snapshot.get("bias_reason") or "").strip()
+    if bias_reason:
+        reasons.append((95, bias_reason.rstrip(".")))
+    if bias in {"BULLISH", "BEARISH"} and htf in {"BULLISH", "BEARISH"}:
+        if bias == htf:
+            reasons.append((82, f"The {bias.lower()} local structure agrees with the {htf.lower()} HTF context"))
+        else:
+            reasons.append((98, f"Local structure is {bias.lower()} against a {htf.lower()} HTF backdrop"))
+
+    zones = [
+        _dict(zone)
+        for key in ("buy_zones", "sell_zones")
+        for zone in _list(snapshot.get(key))
+        if _dict(zone)
+    ]
+    if zones:
+        zone = max(zones, key=lambda item: float(_number(item.get("strength")) or 0))
+        low, high = _number(zone.get("low")), _number(zone.get("high"))
+        side = str(zone.get("side") or ("DEMAND" if zone in _list(snapshot.get("buy_zones")) else "SUPPLY"))
+        state = str(zone.get("state") or "active").replace("_", " ").lower()
+        score = _number(zone.get("strength"))
+        if low and high:
+            location = "inside" if price and low <= price <= high else "near"
+            detail = f"Price is {location} {state} {side.lower()} at {_price(low)}–{_price(high)}"
+            if score is not None:
+                detail += f" (strength {score:g})"
+            reasons.append((92 if location == "inside" else 76, detail))
+
+    scores = _strength_scores(strength)
+    if len(symbol) >= 6 and symbol[:3] in scores and symbol[3:6] in scores:
+        base, quote = symbol[:3], symbol[3:6]
+        gap = scores[base] - scores[quote]
+        if abs(gap) < 10:
+            reasons.append((88, f"{base} and {quote} strength are nearly even ({scores[base]:g} vs {scores[quote]:g}), so momentum has little currency edge"))
+        else:
+            leader, laggard = (base, quote) if gap > 0 else (quote, base)
+            reasons.append((90, f"{leader} leads {laggard} by {abs(gap):g} strength points ({scores[leader]:g} vs {scores[laggard]:g})"))
+
+    vah = _number(volume_profile.get("value_area_high"))
+    val = _number(volume_profile.get("value_area_low"))
+    poc = _number(volume_profile.get("poc"))
+    if price and vah and price > vah:
+        reasons.append((91, f"Price is above volume value-area high {_price(vah)}, an extended/premium location"))
+    elif price and val and price < val:
+        reasons.append((91, f"Price is below volume value-area low {_price(val)}, an extended/discount location"))
+    elif price and poc and abs(price - poc) / price <= 0.002:
+        reasons.append((78, f"Price is sitting close to volume POC {_price(poc)}, where acceptance is highest"))
+
+    status = str(signal.get("status") or signal.get("opportunity_status") or "").replace("_", " ").lower()
+    score = _number(signal.get("setup_score") or signal.get("final_score"))
+    if signal and status:
+        detail = f"The SwiftChart signal is {status}"
+        if score is not None:
+            detail += f" with score {score:g}"
+        reasons.append((84 if has_valid_plan else 89, detail))
+    elif not signal:
+        reasons.append((87, "No current validated SwiftChart signal was returned for this market"))
+
+    selected: list[str] = []
+    for _, reason in sorted(reasons, key=lambda item: item[0], reverse=True):
+        normalized = reason.casefold()
+        if normalized in {item.casefold() for item in selected}:
+            continue
+        selected.append(reason)
+        if len(selected) == 4:
+            break
+    return selected
+
+
 def _changes(previous: dict[str, Any] | None, current: dict[str, Any]) -> list[str]:
     if not previous:
         return []
@@ -289,7 +388,16 @@ class SmartResponseContextBuilder:
             f"Current SwiftChart decision: {decision.replace('_', ' ')}",
             "Plan:",
         ]
-        if _valid_plan(signal, snapshot, market_open=market_open):
+        has_valid_plan = _valid_plan(signal, snapshot, market_open=market_open)
+        reasons = _specific_reasons(
+            symbol=symbol,
+            snapshot=snapshot,
+            signal=signal,
+            strength=strength,
+            volume_profile=volume_profile,
+            has_valid_plan=has_valid_plan,
+        )
+        if has_valid_plan:
             levels = _signal_levels(signal)
             direction = str(signal.get("direction") or "").upper()
             confidence = signal.get("setup_score") or signal.get("final_score") or snapshot.get("bias_confidence")
@@ -308,9 +416,13 @@ class SmartResponseContextBuilder:
             wait_reason = _wait_condition(snapshot, signals, market_open=market_open)
             lines.extend([
                 "NO ENTRY YET",
-                f"Why wait: {wait_reason}",
                 f"Invalidation: {_price(invalidation) if invalidation else 'no validated invalidation level is available yet'}",
             ])
+        if reasons:
+            lines.append("Why this setup:" if has_valid_plan else "Why it is weak:")
+            lines.extend(f"- {reason}" for reason in reasons)
+        if not has_valid_plan:
+            lines.append(f"What would change it: {wait_reason}")
         mode = str(payloads[1].get("mode") or "").lower()
         if mode == "persisted_read_only" or market_type == "crypto":
             lines.append("Data warning: scanner output is persisted/cached; no new scan was run.")
@@ -319,8 +431,11 @@ class SmartResponseContextBuilder:
             lines.extend(f"- {change}" for change in changes)
         lines.extend([
             "Response rules: In CONCISE mode, use this mobile order: Header, Market/Last/Bias, Plan, "
-            "Why wait (only when no entry), News (only one relevant current item), and New context "
+            "the 2–4 supplied setup-specific reasons, What would change it (only when no entry), News "
+            "(only one relevant current item), and New context "
             "(only when supplied). Keep headings plain text, use no table, and do not repeat prior analysis. "
+            "Lead the explanation with the most unusual or dominant supplied factor. Vary the structure to fit "
+            "the question; never replace these facts with generic confirmation/risk boilerplate. "
             "In FULL ANALYSIS mode, details may be longer. Reproduce validated levels faithfully; news may "
             "add context but cannot change the SwiftChart decision. Preserve CLOSED and persisted/cached warnings.",
             "[END VERIFIED CONTEXT]",
