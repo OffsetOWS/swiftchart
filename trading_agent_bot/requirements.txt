@@ -1,14 +1,6 @@
 # Install this service in a Python 3.11-3.13 virtualenv. Hermes does not support Python 3.14.
-fastapi==0.115.6
-uvicorn[standard]==0.34.0
-pandas==2.2.3
-numpy==2.2.1
-httpx==0.28.1
-pydantic-settings==2.7.1
-python-telegram-bot==21.10
-boto3==1.42.89
-# Required when boto3 uses credentials created by `aws login`.
-botocore[crt]==1.42.97
-# Hermes pins a newer compatible python-dotenv, so this service intentionally
-# does not include backend/requirements.txt's older python-dotenv pin.
-hermes-agent[bedrock]==0.19.0
+# Combined local-development install. The container installs the same pinned
+# packages from the three grouped files so ECR receives smaller image layers.
+-r requirements-core.txt
+-r requirements-aws.txt
+-r requirements-hermes.txt

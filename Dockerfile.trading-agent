@@ -11,9 +11,11 @@ WORKDIR /app
 RUN groupadd --system --gid 10001 swiftchart \
     && useradd --system --uid 10001 --gid swiftchart --home-dir /app swiftchart
 
-COPY trading_agent_bot/requirements.txt /tmp/requirements.txt
-RUN python -m pip install --upgrade pip \
-    && python -m pip install --requirement /tmp/requirements.txt
+COPY trading_agent_bot/requirements*.txt /tmp/
+RUN python -m pip install --upgrade pip
+RUN python -m pip install --requirement /tmp/requirements-core.txt
+RUN python -m pip install --requirement /tmp/requirements-aws.txt
+RUN python -m pip install --requirement /tmp/requirements-hermes.txt
 
 COPY backend/app /app/backend/app
 COPY trading_agent_bot /app/trading_agent_bot
