@@ -85,7 +85,11 @@ def render_market_context(reply: str, assessment: MarketContextAssessment, conte
         lines[0] = f"{symbol} — {assessment.final_presentation}"
     news: list[str] = []
     if context.text:
-        news.append(context.text.splitlines()[0][:240])
+        for raw_line in context.text.splitlines():
+            line = raw_line.replace(r"\_", "_").strip().strip("`")
+            if line and not line.upper().startswith("CONTEXT_META"):
+                news.append(line[:240])
+                break
     if assessment.event_risk == "HIGH":
         timing = f" in {assessment.event_minutes} minutes" if assessment.event_minutes is not None else ""
         news.append(f"High-impact event risk{timing}; any valid entry is temporarily gated.")

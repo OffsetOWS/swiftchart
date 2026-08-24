@@ -29,17 +29,21 @@ class GrokContext:
     abnormal_volatility: bool = False
 
 
-CONTEXT_META_PATTERN = re.compile(r"(?m)^CONTEXT_META:\s*(\{.*?\})\s*$")
+CONTEXT_META_PATTERN = re.compile(
+    r"(?mi)^\s*`{0,3}\s*CONTEXT_META\s*:?\s*(\{[^\r\n]*\})\s*`{0,3}\s*$"
+)
 
 
 def _metadata(text: str) -> tuple[str, str, int | None, bool, str]:
-    match = CONTEXT_META_PATTERN.search(text)
+    normalized = text.replace(r"\_", "_")
+    match = CONTEXT_META_PATTERN.search(normalized)
     if not match:
-        return "NONE", "NEUTRAL", None, False, text
+        return "NONE", "NEUTRAL", None, False, normalized
+    cleaned = CONTEXT_META_PATTERN.sub("", normalized).strip()
     try:
         value = json.loads(match.group(1))
     except (TypeError, json.JSONDecodeError):
-        return "NONE", "NEUTRAL", None, False, text
+        return "NONE", "NEUTRAL", None, False, cleaned
     risk = str(value.get("event_risk") or "NONE").upper()
     alignment = str(value.get("alignment") or "NEUTRAL").upper()
     minutes = value.get("event_minutes")
@@ -47,7 +51,6 @@ def _metadata(text: str) -> tuple[str, str, int | None, bool, str]:
         minutes = int(minutes) if minutes is not None else None
     except (TypeError, ValueError):
         minutes = None
-    cleaned = CONTEXT_META_PATTERN.sub("", text).strip()
     return (
         risk if risk in {"NONE", "LOW", "MEDIUM", "HIGH"} else "NONE",
         alignment if alignment in {"SUPPORTIVE", "CONFLICTING", "NEUTRAL"} else "NEUTRAL",
@@ -114,7 +117,9 @@ class GrokContextClient:
             "instructions": (
                 "Return concise, factual market context. Use X Search and Web Search. "
                 "Separate confirmed facts from rumors and do not make trade decisions. "
-                "Start with one line exactly formatted as CONTEXT_META JSON containing event_risk "
+                'Start with one line exactly formatted as CONTEXT_META: {"event_risk":"NONE",'
+                '"alignment":"NEUTRAL","event_minutes":null,"abnormal_volatility":false}. '
+                "Use the appropriate values for event_risk "
                 "(NONE/LOW/MEDIUM/HIGH), alignment (SUPPORTIVE/CONFLICTING/NEUTRAL), event_minutes "
                 "(integer or null), and abnormal_volatility (boolean), then give at most three short facts. "
                 "This context is informational only and must not override or modify SwiftChart "

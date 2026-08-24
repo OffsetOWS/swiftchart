@@ -18,7 +18,7 @@ from app.trading_agent.grok import GrokContextClient, needs_current_context
 from app.trading_agent.grok import GrokContext
 from app.trading_agent.fast_path import TimedToolExecutor, route_request
 from app.trading_agent.hermes import HermesOrchestrator, SYSTEM_PROMPT
-from app.trading_agent.market_context import assess_market_context
+from app.trading_agent.market_context import assess_market_context, render_market_context
 from app.trading_agent.response_context import SmartResponseContextBuilder
 from app.trading_agent.scope import ALLOWED_CRYPTO_ASSETS, UnsupportedMarket
 from app.trading_agent.scope import unsupported_crypto_asset_from_message
@@ -316,6 +316,22 @@ class SuccessClient(TimeoutClient):
         )
 
 
+class EscapedMetadataClient(TimeoutClient):
+    async def post(self, url, **kwargs):
+        request = httpx.Request("POST", url)
+        return httpx.Response(
+            200,
+            request=request,
+            json={
+                "output_text": (
+                    r'CONTEXT\_META {"event\_risk":"MEDIUM","alignment":"NEUTRAL",'
+                    r'"event\_minutes":null,"abnormal\_volatility":false}'
+                    "\nUSD positioning is mixed ahead of this week's data."
+                ),
+            },
+        )
+
+
 def test_grok_timeout_degrades_without_raising(tmp_path):
     client = GrokContextClient(settings(tmp_path), client_factory=lambda **kwargs: TimeoutClient())
 
@@ -347,6 +363,37 @@ def test_grok_current_context_uses_x_and_web_search(tmp_path):
     assert capture["payload"]["tools"] == [{"type": "x_search"}, {"type": "web_search"}]
     assert capture["payload"]["max_turns"] == 1
     assert "must not override or modify SwiftChart" in capture["payload"]["instructions"]
+
+
+def test_grok_strips_escaped_metadata_without_colon_from_visible_news(tmp_path):
+    client = GrokContextClient(
+        settings(tmp_path),
+        client_factory=lambda **kwargs: EscapedMetadataClient(),
+    )
+
+    result = asyncio.run(client.fetch("What is the latest EURUSD news?"))
+
+    assert result.event_risk == "MEDIUM"
+    assert result.alignment == "NEUTRAL"
+    assert result.event_minutes is None
+    assert result.abnormal_volatility is False
+    assert result.text == "USD positioning is mixed ahead of this week's data."
+    assert "CONTEXT_META" not in result.text
+
+
+def test_news_renderer_never_displays_context_metadata_line():
+    context = GrokContext(
+        r'CONTEXT\_META {"event\_risk":"MEDIUM"}'
+        "\nUSD positioning is mixed ahead of this week's data."
+    )
+    assessment = assess_market_context(
+        technical_decision="NO_TRADE", technical_confidence=70, context=context,
+    )
+
+    reply = render_market_context("EURUSD — WAIT", assessment, context)
+
+    assert "CONTEXT" not in reply
+    assert "USD positioning is mixed" in reply
 
 
 def test_grok_retries_one_transient_failure_then_returns_context(tmp_path):
