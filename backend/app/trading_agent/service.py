@@ -31,6 +31,16 @@ def _item(value: Any) -> dict[str, Any]:
     return value if isinstance(value, dict) else {}
 
 
+def _public_tool_data(value: Any) -> Any:
+    """Remove transport/debug metadata before provider-facing response generation."""
+    hidden = {"mode", "error", "timed_out", "tool", "cache_hit"}
+    if isinstance(value, dict):
+        return {key: _public_tool_data(item) for key, item in value.items() if key not in hidden}
+    if isinstance(value, list):
+        return [_public_tool_data(item) for item in value]
+    return value
+
+
 class TradingAgentService:
     def __init__(self, settings: TradingAgentSettings, *, orchestrator=None, grok=None, sessions=None,
                  response_context=None, tool_executor=None) -> None:
@@ -99,8 +109,7 @@ class TradingAgentService:
                     f"{trade.get('direction', '')} | {trade.get('status') or trade.get('opportunity_status') or 'ACTIVE'}"
                 )
             if not trades:
-                lines.append("No active persisted trades.")
-            lines.append("Read-only status; no trade was changed.")
+                lines.append("No active trades.")
             return "\n".join(lines)
         if route.intent == "entry_request" and "scan_forex" in route.tools and "get_market_snapshot" not in route.tools:
             signals = [_item(v) for v in payloads.get("scan_forex", {}).get("signals", [])]
@@ -111,8 +120,7 @@ class TradingAgentService:
                     f"Score {signal.get('setup_score', 'unavailable')} | {signal.get('status', '')}"
                 )
             if not signals:
-                lines.append("NO ENTRY YET — no validated persisted setup is active.")
-            lines.append("Scanner data is persisted/cached; no new scan was run.")
+                lines.append("No validated trades right now.")
             return "\n".join(lines)
         return None
 
@@ -132,7 +140,7 @@ class TradingAgentService:
         payloads: dict[str, dict[str, Any]],
         detected: tuple[str, str] | None,
     ) -> str:
-        data = json.dumps(payloads, ensure_ascii=False, default=str)[:12000]
+        data = json.dumps(_public_tool_data(payloads), ensure_ascii=False, default=str)[:12000]
         scope = f"Market in context: {detected[1]}." if detected else "Scope: broad Forex/macro outlook."
         if route.intent == "general_market_outlook":
             task = (
@@ -146,7 +154,7 @@ class TradingAgentService:
         return (
             "[INFORMATIONAL INTENT — NOT EXECUTABLE TRADE VALIDATION]\n"
             f"Intent: {route.intent}. {scope}\n{task}\n"
-            "A closed market does not block this answer. Label price/signal data as latest available or cached "
+            "A closed market does not block this answer. Label price/signal data as latest available "
             "when freshness is uncertain. Do not tell the user only to wait for reopening. State briefly that "
             "exact entries and live signals still require market-open revalidation. Do not invent events or levels.\n"
             f"Read-only SwiftChart data: {data}\n"
@@ -155,12 +163,12 @@ class TradingAgentService:
 
     @staticmethod
     def _closed_pair_reply(smart: Any) -> str:
-        wanted = ("Header: ", "Market:", "Last:", "Bias:", "Current SwiftChart decision:", "Data warning:")
+        wanted = ("Header: ", "Market:", "Last:", "Bias:", "Current SwiftChart decision:")
         lines = []
         for line in smart.prompt_block.splitlines():
             if line.startswith(wanted):
                 lines.append(line.replace("Header: ", "", 1))
-        lines.append("Latest available/cached analysis is shown; exact entries require market-open revalidation.")
+        lines.append("Latest available analysis is shown; exact entries require market-open revalidation.")
         return "\n".join(lines)
 
     async def handle_message(self, *, chat_id: int, user_id: int, text: str) -> str:
@@ -212,11 +220,7 @@ class TradingAgentService:
                 )
             response, path = self._global_reply(route, payloads), "fast"
             if response is None and route.bypass_hermes and smart is not None:
-                response = (
-                    self._closed_pair_reply(smart)
-                    if route.intent == "pair_analysis" and smart.state.get("market_open") is False
-                    else smart.compact_reply
-                )
+                response = smart.compact_reply
                 if current_context is not None:
                     assessment = assess_market_context(
                         technical_decision=smart.state.get("decision"),
@@ -224,11 +228,6 @@ class TradingAgentService:
                         context=current_context,
                     )
                     response = render_market_context(response, assessment, current_context)
-                elif route.needs_news:
-                    response = (
-                        f"{response}\n\nNews:\n"
-                        "Current news lookup timed out; no unverified headline was added."
-                    )
             if response is None:
                 path = "hermes"
                 smart_prompt = smart.prompt_block if smart else None
@@ -257,7 +256,7 @@ class TradingAgentService:
                     response = str(result["final_response"])
                 except TimeoutError:
                     timed_out = True
-                    response = "WAIT — analysis timed out. No entry was created; retry shortly."
+                    response = "I couldn’t complete that analysis just now. Please try again."
                 finally:
                     timing_logger.info(
                         "dependency_timing request_id=%s dependency=hermes duration_ms=%.1f cache_hit=false status=%s",

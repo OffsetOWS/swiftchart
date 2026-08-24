@@ -90,7 +90,7 @@ class TradingAgentSettings:
             xai_api_key=os.getenv("XAI_API_KEY", "").strip(),
             xai_api_base_url=os.getenv("XAI_API_BASE_URL", "https://api.x.ai/v1").rstrip("/"),
             grok_model=os.getenv("TRADING_AGENT_GROK_MODEL", "grok-4.6").strip(),
-            grok_timeout_seconds=_positive_float("TRADING_AGENT_GROK_TIMEOUT_SECONDS", 30.0),
+            grok_timeout_seconds=_positive_float("TRADING_AGENT_GROK_TIMEOUT_SECONDS", 50.0),
             max_history_messages=_positive_int("TRADING_AGENT_MAX_HISTORY_MESSAGES", 40),
             max_tool_iterations=_positive_int("TRADING_AGENT_MAX_TOOL_ITERATIONS", 4),
             max_response_tokens=_positive_int("TRADING_AGENT_MAX_RESPONSE_TOKENS", 512),

@@ -349,6 +349,23 @@ def test_grok_current_context_uses_x_and_web_search(tmp_path):
     assert "must not override or modify SwiftChart" in capture["payload"]["instructions"]
 
 
+def test_grok_retries_one_transient_failure_then_returns_context(tmp_path):
+    capture: dict = {}
+    attempts = 0
+
+    def factory(**kwargs):
+        nonlocal attempts
+        attempts += 1
+        return TimeoutClient() if attempts == 1 else SuccessClient(capture)
+
+    client = GrokContextClient(settings(tmp_path), client_factory=factory)
+
+    result = asyncio.run(client.fetch("What is the latest BTC news?"))
+
+    assert attempts == 2
+    assert result.text == "Confirmed market context."
+
+
 def test_agent_prompt_makes_news_informational_without_changing_swiftchart_rules():
     assert "Forex is the primary market" in SYSTEM_PROMPT
     assert "BTC, ETH, and HYPE" in SYSTEM_PROMPT
@@ -438,6 +455,7 @@ def test_smart_context_outputs_valid_trade_plan_and_invalidation():
     assert "Last: 1.105" in result.prompt_block
     assert "Bias: Bullish | HTF: Bullish" in result.prompt_block
     assert "Priority: BUY" in result.prompt_block
+    assert "Response classification: TRADE" in result.prompt_block
     assert "BUY LIMIT" in result.prompt_block
     assert "Entry zone: 1.1 - 1.101" in result.prompt_block
     assert "SL: 1.097" in result.prompt_block
@@ -641,7 +659,7 @@ def test_pair_specific_news_uses_compact_formatter_without_raw_stability_fields(
         chat_id=99, user_id=42, text="Give me the XAUUSD outlook and latest news",
     ))
 
-    assert response.startswith("XAUUSD — BUY\n\nMarket open | Last: 4602.99")
+    assert response.startswith("XAUUSD — WAIT\n\nMarket open | Last: 4602.99")
     assert "\nNews:\nUpcoming macro events and current themes." in response
     assert "Stability" not in response
     assert "zones_created" not in response
@@ -649,7 +667,7 @@ def test_pair_specific_news_uses_compact_formatter_without_raw_stability_fields(
     assert hermes.calls == []
 
 
-def test_pair_specific_news_timeout_is_shown_without_inventing_context(tmp_path):
+def test_pair_specific_failed_news_lookup_is_omitted_without_debug_wording(tmp_path):
     class NoContext:
         async def fetch(self, text):
             return None
@@ -671,7 +689,9 @@ def test_pair_specific_news_timeout_is_shown_without_inventing_context(tmp_path)
         chat_id=99, user_id=42, text="Give me EURUSD outlook and latest news",
     ))
 
-    assert "\nNews:\nCurrent news lookup timed out; no unverified headline was added." in response
+    assert "\nNews:" not in response
+    assert "timed out" not in response.lower()
+    assert "error" not in response.lower()
     assert "unexpected raw analysis" not in response
 
 
@@ -871,9 +891,42 @@ def test_smart_context_says_no_entry_yet_for_invalid_setup():
 
     result = asyncio.run(builder.build("Analyze EURUSD"))
 
-    assert "Priority: NO TRADE" in result.prompt_block
+    assert "Priority: WAIT" in result.prompt_block
+    assert "Response classification: WAIT" in result.prompt_block
     assert "NO ENTRY YET" in result.prompt_block
-    assert "SwiftChart must publish a validated setup" in result.prompt_block
+    assert "No clean entry condition is available" in result.prompt_block
+
+
+def test_watch_opportunity_uses_existing_zone_without_validated_signal():
+    builder = SmartResponseContextBuilder(
+        SmartContextTools(
+            snapshot=smart_snapshot(
+                decision="NO_TRADE",
+                current_price=1.106,
+                buy_zones=[{
+                    "side": "DEMAND", "low": 1.1, "high": 1.101,
+                    "state": "CONFIRMED", "strength": 86,
+                }],
+            ),
+            signals=[],
+        ),
+        forex_open=lambda: True,
+    )
+
+    result = asyncio.run(builder.build("Analyze EURUSD"))
+    reply = result.compact_reply
+
+    assert "Response classification: WATCH" in result.prompt_block
+    assert reply.startswith("EURUSD — BULLISH WATCH")
+    assert "Buy zone: 1.1–1.101" in reply
+    assert "Confirmation: Pullback into the zone, then hold/reclaim above 1.103" in reply
+    assert "Invalidation: 1.097" in reply
+    assert "TP1: 1.11" in reply
+    assert "TP2: 1.115" in reply
+    assert "SwiftChart: No validated trade yet." in reply
+    assert "NO ENTRY YET" not in reply
+    assert "persisted" not in reply.lower()
+    assert "cached" not in reply.lower()
 
 
 def test_smart_context_closed_market_requires_revalidation():

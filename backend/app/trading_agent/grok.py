@@ -126,30 +126,36 @@ class GrokContextClient:
             # X/Web lookup within the strict provider timeout.
             "max_turns": 1,
         }
-        try:
-            async with self.client_factory(timeout=self.settings.grok_timeout_seconds) as client:
-                response = await client.post(
-                    f"{self.settings.xai_api_base_url}/responses",
-                    headers={"Authorization": f"Bearer {self.settings.xai_api_key}"},
-                    json=payload,
+        for attempt in range(2):
+            try:
+                async with self.client_factory(timeout=self.settings.grok_timeout_seconds) as client:
+                    response = await client.post(
+                        f"{self.settings.xai_api_base_url}/responses",
+                        headers={"Authorization": f"Bearer {self.settings.xai_api_key}"},
+                        json=payload,
+                    )
+                    response.raise_for_status()
+                    data = response.json()
+                text = _response_text(data)
+                if not text:
+                    logger.warning("grok_context_empty_response attempt=%s", attempt + 1)
+                    return None
+                risk, alignment, minutes, abnormal, cleaned = _metadata(text)
+                return GrokContext(
+                    text=cleaned,
+                    sources=_source_urls(data),
+                    event_risk=risk,
+                    alignment=alignment,
+                    event_minutes=minutes,
+                    abnormal_volatility=abnormal,
                 )
-                response.raise_for_status()
-                data = response.json()
-            text = _response_text(data)
-            if not text:
-                logger.warning("grok_context_empty_response")
-                return None
-            risk, alignment, minutes, abnormal, cleaned = _metadata(text)
-            return GrokContext(
-                text=cleaned,
-                sources=_source_urls(data),
-                event_risk=risk,
-                alignment=alignment,
-                event_minutes=minutes,
-                abnormal_volatility=abnormal,
-            )
-        except httpx.TimeoutException:
-            logger.warning("grok_context_timeout")
-        except (httpx.HTTPError, ValueError, TypeError):
-            logger.warning("grok_context_failed", exc_info=True)
+            except httpx.TimeoutException:
+                logger.warning("grok_context_timeout attempt=%s", attempt + 1)
+            except httpx.HTTPStatusError as exc:
+                logger.warning("grok_context_http_failure attempt=%s status=%s", attempt + 1, exc.response.status_code)
+                if exc.response.status_code < 500 and exc.response.status_code != 429:
+                    break
+            except (httpx.HTTPError, ValueError, TypeError):
+                logger.warning("grok_context_failed attempt=%s", attempt + 1, exc_info=True)
+                break
         return None
