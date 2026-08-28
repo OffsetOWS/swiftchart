@@ -1,11 +1,22 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+import re
 
 from app.trading_agent.grok import GrokContext
 
 
 TRADE_DECISIONS = frozenset({"BUY", "SELL"})
+MARKDOWN_LINK_PATTERN = re.compile(r"\[([^\]]+)\]\([^)]*\)")
+SOURCE_MARKER_PATTERN = re.compile(r"(?:【[^】]+】|\s*\[\d+(?:\s*,\s*\d+)*\])")
+
+
+def _clean_news_line(value: str) -> str:
+    line = value.replace(r"\_", "_").strip().strip("`")
+    line = MARKDOWN_LINK_PATTERN.sub(r"\1", line)
+    line = SOURCE_MARKER_PATTERN.sub("", line)
+    line = " ".join(line.split())
+    return re.sub(r"\s+([.,;:!?])", r"\1", line)
 
 
 def _decision(value: str | None) -> str:
@@ -86,7 +97,7 @@ def render_market_context(reply: str, assessment: MarketContextAssessment, conte
     news: list[str] = []
     if context.text:
         for raw_line in context.text.splitlines():
-            line = raw_line.replace(r"\_", "_").strip().strip("`")
+            line = _clean_news_line(raw_line)
             if line and not line.upper().startswith("CONTEXT_META"):
                 news.append(line[:240])
                 break

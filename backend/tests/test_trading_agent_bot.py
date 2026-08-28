@@ -396,6 +396,22 @@ def test_news_renderer_never_displays_context_metadata_line():
     assert "USD positioning is mixed" in reply
 
 
+def test_news_renderer_removes_markdown_and_internal_citation_markers():
+    context = GrokContext(
+        "Gold rose after the release [Reuters](https://example.com/story) 【1†source】 [2]."
+    )
+    assessment = assess_market_context(
+        technical_decision="NO_TRADE", technical_confidence=70, context=context,
+    )
+
+    reply = render_market_context("XAUUSD — WAIT", assessment, context)
+
+    assert "Gold rose after the release Reuters." in reply
+    assert "https://" not in reply
+    assert "【" not in reply
+    assert "[2]" not in reply
+
+
 def test_grok_retries_one_transient_failure_then_returns_context(tmp_path):
     capture: dict = {}
     attempts = 0
@@ -468,6 +484,32 @@ def smart_snapshot(**overrides):
         },
         "buy_zones": [],
         "sell_zones": [],
+    }
+    value.update(overrides)
+    return value
+
+
+def xau_snapshot(*, price=4573.555, **overrides):
+    value = {
+        "symbol": "XAUUSD",
+        "decision": "NO_TRADE",
+        "current_price": price,
+        "bias": "BEARISH",
+        "bias_reason": "Bearish structure remains active",
+        "htf_context": "NEUTRAL",
+        "regime": "BEARISH_PULLBACK",
+        "levels": {
+            "confirmation": 4668.0,
+            "retest": 4680.0,
+            "invalidation": 4692.0,
+            "target_1": 4550.0,
+            "target_2": 4520.0,
+        },
+        "buy_zones": [],
+        "sell_zones": [{
+            "side": "SUPPLY", "low": 4677.75, "high": 4687.13,
+            "state": "CONFIRMED", "strength": 92,
+        }],
     }
     value.update(overrides)
     return value
@@ -966,14 +1008,124 @@ def test_watch_opportunity_uses_existing_zone_without_validated_signal():
     assert "Response classification: WATCH" in result.prompt_block
     assert reply.startswith("EURUSD — BULLISH WATCH")
     assert "Buy zone: 1.1–1.101" in reply
-    assert "Confirmation: Pullback into the zone, then hold/reclaim above 1.103" in reply
+    assert "Buy condition:\nPrice must pull back into demand, hold it, and reclaim 1.103" in reply
     assert "Invalidation: 1.097" in reply
     assert "TP1: 1.11" in reply
     assert "TP2: 1.115" in reply
-    assert "SwiftChart: No validated trade yet." in reply
+    assert "SwiftChart: No validated buy yet." in reply
     assert "NO ENTRY YET" not in reply
     assert "persisted" not in reply.lower()
     assert "cached" not in reply.lower()
+
+
+@pytest.mark.parametrize(
+    "price,expected,forbidden",
+    [
+        (4573.555, "Confirmed supply at 4677.75–4687.13 is above current price", "Price is near"),
+        (4670.0, "Price is near confirmed supply at 4677.75–4687.13", "is above current price"),
+        (4680.0, "Price is inside confirmed supply at 4677.75–4687.13", "Price is near"),
+    ],
+)
+def test_xauusd_zone_proximity_is_mathematical(price, expected, forbidden):
+    builder = SmartResponseContextBuilder(
+        SmartContextTools(snapshot=xau_snapshot(price=price), signals=[]),
+        forex_open=lambda: True,
+        zone_near_percent=0.003,
+    )
+
+    result = asyncio.run(builder.build("Analyze XAUUSD"))
+
+    assert expected in result.prompt_block
+    assert forbidden not in result.prompt_block
+
+
+def test_zone_near_threshold_is_configurable():
+    builder = SmartResponseContextBuilder(
+        SmartContextTools(snapshot=xau_snapshot(price=4670.0), signals=[]),
+        forex_open=lambda: True,
+        zone_near_percent=0.001,
+    )
+
+    result = asyncio.run(builder.build("Analyze XAUUSD"))
+
+    assert "Confirmed supply at 4677.75–4687.13 is above current price" in result.prompt_block
+    assert "Price is near" not in result.prompt_block
+
+
+def test_exact_distant_xau_supply_does_not_leak_into_buy_opportunity_answer():
+    builder = SmartResponseContextBuilder(
+        SmartContextTools(snapshot=xau_snapshot(), signals=[]),
+        forex_open=lambda: True,
+    )
+
+    result = asyncio.run(builder.build("Find an XAUUSD buy opportunity"))
+    reply = result.compact_reply
+
+    assert reply.startswith("XAUUSD — WAIT")
+    assert "Last: 4573.56" in reply
+    assert "No confirmed buy yet." in reply
+    assert "Buy condition:" in reply
+    assert "demand/support area must form or hold" in reply
+    assert "4677.75" not in reply
+    assert "near" not in reply.lower()
+    assert "New context" not in reply
+    assert "strength 92" not in reply
+
+
+def test_bearish_bias_allows_coherent_countertrend_buy_watch():
+    snapshot = xau_snapshot(
+        buy_zones=[{
+            "side": "DEMAND", "low": 4558.0, "high": 4565.0,
+            "state": "CONFIRMED", "strength": 84,
+        }],
+        levels={
+            "confirmation": 4580.0,
+            "invalidation": 4550.0,
+            "target_1": 4600.0,
+            "target_2": 4625.0,
+        },
+    )
+    builder = SmartResponseContextBuilder(
+        SmartContextTools(snapshot=snapshot, signals=[]), forex_open=lambda: True,
+    )
+
+    result = asyncio.run(builder.build("Show me an XAUUSD buy opportunity"))
+    reply = result.compact_reply
+
+    assert reply.startswith("XAUUSD — COUNTERTREND BUY WATCH")
+    assert "Buy zone: 4558.00–4565.00" in reply
+    assert "reclaim 4580.00" in reply
+    assert "Invalidation: 4550.00" in reply
+    assert "TP1: 4600.00" in reply
+    assert "TP2: 4625.00" in reply
+    assert "countertrend opportunity until bearish structure is broken" in reply
+    assert "Sell zone" not in reply
+
+
+def test_contradictory_buy_levels_are_rejected_instead_of_reused():
+    snapshot = xau_snapshot(
+        buy_zones=[{
+            "side": "DEMAND", "low": 4558.0, "high": 4565.0,
+            "state": "CONFIRMED",
+        }],
+        # These are bearish-side levels and are invalid for a buy plan.
+        levels={
+            "confirmation": 4550.0,
+            "invalidation": 4692.0,
+            "target_1": 4520.0,
+            "target_2": 4500.0,
+        },
+    )
+    builder = SmartResponseContextBuilder(
+        SmartContextTools(snapshot=snapshot, signals=[]), forex_open=lambda: True,
+    )
+
+    reply = asyncio.run(builder.build("Find an XAUUSD buy opportunity")).compact_reply
+
+    assert reply.startswith("XAUUSD — WAIT")
+    assert "Invalidation: 4692.00" not in reply
+    assert "TP1: 4520.00" not in reply
+    assert "TP2: 4500.00" not in reply
 
 
 def test_smart_context_closed_market_requires_revalidation():
@@ -1004,9 +1156,9 @@ def test_smart_context_reports_only_changed_context_after_baseline():
     )
     second = asyncio.run(builder.build("Analyze EURUSD", previous=first.state))
 
-    assert "New context:" in second.prompt_block
-    assert "SwiftChart decision changed" in second.prompt_block
-    assert "Bias, BOS/structure, or HTF context changed" in second.prompt_block
+    assert "New context:" not in second.prompt_block
+    assert "SwiftChart decision changed" in second.changes
+    assert "Bias, BOS/structure, or HTF context changed" in second.changes
 
 
 def test_different_market_states_produce_materially_different_specific_explanations():
@@ -1040,10 +1192,11 @@ def test_different_market_states_produce_materially_different_specific_explanati
     weak = asyncio.run(SmartResponseContextBuilder(weak_tools, forex_open=lambda: True).build("Analyze EURUSD"))
     strong = asyncio.run(SmartResponseContextBuilder(strong_tools, forex_open=lambda: True).build("Analyze EURUSD"))
 
-    assert "Local structure is bearish against a bullish HTF backdrop" in weak.prompt_block
+    assert "Latest bearish BOS is pushing price back toward demand" in weak.prompt_block
     assert "EUR and USD strength are nearly even (52 vs 49)" in weak.prompt_block
     assert "Price is above volume value-area high 1.11" in weak.prompt_block
-    assert "Price is inside confirmed demand at 1.1–1.101 (strength 86)" in strong.prompt_block
+    assert "Price is inside confirmed demand at 1.1–1.101" in strong.prompt_block
+    assert "strength 86" not in strong.prompt_block
     assert "EUR leads USD by 51 strength points (82 vs 31)" in strong.prompt_block
     assert "Bullish displacement confirmed the break above prior structure" in strong.prompt_block
     assert weak.prompt_block != strong.prompt_block

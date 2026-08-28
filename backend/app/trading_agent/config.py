@@ -60,6 +60,7 @@ class TradingAgentSettings:
     hermes_timeout_seconds: float = 45.0
     cache_ttl_seconds: float = 20.0
     relevant_history_messages: int = 8
+    zone_near_percent: float = 0.003
     hermes_home: Path = Path(".swiftchart_trading_agent_hermes")
 
     @classmethod
@@ -98,6 +99,7 @@ class TradingAgentSettings:
             hermes_timeout_seconds=_positive_float("TRADING_AGENT_HERMES_TIMEOUT_SECONDS", 45.0),
             cache_ttl_seconds=_positive_float("TRADING_AGENT_CACHE_TTL_SECONDS", 20.0),
             relevant_history_messages=_positive_int("TRADING_AGENT_RELEVANT_HISTORY_MESSAGES", 8),
+            zone_near_percent=_positive_float("TRADING_AGENT_ZONE_NEAR_PERCENT", 0.003),
             hermes_home=Path(
                 os.getenv("TRADING_AGENT_HERMES_HOME", ".swiftchart_trading_agent_hermes")
             ),

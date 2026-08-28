@@ -126,6 +126,7 @@ export class SwiftChartTradingAgentStack extends cdk.Stack {
         TRADING_AGENT_HERMES_TIMEOUT_SECONDS: "45",
         TRADING_AGENT_CACHE_TTL_SECONDS: "20",
         TRADING_AGENT_RELEVANT_HISTORY_MESSAGES: "8",
+        TRADING_AGENT_ZONE_NEAR_PERCENT: "0.003",
       },
       secrets: Object.fromEntries(
         RUNTIME_SECRET_KEYS.map((key) => [key, ecs.Secret.fromSecretsManager(runtimeSecret, key)]),

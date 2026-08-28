@@ -49,7 +49,9 @@ class TradingAgentService:
         self.tools = getattr(self.orchestrator, "tools", None) or SwiftChartReadOnlyTools()
         self.grok = grok or GrokContextClient(settings)
         self.sessions = sessions or ConversationStore(settings.state_path, max_messages=settings.max_history_messages)
-        self.response_context = response_context or SmartResponseContextBuilder(self.tools)
+        self.response_context = response_context or SmartResponseContextBuilder(
+            self.tools, zone_near_percent=settings.zone_near_percent,
+        )
         self.tool_executor = tool_executor or TimedToolExecutor(
             self.tools, timeout_seconds=settings.tool_timeout_seconds,
             cache_ttl_seconds=settings.cache_ttl_seconds,

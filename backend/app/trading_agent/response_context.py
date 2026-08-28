@@ -23,6 +23,8 @@ FULL_ANALYSIS_PATTERN = re.compile(
 VALID_SIGNAL_STATUSES = frozenset({"PENDING_ENTRY", "OPEN", "TP1_HIT_TP2_RUNNING"})
 NO_ENTRY_DECISIONS = frozenset({"WAIT", "WAIT_FOR_RETEST", "WAIT_FOR_REJECTION", "NO_TRADE"})
 INACTIVE_ZONE_STATES = frozenset({"INVALIDATED", "EXPIRED", "BROKEN"})
+BUY_REQUEST_PATTERN = re.compile(r"\b(?:buy|long|bullish)\b", re.I)
+SELL_REQUEST_PATTERN = re.compile(r"\b(?:sell|short|bearish)\b", re.I)
 
 
 def _dict(value: Any) -> dict[str, Any]:
@@ -43,11 +45,47 @@ def _number(value: Any) -> float | None:
     return result if result > 0 else None
 
 
-def _price(value: Any) -> str:
+def _price(value: Any, symbol: str | None = None) -> str:
     number = _number(value)
     if number is None:
         return "unavailable"
+    if symbol == "XAUUSD":
+        return f"{number:.2f}"
     return f"{number:.8f}".rstrip("0").rstrip(".")
+
+
+def _requested_side(message: str) -> str | None:
+    buy = bool(BUY_REQUEST_PATTERN.search(message or ""))
+    sell = bool(SELL_REQUEST_PATTERN.search(message or ""))
+    if buy == sell:
+        return None
+    return "BUY" if buy else "SELL"
+
+
+def _zone_distance(price: float, low: float, high: float) -> float:
+    if low <= price <= high:
+        return 0.0
+    return low - price if price < low else price - high
+
+
+def _zone_location(price: float, low: float, high: float, *, near_percent: float) -> str:
+    if low <= price <= high:
+        return "inside"
+    threshold = price * near_percent
+    if _zone_distance(price, low, high) <= threshold:
+        return "near"
+    return "above" if low > price else "below"
+
+
+def _active_zones(snapshot: dict[str, Any], key: str) -> list[tuple[dict[str, Any], float, float]]:
+    result: list[tuple[dict[str, Any], float, float]] = []
+    for raw in _list(snapshot.get(key)):
+        zone = _dict(raw)
+        low, high = _number(zone.get("low")), _number(zone.get("high"))
+        state = str(zone.get("state") or "ACTIVE").upper()
+        if low and high and low <= high and state not in INACTIVE_ZONE_STATES:
+            result.append((zone, low, high))
+    return result
 
 
 def detect_market(message: str) -> tuple[str, str] | None:
@@ -129,63 +167,106 @@ def _valid_plan(signal: dict[str, Any], snapshot: dict[str, Any], *, market_open
     )
 
 
-def _watch_plan(snapshot: dict[str, Any]) -> dict[str, Any] | None:
+def _watch_plan(
+    snapshot: dict[str, Any],
+    *,
+    symbol: str,
+    requested_side: str | None,
+    near_percent: float,
+) -> dict[str, Any] | None:
     """Build a non-executable opportunity only from existing SwiftChart zones and levels."""
     bias = str(snapshot.get("bias") or "").upper()
     htf = str(snapshot.get("htf_context") or "").upper()
-    if bias not in {"BULLISH", "BEARISH"} or (htf in {"BULLISH", "BEARISH"} and htf != bias):
+    if requested_side is None and (
+        bias not in {"BULLISH", "BEARISH"}
+        or (htf in {"BULLISH", "BEARISH"} and htf != bias)
+    ):
         return None
-    zone_key = "buy_zones" if bias == "BULLISH" else "sell_zones"
-    candidates = []
-    for raw in _list(snapshot.get(zone_key)):
-        zone = _dict(raw)
-        low, high = _number(zone.get("low")), _number(zone.get("high"))
-        state = str(zone.get("state") or "ACTIVE").upper()
-        if low and high and low <= high and state not in INACTIVE_ZONE_STATES:
-            candidates.append((zone, low, high))
+    side = requested_side or ("BUY" if bias == "BULLISH" else "SELL")
+    candidates = _active_zones(snapshot, "buy_zones" if side == "BUY" else "sell_zones")
     if not candidates:
         return None
-    zone, low, high = max(candidates, key=lambda item: float(_number(item[0].get("strength")) or 0))
+    price = _number(snapshot.get("current_price"))
+    if price is None:
+        return None
+    # Demand should be at/below price and supply at/above price. Reject stale zones
+    # sitting on the contradictory side unless they are within the configured near band.
+    threshold = price * near_percent
+    candidates = [
+        item for item in candidates
+        if (side == "BUY" and item[1] <= price + threshold)
+        or (side == "SELL" and item[2] >= price - threshold)
+    ]
+    if not candidates:
+        return None
+    zone, low, high = min(candidates, key=lambda item: _zone_distance(price, item[1], item[2]))
     levels = _dict(snapshot.get("levels"))
     confirmation = _number(levels.get("confirmation"))
     invalidation = _number(levels.get("invalidation"))
-    if confirmation is None or invalidation is None:
+    if side == "BUY":
+        coherent = bool(confirmation and confirmation > low and invalidation and invalidation < low)
+    else:
+        coherent = bool(confirmation and confirmation < high and invalidation and invalidation > high)
+    if not coherent:
         return None
-    price = _number(snapshot.get("current_price"))
-    if bias == "BULLISH":
+    reference = max(high, confirmation) if side == "BUY" else min(low, confirmation)
+    raw_tp1 = _number(levels.get("target_1") or levels.get("tp1"))
+    raw_tp2 = _number(levels.get("target_2") or levels.get("tp2"))
+    tp1 = raw_tp1 if raw_tp1 and ((side == "BUY" and raw_tp1 > reference) or (side == "SELL" and raw_tp1 < reference)) else None
+    tp2 = raw_tp2 if raw_tp2 and ((side == "BUY" and raw_tp2 > (tp1 or reference)) or (side == "SELL" and raw_tp2 < (tp1 or reference))) else None
+    if side == "BUY":
         condition = (
-            f"Pullback into the zone, then hold/reclaim above {_price(confirmation)}"
-            if price and price > high
-            else f"Demand must hold and price reclaim {_price(confirmation)}"
+            f"Price must pull back into demand, hold it, and reclaim {_price(confirmation, symbol)}"
+            if price > high
+            else f"Demand must hold and price reclaim {_price(confirmation, symbol)}"
         )
     else:
         condition = (
-            f"Pullback into the zone, then reject/close below {_price(confirmation)}"
-            if price and price < low
-            else f"Supply must hold and price reject below {_price(confirmation)}"
+            f"Price must pull back into supply, reject it, and close below {_price(confirmation, symbol)}"
+            if price < low
+            else f"Supply must hold and price reject below {_price(confirmation, symbol)}"
         )
     return {
+        "side": side,
         "bias": bias,
         "low": low,
         "high": high,
         "confirmation": confirmation,
         "invalidation": invalidation,
-        "tp1": _number(levels.get("target_1") or levels.get("tp1")),
-        "tp2": _number(levels.get("target_2") or levels.get("tp2")),
+        "tp1": tp1,
+        "tp2": tp2,
         "condition": condition,
+        "location": _zone_location(price, low, high, near_percent=near_percent),
         "zone_state": str(zone.get("state") or "active").replace("_", " ").lower(),
     }
 
 
-def _wait_condition(snapshot: dict[str, Any], signals: list[dict[str, Any]], *, market_open: bool) -> str:
+def _wait_condition(
+    snapshot: dict[str, Any],
+    signals: list[dict[str, Any]],
+    *,
+    market_open: bool,
+    symbol: str,
+    requested_side: str | None,
+) -> str:
     decision = str(snapshot.get("decision") or "NO_TRADE").upper()
     levels = _dict(snapshot.get("levels"))
     if not market_open:
         return "Wait for market reopen and entry revalidation."
+    if requested_side == "BUY":
+        confirmation = _number(levels.get("confirmation"))
+        if _active_zones(snapshot, "buy_zones") and confirmation:
+            return f"Demand must hold, followed by a bullish reclaim above {_price(confirmation, symbol)}."
+        return "An active demand/support area must form or hold, followed by a bullish structure reclaim."
+    if requested_side == "SELL":
+        confirmation = _number(levels.get("confirmation"))
+        if _active_zones(snapshot, "sell_zones") and confirmation:
+            return f"Supply must hold, followed by a bearish rejection below {_price(confirmation, symbol)}."
+        return "An active supply/resistance area must form or hold, followed by a bearish structure rejection."
     if decision == "WAIT_FOR_RETEST" and _number(levels.get("retest")):
-        return f"Price must retest {_price(levels['retest'])} and SwiftChart must confirm the retest."
+        return f"Price must retest {_price(levels['retest'], symbol)} and SwiftChart must confirm the retest."
     if decision == "WAIT_FOR_REJECTION" and _number(levels.get("confirmation")):
-        return f"Price must reject the active zone and confirm beyond {_price(levels['confirmation'])}."
+        return f"Price must reject the active zone and confirm beyond {_price(levels['confirmation'], symbol)}."
     if decision == "NO_TRADE":
         return "No clean entry condition is available at the current location."
     if not signals:
@@ -217,6 +298,8 @@ def _specific_reasons(
     strength: dict[str, Any],
     volume_profile: dict[str, Any],
     has_valid_plan: bool,
+    near_percent: float,
+    requested_side: str | None,
 ) -> list[str]:
     """Return the strongest facts from this request's read-only tool payloads."""
     reasons: list[tuple[int, str]] = []
@@ -228,28 +311,36 @@ def _specific_reasons(
         reasons.append((95, bias_reason.rstrip(".")))
     if bias in {"BULLISH", "BEARISH"} and htf in {"BULLISH", "BEARISH"}:
         if bias == htf:
-            reasons.append((82, f"The {bias.lower()} local structure agrees with the {htf.lower()} HTF context"))
+            if not bias_reason:
+                reasons.append((82, f"The {bias.lower()} local structure agrees with the {htf.lower()} HTF context"))
         else:
-            reasons.append((98, f"Local structure is {bias.lower()} against a {htf.lower()} HTF backdrop"))
+            if not bias_reason:
+                reasons.append((98, f"Local structure is {bias.lower()} against a {htf.lower()} HTF backdrop"))
 
     zones = [
-        _dict(zone)
-        for key in ("buy_zones", "sell_zones")
-        for zone in _list(snapshot.get(key))
-        if _dict(zone)
+        ("DEMAND", *item)
+        for item in _active_zones(snapshot, "buy_zones")
+    ] + [
+        ("SUPPLY", *item)
+        for item in _active_zones(snapshot, "sell_zones")
     ]
-    if zones:
-        zone = max(zones, key=lambda item: float(_number(item.get("strength")) or 0))
-        low, high = _number(zone.get("low")), _number(zone.get("high"))
-        side = str(zone.get("side") or ("DEMAND" if zone in _list(snapshot.get("buy_zones")) else "SUPPLY"))
+    if requested_side == "BUY":
+        zones = [item for item in zones if item[0] == "DEMAND"]
+    elif requested_side == "SELL":
+        zones = [item for item in zones if item[0] == "SUPPLY"]
+    if zones and price:
+        default_side, zone, low, high = min(
+            zones, key=lambda item: _zone_distance(price, item[2], item[3])
+        )
+        side = str(zone.get("side") or default_side)
         state = str(zone.get("state") or "active").replace("_", " ").lower()
-        score = _number(zone.get("strength"))
-        if low and high:
-            location = "inside" if price and low <= price <= high else "near"
-            detail = f"Price is {location} {state} {side.lower()} at {_price(low)}–{_price(high)}"
-            if score is not None:
-                detail += f" (strength {score:g})"
+        location = _zone_location(price, low, high, near_percent=near_percent)
+        zone_range = f"{_price(low, symbol)}–{_price(high, symbol)}"
+        if location in {"inside", "near"}:
+            detail = f"Price is {location} {state} {side.lower()} at {zone_range}"
             reasons.append((92 if location == "inside" else 76, detail))
+        else:
+            reasons.append((70, f"{state.title()} {side.lower()} at {zone_range} is {location} current price"))
 
     scores = _strength_scores(strength)
     if len(symbol) >= 6 and symbol[:3] in scores and symbol[3:6] in scores:
@@ -265,11 +356,11 @@ def _specific_reasons(
     val = _number(volume_profile.get("value_area_low"))
     poc = _number(volume_profile.get("poc"))
     if price and vah and price > vah:
-        reasons.append((91, f"Price is above volume value-area high {_price(vah)}, an extended/premium location"))
+        reasons.append((91, f"Price is above volume value-area high {_price(vah, symbol)}, an extended/premium location"))
     elif price and val and price < val:
-        reasons.append((91, f"Price is below volume value-area low {_price(val)}, an extended/discount location"))
+        reasons.append((91, f"Price is below volume value-area low {_price(val, symbol)}, an extended/discount location"))
     elif price and poc and abs(price - poc) / price <= 0.002:
-        reasons.append((78, f"Price is sitting close to volume POC {_price(poc)}, where acceptance is highest"))
+        reasons.append((78, f"Price is sitting close to volume POC {_price(poc, symbol)}, where acceptance is highest"))
 
     status = str(signal.get("status") or signal.get("opportunity_status") or "").replace("_", " ").lower()
     score = _number(signal.get("setup_score") or signal.get("final_score"))
@@ -333,12 +424,17 @@ class SmartResponseContext:
         buy_zone = value("Buy zone: ")
         sell_zone = value("Sell zone: ")
         confirmation = value("Confirmation: ")
+        buy_condition = value("Buy condition: ")
+        sell_condition = value("Sell condition: ")
+        entry_status = value("Entry status: ")
         sl = value("SL: ")
         tp1 = value("TP1: ")
         tp2 = value("TP2: ")
         invalidation = value("Invalidation: ")
         no_entry = "NO ENTRY YET" in source
         output.append("")
+        if entry_status:
+            output.append(entry_status)
         if entry:
             label = f"Entry ({valid_order}):" if valid_order else "Entry:"
             output.append(f"{label} {entry.replace(' - ', '–')}")
@@ -350,6 +446,10 @@ class SmartResponseContext:
             output.append("NO ENTRY YET")
         if confirmation:
             output.append(f"Confirmation: {confirmation}")
+        if buy_condition:
+            output.extend(["", "Buy condition:", buy_condition])
+        if sell_condition:
+            output.extend(["", "Sell condition:", sell_condition])
         if sl:
             output.append(f"SL: {sl}")
         if tp1:
@@ -376,11 +476,9 @@ class SmartResponseContext:
         swiftchart = value("SwiftChart: ")
         if swiftchart:
             output.extend(["", f"SwiftChart: {swiftchart}"])
-        if "New context:" in source:
-            start = source.index("New context:") + 1
-            changes = [line[2:] for line in source[start:] if line.startswith("- ")][:2]
-            if changes:
-                output.extend(["", "New context:", *changes])
+        opportunity_note = value("Opportunity note: ")
+        if opportunity_note:
+            output.extend(["", opportunity_note])
         return "\n".join(output)
 
 
@@ -390,9 +488,11 @@ class SmartResponseContextBuilder:
         tools: SwiftChartReadOnlyTools,
         *,
         forex_open: Callable[[], bool] = forex_market_is_open,
+        zone_near_percent: float = 0.003,
     ) -> None:
         self.tools = tools
         self.forex_open = forex_open
+        self.zone_near_percent = zone_near_percent
 
     async def build(
         self,
@@ -475,11 +575,21 @@ class SmartResponseContextBuilder:
             "news": _fingerprint(current_context.text) if current_context else None,
         }
         changes = _changes(previous, state)
+        requested_side = _requested_side(message)
         decision = str(snapshot.get("decision") or signal.get("regime_trade_decision") or "NO_TRADE").upper()
         bias = str(snapshot.get("bias") or signal.get("bias") or "UNAVAILABLE").replace("_", " ")
         htf = str(snapshot.get("htf_context") or signal.get("htf_bias") or "UNAVAILABLE").replace("_", " ")
-        has_valid_plan = _valid_plan(signal, snapshot, market_open=market_open)
-        watch = None if has_valid_plan else _watch_plan(snapshot)
+        signal_direction = str(signal.get("direction") or "").upper()
+        signal_side = "BUY" if signal_direction in {"BUY", "LONG"} else "SELL" if signal_direction in {"SELL", "SHORT"} else None
+        has_valid_plan = _valid_plan(signal, snapshot, market_open=market_open) and (
+            requested_side is None or requested_side == signal_side
+        )
+        watch = None if has_valid_plan else _watch_plan(
+            snapshot,
+            symbol=symbol,
+            requested_side=requested_side,
+            near_percent=self.zone_near_percent,
+        )
         conflicting = (
             bias.upper() in {"BULLISH", "BEARISH"}
             and htf.upper() in {"BULLISH", "BEARISH"}
@@ -489,8 +599,20 @@ class SmartResponseContextBuilder:
             priority = "BUY" if decision == "LONG" else "SELL" if decision == "SHORT" else decision.replace("_", " ")
             classification = "TRADE"
         elif watch:
-            priority = f"{watch['bias']} WATCH"
+            if watch["side"] == "BUY" and bias.upper() == "BEARISH":
+                priority = "COUNTERTREND BUY WATCH"
+            elif watch["side"] == "BUY" and bias.upper() == "BULLISH":
+                priority = "BULLISH WATCH"
+            elif watch["side"] == "BUY":
+                priority = "REVERSAL WATCH"
+            elif watch["side"] == "SELL" and bias.upper() == "BULLISH":
+                priority = "COUNTERTREND SELL WATCH"
+            else:
+                priority = "BEARISH WATCH"
             classification = "WATCH"
+        elif requested_side is not None:
+            priority = "WAIT"
+            classification = "WAIT"
         elif conflicting or bias.upper() not in {"BULLISH", "BEARISH"}:
             priority = "NO TRADE"
             classification = "NO TRADE"
@@ -503,7 +625,7 @@ class SmartResponseContextBuilder:
             f"Header: {symbol} — {priority}",
             f"Priority: {priority}",
             f"Market: {'OPEN' if market_open else 'CLOSED'}",
-            f"Last: {_price(snapshot.get('current_price') or signal.get('latest_price'))}",
+            f"Last: {_price(snapshot.get('current_price') or signal.get('latest_price'), symbol)}",
             f"Bias: {bias.title()} | HTF: {htf.title()}",
             f"Current SwiftChart decision: {decision.replace('_', ' ')}",
             f"Response classification: {classification}",
@@ -516,6 +638,8 @@ class SmartResponseContextBuilder:
             strength=strength,
             volume_profile=volume_profile,
             has_valid_plan=has_valid_plan,
+            near_percent=self.zone_near_percent,
+            requested_side=requested_side,
         )
         if has_valid_plan:
             levels = _signal_levels(signal)
@@ -524,45 +648,60 @@ class SmartResponseContextBuilder:
             context = snapshot.get("htf_context") or signal.get("market_regime") or signal.get("regime_label")
             lines.extend([
                 f"{_order_type(signal, snapshot)}",
-                f"Entry zone: {_price(levels['entry_low'])} - {_price(levels['entry_high'])}",
-                f"SL: {_price(levels['stop_loss'])}",
-                f"TP1: {_price(levels['tp1'])}",
-                f"TP2: {_price(levels['tp2'])}",
-                f"Invalidation: price reaches the validated SL at {_price(levels['stop_loss'])}",
+                f"Entry zone: {_price(levels['entry_low'], symbol)} - {_price(levels['entry_high'], symbol)}",
+                f"SL: {_price(levels['stop_loss'], symbol)}",
+                f"TP1: {_price(levels['tp1'], symbol)}",
+                f"TP2: {_price(levels['tp2'], symbol)}",
+                f"Invalidation: price reaches the validated SL at {_price(levels['stop_loss'], symbol)}",
                 f"Confidence/context: {confidence if confidence is not None else 'validated'}; {context or direction}",
             ])
         elif watch:
-            side = "Buy" if watch["bias"] == "BULLISH" else "Sell"
+            side = "Buy" if watch["side"] == "BUY" else "Sell"
             lines.extend([
-                f"{side} zone: {_price(watch['low'])} - {_price(watch['high'])}",
-                f"Confirmation: {watch['condition']}",
-                f"Invalidation: {_price(watch['invalidation'])}",
+                f"Entry status: No confirmed {side.lower()} yet.",
+                f"{side} zone: {_price(watch['low'], symbol)} - {_price(watch['high'], symbol)}",
+                f"{side} condition: {watch['condition']}",
+                f"Invalidation: {_price(watch['invalidation'], symbol)}",
             ])
             if watch["tp1"]:
-                lines.append(f"TP1: {_price(watch['tp1'])}")
+                lines.append(f"TP1: {_price(watch['tp1'], symbol)}")
             if watch["tp2"]:
-                lines.append(f"TP2: {_price(watch['tp2'])}")
-            lines.append("SwiftChart: No validated trade yet.")
+                lines.append(f"TP2: {_price(watch['tp2'], symbol)}")
+            lines.append(f"SwiftChart: No validated {side.lower()} yet.")
+            if watch["side"] == "BUY" and bias.upper() == "BEARISH":
+                lines.append("Opportunity note: This is a countertrend opportunity until bearish structure is broken.")
+            elif watch["side"] == "SELL" and bias.upper() == "BULLISH":
+                lines.append("Opportunity note: This is a countertrend opportunity until bullish structure is broken.")
         else:
-            invalidation = _dict(snapshot.get("levels")).get("invalidation")
-            wait_reason = _wait_condition(snapshot, signals, market_open=market_open)
-            lines.extend([
-                "NO ENTRY YET",
-                f"Invalidation: {_price(invalidation) if invalidation else 'no validated invalidation level is available yet'}",
-            ])
+            wait_reason = _wait_condition(
+                snapshot,
+                signals,
+                market_open=market_open,
+                symbol=symbol,
+                requested_side=requested_side,
+            )
+            if requested_side:
+                side = requested_side.title()
+                lines.extend([
+                    "NO ENTRY YET",
+                    f"Entry status: No confirmed {side.lower()} yet.",
+                    f"{side} condition: {wait_reason}",
+                ])
+            else:
+                invalidation = _dict(snapshot.get("levels")).get("invalidation")
+                lines.extend([
+                    "NO ENTRY YET",
+                    f"Invalidation: {_price(invalidation, symbol) if invalidation else 'no validated invalidation level is available yet'}",
+                ])
         if reasons:
             lines.append("Why this setup:" if has_valid_plan or watch else "Why it is weak:")
             lines.extend(f"- {reason}" for reason in reasons)
-        if not has_valid_plan and not watch:
+        if not has_valid_plan and not watch and not requested_side:
             lines.append(f"What would change it: {wait_reason}")
-        if changes:
-            lines.append("New context:")
-            lines.extend(f"- {change}" for change in changes)
         lines.extend([
             "Response rules: In CONCISE mode, use this mobile order: Header, Market/Last/Bias, Plan, "
-            "the 2–4 supplied setup-specific reasons, What would change it (only when no entry), News "
-            "(only one relevant current item), and New context "
-            "(only when supplied). Keep headings plain text, use no table, and do not repeat prior analysis. "
+            "the 2–4 supplied setup-specific reasons, What would change it (only when no entry), and News "
+            "(only one relevant current item). Keep headings plain text, use no table, and do not repeat prior analysis. "
             "Lead the explanation with the most unusual or dominant supplied factor. Vary the structure to fit "
             "the question; never replace these facts with generic confirmation/risk boilerplate. "
             "In FULL ANALYSIS mode, details may be longer. Reproduce validated levels faithfully; news may "
@@ -588,11 +727,6 @@ class SmartResponseContextBuilder:
                 context.market_type, context.symbol, context.prompt_block, state, context.changes
             )
         changes = (*context.changes, "New macro/news context is available")
-        marker = "Response rules:"
-        prefix = "- " if "New context:" in context.prompt_block else "New context:\n- "
-        prompt = context.prompt_block.replace(
-            marker,
-            f"{prefix}New macro/news context is available\n{marker}",
-            1,
+        return SmartResponseContext(
+            context.market_type, context.symbol, context.prompt_block, state, changes
         )
-        return SmartResponseContext(context.market_type, context.symbol, prompt, state, changes)
