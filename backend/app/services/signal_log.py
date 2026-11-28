@@ -4,7 +4,10 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 
 from app.utils.database import get_connection
-from app.services.signal_alerts import LAGOS, banked_r, due_board_week, r_multiple, week_score
+from app.services.signal_alerts import (
+    LAGOS, banked_r, due_board_week, latest_board_boundary, r_multiple,
+    week_score, weekly_metrics, weekly_r_bars,
+)
 
 
 def _now() -> str:
@@ -121,21 +124,42 @@ def mark_signal_events_delivered(events: list[dict], chat_id: str) -> None:
                        [(event["id"], str(chat_id), _now()) for event in events])
 
 
-def _stats_between(db, start: datetime, cutoff: datetime) -> dict:
+def _closed_rows_between(db, start: datetime, cutoff: datetime) -> list[dict]:
     start_utc = start.astimezone(UTC).isoformat()
     cutoff_utc = cutoff.astimezone(UTC).isoformat()
-    rows = db.execute("SELECT realized_r FROM signals WHERE status='CLOSED' AND closed_at>=? AND closed_at<=?",
-                      (start_utc, cutoff_utc)).fetchall()
-    return week_score([dict(row) for row in rows])
+    return [dict(row) for row in db.execute("""SELECT pair,side,realized_r,closed_at,status FROM signals
+        WHERE status='CLOSED' AND julianday(closed_at)>=julianday(?) AND julianday(closed_at)<julianday(?)
+        ORDER BY closed_at""", (start_utc, cutoff_utc)).fetchall()]
+
+
+def _stats_between(db, start: datetime, cutoff: datetime) -> dict:
+    start_utc, cutoff_utc = start.astimezone(UTC).isoformat(), cutoff.astimezone(UTC).isoformat()
+    signals = [dict(row) for row in db.execute("""SELECT pair,side,status,opened_at,closed_at,realized_r FROM signals
+        WHERE julianday(opened_at)>=julianday(?) AND julianday(opened_at)<julianday(?)""",
+        (start_utc, cutoff_utc)).fetchall()]
+    for row in signals:
+        closed_before_cutoff = row["status"] == "CLOSED" and row.get("closed_at") and _parse(row["closed_at"]) < cutoff
+        row["status"] = "CLOSED" if closed_before_cutoff else "OPEN"
+    closed = _closed_rows_between(db, start, cutoff)
+    result = weekly_metrics(signals, closed)
+    result["period_start"] = start
+    result["period_end"] = cutoff
+    weeks = []
+    period_end = cutoff
+    for _ in range(4):
+        period_start = period_end - timedelta(days=7)
+        weeks.append({"net_r": sum(float(row["realized_r"] or 0) for row in _closed_rows_between(db, period_start, period_end))})
+        period_end = period_start
+    result["last4"] = weekly_r_bars(weeks)
+    return result
 
 
 def this_week_scoreboard(now: datetime | None = None) -> dict:
     now = now or datetime.now(UTC)
     local = now.astimezone(LAGOS)
-    monday = (local - timedelta(days=local.weekday())).replace(hour=0, minute=0, second=0, microsecond=0)
-    cutoff = min(local, monday + timedelta(days=6, hours=20))
+    start = latest_board_boundary(local)
     with get_connection() as db:
-        return _stats_between(db, monday, cutoff)
+        return _stats_between(db, start, local)
 
 
 def weekly_scoreboard(now: datetime | None = None) -> tuple[str, dict] | None:
@@ -146,7 +170,7 @@ def weekly_scoreboard(now: datetime | None = None) -> tuple[str, dict] | None:
         if due is None:
             return None
         start, cutoff = due
-        week_key = start.isoformat()
+        week_key = cutoff.isoformat()
         if prior and prior["value"] == week_key:
             return None
         return week_key, _stats_between(db, start, cutoff)

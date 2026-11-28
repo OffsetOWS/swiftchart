@@ -19,7 +19,10 @@ from app.services.signal_log import (
     mark_signal_events_delivered, pending_signal_events,
     record_signal_delivery, this_week_scoreboard, trade_idea_id_for, weekly_scoreboard,
 )
-from app.services.signal_alerts import batch_target_message, format_expiry, format_final_tp, format_stop, format_tp1
+from app.services.signal_alerts import (
+    batch_target_message, format_expiry, format_final_tp, format_stop,
+    format_tp1, format_weekly_board,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -280,8 +283,8 @@ async def dispatch_signal_result_alerts(bot: Bot) -> int:
 
 
 def weekly_board_text(week_key: str, stats: dict) -> str:
-    return (f"📊 WEEKLY SCOREBOARD\n{week_key}\n"
-            f"{stats['wins']}W · {stats['losses']}L · net {stats['net_r']:+.1f}R")
+    bot_link = os.getenv("BOT_LINK") or os.getenv("VITE_TELEGRAM_BOT_URL") or "https://t.me/SwiftChartBot"
+    return format_weekly_board(stats["period_start"], stats["period_end"], stats, bot_link)
 
 
 async def post_weekly_scoreboard(bot: Bot) -> bool:

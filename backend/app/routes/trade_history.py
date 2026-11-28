@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, Query
 
 from app.models.schemas import TradeHistoryPage, TradeHistoryRecord, TradeIdea, TradeStats
-from app.services.trade_history import check_trade_outcomes, get_trade_history, query_trade_history, replay_trade_outcomes, save_trade_ideas, stats
+from app.services.trade_history import get_trade_history, query_trade_history, replay_trade_outcomes, save_trade_ideas, stats
 
 router = APIRouter()
 
@@ -53,7 +53,10 @@ async def trade_history_detail(trade_id: int):
 
 @router.post("/trade-history/check")
 async def trade_history_check():
-    return await check_trade_outcomes()
+    raise HTTPException(
+        status_code=409,
+        detail="Lifecycle checks are owned by the Telegram bot dispatcher.",
+    )
 
 
 @router.post("/trade-history/replay")
