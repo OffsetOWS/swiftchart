@@ -6,7 +6,7 @@ are lifecycle locks: competing replay evidence is held for owner review.
 """
 
 from datetime import UTC, datetime, timedelta
-import json, math
+import json, math, sqlite3
 from app.services.tracking_rules import timestamp, fingerprint
 
 KINDS = {
@@ -31,7 +31,7 @@ def ensure_schema(c):
     CREATE TABLE IF NOT EXISTS telegram_dispatch_events(
       id INTEGER PRIMARY KEY,dispatch_id INTEGER NOT NULL,event_kind TEXT NOT NULL,
       event_at TEXT NOT NULL,price REAL NOT NULL,quantity REAL NOT NULL,correction_id INTEGER NOT NULL,
-      created_at TEXT NOT NULL,UNIQUE(dispatch_id,event_kind),
+      created_at TEXT NOT NULL,batch_id TEXT,UNIQUE(dispatch_id,event_kind),
       FOREIGN KEY(dispatch_id) REFERENCES telegram_dispatches(id),
       FOREIGN KEY(correction_id) REFERENCES tracking_corrections(id));
     CREATE TABLE IF NOT EXISTS telegram_dispatch_event_recipients(
@@ -63,6 +63,14 @@ def ensure_schema(c):
         c.execute(
             "ALTER TABLE telegram_dispatch_event_conflicts ADD COLUMN candidate_json TEXT"
         )
+    event_columns = {r["name"] for r in c.execute("PRAGMA table_info(telegram_dispatch_events)")}
+    if "batch_id" not in event_columns:
+        try:
+            c.execute("ALTER TABLE telegram_dispatch_events ADD COLUMN batch_id TEXT")
+        except sqlite3.OperationalError:
+            refreshed = {r["name"] for r in c.execute("PRAGMA table_info(telegram_dispatch_events)")}
+            if "batch_id" not in refreshed:
+                raise
 
 
 def accepted_fills(outcome):
@@ -71,9 +79,16 @@ def accepted_fills(outcome):
     ) in {"UNRESOLVED", "AMBIGUOUS"}:
         return {}
     e = outcome.get("tracking_evidence") or {}
-    if not e.get("validated_entry_at"):
-        return {}
     result = {}
+    if not e.get("validated_entry_at"):
+        if outcome.get("status") == "EXPIRED" and outcome.get("result") == "NO_ENTRY" and outcome.get("expired_at"):
+            result["TIME_EXIT"] = {
+                "event_at": timestamp(outcome["expired_at"]).isoformat(),
+                "price": 0.0,
+                "quantity": 0.0,
+                "no_entry": True,
+            }
+        return result
     for leg in e.get("fills", []):
         kind = KINDS.get(leg.get("kind"))
         price = leg.get("price")
@@ -143,6 +158,9 @@ def enqueue(c, trade_id, outcome, correction_id):
         (trade_id,),
     ).fetchone():
         return
+    batch_id = outcome.get("_signal_batch_id")
+    from app.services.signal_log import sync_signal_outcome
+    sync_signal_outcome(c, trade_id, outcome, batch_id or "manual")
     facts = accepted_fills(outcome)
     now = datetime.now(UTC).isoformat()
     for kind, leg in facts.items():
@@ -159,19 +177,20 @@ def enqueue(c, trade_id, outcome, correction_id):
             ).fetchone()
             if not locked:
                 c.execute(
-                    "UPDATE telegram_dispatch_events SET event_at=?,price=?,quantity=?,correction_id=? WHERE id=?",
+                    "UPDATE telegram_dispatch_events SET event_at=?,price=?,quantity=?,correction_id=?,batch_id=COALESCE(batch_id,?) WHERE id=?",
                     (
                         leg["event_at"],
                         leg["price"],
                         leg["quantity"],
                         correction_id,
+                        batch_id,
                         old[0],
                     ),
                 )
             event_id = old[0]
         else:
             event_id = c.execute(
-                "INSERT INTO telegram_dispatch_events(dispatch_id,event_kind,event_at,price,quantity,correction_id,created_at) VALUES(?,?,?,?,?,?,?)",
+                "INSERT INTO telegram_dispatch_events(dispatch_id,event_kind,event_at,price,quantity,correction_id,created_at,batch_id) VALUES(?,?,?,?,?,?,?,?)",
                 (
                     dispatch[0],
                     kind,
@@ -180,6 +199,7 @@ def enqueue(c, trade_id, outcome, correction_id):
                     leg["quantity"],
                     correction_id,
                     now,
+                    batch_id,
                 ),
             ).lastrowid
         c.execute(
@@ -205,11 +225,15 @@ def claim(*, now=None, limit=100):
         )
         candidates = c.execute(
             """SELECT r.id AS recipient_id,e.*,o.chat_id,o.telegram_message_id AS reply_to_message_id,
-          t.symbol,t.direction,t.setup_family,t.timeframe,t.price_decimals,t.entry_zone_low,t.entry_zone_high,
-          t.stop_loss,t.take_profit_1,t.take_profit_2,t.risk_reward
+          t.id AS trade_idea_id,t.symbol,t.direction,t.setup_family,t.timeframe,t.price_decimals,t.created_at,
+          t.entry_zone_low,t.entry_zone_high,t.stop_loss,t.take_profit_1,t.take_profit_2,t.risk_reward,
+          s.id AS signal_id,s.opened_at,s.tps_hit,s.realized_r AS log_realized_r,se.id AS signal_event_id
           FROM telegram_dispatch_event_recipients r JOIN telegram_dispatch_events e ON e.id=r.event_id
           JOIN telegram_dispatch_recipients o ON o.id=r.original_recipient_id
           JOIN telegram_dispatches d ON d.id=e.dispatch_id JOIN trade_ideas t ON t.id=d.trade_idea_id
+          LEFT JOIN signals s ON s.trade_idea_id=t.id
+          LEFT JOIN signal_events se ON se.signal_id=s.id AND se.event_type=CASE e.event_kind
+            WHEN 'STOP_LOSS' THEN 'STOP' WHEN 'TIME_EXIT' THEN 'EXPIRED' ELSE e.event_kind END
           WHERE r.status IN ('PENDING','FAILED_RETRYABLE') AND (r.next_attempt_at IS NULL OR datetime(r.next_attempt_at)<=datetime(?))
             AND o.status='SENT' AND o.telegram_message_id IS NOT NULL
             AND NOT EXISTS(SELECT 1 FROM telegram_dispatch_event_recipients er JOIN telegram_dispatch_events ee ON ee.id=er.event_id
@@ -264,6 +288,7 @@ def recipient_claimed(recipient_id):
           AND NOT EXISTS(SELECT 1 FROM telegram_dispatch_event_recipients earlier
             JOIN telegram_dispatch_events ee ON ee.id=earlier.event_id
             WHERE earlier.original_recipient_id=r.original_recipient_id AND ee.dispatch_id=e.dispatch_id
+            AND COALESCE(ee.batch_id,'')!=COALESCE(e.batch_id,'')
             AND (datetime(ee.event_at)<datetime(e.event_at) OR (ee.event_at=e.event_at AND ee.event_kind='TP1' AND e.event_kind!='TP1'))
             AND earlier.status IN ('PENDING','FAILED_RETRYABLE','ATTEMPTED','DELIVERY_UNCERTAIN'))""",
             (recipient_id,),
@@ -285,17 +310,19 @@ def finish(
     failure=None,
     retry_after=None,
     response_reply_message_id=None,
+    allow_batched_reply=False,
 ):
     from app.utils.database import get_connection
 
     with get_connection() as c:
         if message_id is not None:
             c.execute(
-                "UPDATE telegram_dispatch_event_recipients SET status='SENT',telegram_message_id=COALESCE(telegram_message_id,?),sent_at=COALESCE(sent_at,?),response_reply_message_id=COALESCE(response_reply_message_id,?),failure_code=CASE WHEN ? IS NOT NULL AND ?!=reply_to_message_id THEN 'REPLY_MISMATCH' ELSE NULL END WHERE id=? AND attempt_count>0 AND status IN ('ATTEMPTED','DELIVERY_UNCERTAIN','FAILED_PERMANENT')",
+                "UPDATE telegram_dispatch_event_recipients SET status='SENT',telegram_message_id=COALESCE(telegram_message_id,?),sent_at=COALESCE(sent_at,?),response_reply_message_id=COALESCE(response_reply_message_id,?),failure_code=CASE WHEN ? THEN NULL WHEN ? IS NOT NULL AND ?!=reply_to_message_id THEN 'REPLY_MISMATCH' ELSE NULL END WHERE id=? AND attempt_count>0 AND status IN ('ATTEMPTED','DELIVERY_UNCERTAIN','FAILED_PERMANENT')",
                 (
                     message_id,
                     (sent_at or datetime.now(UTC)).isoformat(),
                     response_reply_message_id,
+                    int(allow_batched_reply),
                     response_reply_message_id,
                     response_reply_message_id,
                     recipient_id,

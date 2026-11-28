@@ -1184,10 +1184,12 @@ def list_active_crypto_trades(exchange: str | None = None, limit: int = 50, *, s
 
 
 async def _evaluate_rows(rows) -> dict:
+    from uuid import uuid4
     from app.services.tracking_ledger import first_crypto_delivery
     checked = 0
     changed = 0
     errors = 0
+    batch_id = uuid4().hex
     candle_cache: dict[tuple[str, str, str], pd.DataFrame] = {}
     funding_cache = {}
     funding_unknown = 0
@@ -1217,6 +1219,7 @@ async def _evaluate_rows(rows) -> dict:
             from app.services.tracking_time_exit import apply_time_exit
             outcome = await run_crypto_work(lambda: apply_time_exit(row, outcome, candles.to_dict("records")))
             outcome = await _cost_outcome(row, outcome, funding_cache)
+            outcome["_signal_batch_id"] = batch_id
             funding_unknown += outcome.get("pnl_r_multiple") is not None and outcome["tracking_evidence"]["costs"]["funding_r"] is None
         except Exception:
             errors += 1
