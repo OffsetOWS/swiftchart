@@ -160,8 +160,15 @@ def _with_last4(connection, stats: dict, start: datetime, end: datetime, *, prev
     for index in range(4):
         week_start = first + timedelta(days=7 * index)
         week_end = min(week_start + timedelta(days=7), end) if preview and index == 3 else week_start + timedelta(days=7)
-        closed = _closed_rows(connection, week_start, week_end)
-        weeks.append({"start": week_start, "net_r": sum(float(row["realized_r"] or 0) for row in closed)})
+        if index == 3:
+            # The newest trend row is the exact same closed-trade window used
+            # for the board header. Reuse its computed total to keep the two
+            # views reconciled at the Sunday 20:00 board boundary.
+            net_r = float(stats["net_r"])
+        else:
+            closed = _closed_rows(connection, week_start, week_end)
+            net_r = sum(float(row["realized_r"] or 0) for row in closed)
+        weeks.append({"start": week_start, "net_r": net_r})
     stats["last4"] = weekly_r_bars(weeks)
     stats["period_start"], stats["period_end"] = start, end
     return stats

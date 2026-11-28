@@ -151,6 +151,13 @@ def test_weekly_stats_exclude_open_partial_r_and_support_empty_losing_streak_cat
     assert (score["signals"], score["open"], score["wins"], score["losses"], score["net_r"]) == (3, 1, 0, 2, -1.5)
     assert score["win_rate"] == 0
     assert score["longest_streak"] == 0
+    assert score["last4"][-1]["net_r"] == score["net_r"]
+    rendered = format_weekly_board(
+        score["period_start"], score["period_end"], score, "https://t.me/SwiftChartBot"
+    )
+    header_net = next(line for line in rendered.splitlines() if line.startswith("💰 Net:")).split(": ", 1)[1]
+    trend_rows = [line for line in rendered.splitlines() if line.startswith("Nov ") and "R " in line]
+    assert trend_rows[-1].split()[2] == header_net
 
     with connection() as db:
         db.execute("DELETE FROM signals")
@@ -173,6 +180,7 @@ def test_weekly_stats_exclude_open_partial_r_and_support_empty_losing_streak_cat
     catchup = signal_log.weekly_scoreboard(restart)
     assert catchup and catchup[0] == "2026-11-29T20:00:00+01:00"
     assert catchup[1]["longest_streak"] == 2
+    assert catchup[1]["last4"][-1]["net_r"] == catchup[1]["net_r"]
     signal_log.mark_scoreboard_sent(catchup[0])
     assert signal_log.weekly_scoreboard(restart) is None
 
