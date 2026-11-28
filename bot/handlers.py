@@ -1,4 +1,5 @@
 import logging
+import os
 
 from telegram import Update
 from telegram.ext import ContextTypes
@@ -12,6 +13,8 @@ from bot.formatter import format_analysis, format_history, format_stats, format_
 from bot.keyboards import command_keyboard, main_menu_keyboard
 from bot.scanner import scan_top_ideas
 from bot.storage import add_subscriber, get_subscribers, remove_subscriber
+from bot.alerts import weekly_board_text
+from app.services.signal_log import this_week_scoreboard
 
 logger = logging.getLogger(__name__)
 
@@ -147,6 +150,18 @@ async def history(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     await update.effective_message.reply_text(format_stats(stats()))
+
+
+async def board_preview(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    raw_admin_id = os.getenv("TELEGRAM_ADMIN_ID", "").strip()
+    try:
+        admin_id = int(raw_admin_id)
+    except ValueError:
+        admin_id = 0
+    if not admin_id or update.effective_user.id != admin_id or update.effective_chat.id != admin_id:
+        await update.effective_message.reply_text("This command is available to the bot admin in the admin's private chat only.")
+        return
+    await update.effective_message.reply_text(weekly_board_text("This week", this_week_scoreboard()))
 
 
 async def check_trades(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

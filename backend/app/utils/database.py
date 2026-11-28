@@ -217,6 +217,7 @@ def init_db() -> None:
         connection.execute("CREATE INDEX IF NOT EXISTS idx_signal_reviews_regime ON signal_reviews(regime_label)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_genlayer_ai_scans_created_at ON genlayer_ai_scans(created_at)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_genlayer_ai_scans_signal ON genlayer_ai_scans(symbol, timeframe, exchange, direction, created_at)")
+        _ensure_signal_log_schema(connection)
         connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_paper_trades_user_signal ON paper_trades(user_id, signal_id) WHERE user_id IS NOT NULL AND signal_id IS NOT NULL")
         _INITIALIZED = True
 
@@ -239,3 +240,48 @@ def _ensure_paper_trade_columns(connection: sqlite3.Connection) -> None:
             connection.execute(f"ALTER TABLE paper_trades ADD COLUMN {column} {definition}")
     connection.execute("UPDATE paper_trades SET status = 'taken' WHERE status = 'open'")
     connection.execute("UPDATE paper_trades SET taken_at = COALESCE(taken_at, created_at, CURRENT_TIMESTAMP)")
+
+
+def _ensure_signal_log_schema(connection: sqlite3.Connection) -> None:
+    connection.execute("""CREATE TABLE IF NOT EXISTS signals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        trade_idea_id INTEGER NOT NULL UNIQUE,
+        pair TEXT NOT NULL, side TEXT NOT NULL, timeframe TEXT NOT NULL,
+        setup_type TEXT NOT NULL DEFAULT 'trend', entry REAL NOT NULL,
+        stop_loss REAL NOT NULL, tp1 REAL NOT NULL, tp2 REAL NOT NULL, tp3 REAL,
+        opened_at TEXT NOT NULL, closed_at TEXT,
+        status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','CLOSED')),
+        close_reason TEXT CHECK(close_reason IS NULL OR close_reason IN
+          ('TP_FINAL','STOP','STOP_AFTER_TP','EXPIRED','MANUAL')),
+        tps_hit INTEGER NOT NULL DEFAULT 0, realized_r REAL NOT NULL DEFAULT 0,
+        telegram_message_id INTEGER,
+        FOREIGN KEY(trade_idea_id) REFERENCES trade_ideas(id))""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER NOT NULL REFERENCES signals(id),
+        event_type TEXT NOT NULL, price REAL, r_multiple REAL,
+        banked_r REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
+        batch_id TEXT,
+        UNIQUE(signal_id, event_type))""")
+    columns = {row[1] for row in connection.execute("PRAGMA table_info(signal_events)")}
+    if "batch_id" not in columns:
+        try:
+            connection.execute("ALTER TABLE signal_events ADD COLUMN batch_id TEXT")
+        except sqlite3.OperationalError:
+            # The API and polling bot may run this migration concurrently.
+            refreshed = {row[1] for row in connection.execute("PRAGMA table_info(signal_events)")}
+            if "batch_id" not in refreshed:
+                raise
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_telegram_messages (
+        signal_id INTEGER NOT NULL REFERENCES signals(id), chat_id TEXT NOT NULL,
+        message_id INTEGER NOT NULL, PRIMARY KEY(signal_id, chat_id))""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_event_deliveries (
+        event_id INTEGER NOT NULL REFERENCES signal_events(id), chat_id TEXT NOT NULL,
+        delivered_at TEXT NOT NULL, PRIMARY KEY(event_id, chat_id))""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_log_state (
+        key TEXT PRIMARY KEY, value TEXT NOT NULL)""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_board_deliveries (
+        week_key TEXT NOT NULL, chat_id TEXT NOT NULL, delivered_at TEXT NOT NULL,
+        PRIMARY KEY(week_key,chat_id))""")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_signals_status_opened ON signals(status, opened_at)")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_signal_events_batch ON signal_events(batch_id, event_type)")

@@ -563,6 +563,8 @@ def update_outcome(trade_id: int, outcome: dict) -> None:
                 "Checked from OHLCV candles.",
             ),
         )
+    from app.services.signal_log import sync_signal_outcome
+    sync_signal_outcome(trade_id, outcome, outcome.get("_signal_log_batch_id", "manual"))
 
 
 ACTIVE_TRADE_STATUSES = ("PENDING", "OPEN", "ENTRY_TRIGGERED", "TP1_HIT")
@@ -614,9 +616,11 @@ def list_active_crypto_trades(exchange: str | None = None, limit: int = 50) -> l
 
 
 async def _evaluate_rows(rows) -> dict:
+    from uuid import uuid4
     checked = 0
     changed = 0
     errors = 0
+    batch_id = uuid4().hex
     candle_cache: dict[tuple[str, str, str], pd.DataFrame] = {}
     for raw in rows:
         row = row_to_dict(raw)
@@ -626,6 +630,26 @@ async def _evaluate_rows(rows) -> dict:
                 candle_cache[cache_key] = await get_candles_cached(row["exchange"], row["symbol"], row["timeframe"], 1000)
             candles = candle_cache[cache_key]
             outcome = evaluate_trade(row, candles)
+            outcome["_signal_log_batch_id"] = batch_id
+            with get_connection() as connection:
+                logged = connection.execute("SELECT opened_at FROM signals WHERE trade_idea_id=?", (row["id"],)).fetchone()
+            if logged:
+                opened = _parse_dt(logged["opened_at"])
+                deadline = opened + timedelta(hours=48)
+                if datetime.now(UTC) >= deadline:
+                    step = timedelta(minutes=TIMEFRAME_MINUTES.get(str(row["timeframe"]).lower(), 240))
+                    eligible = []
+                    for candle in candles.to_dict("records"):
+                        try:
+                            candle_open = _parse_dt(candle["timestamp"])
+                            candle_close = candle_open + step
+                            if opened < candle_close <= deadline:
+                                eligible.append((candle_close, float(candle["close"])))
+                        except (KeyError, TypeError, ValueError):
+                            continue
+                    if eligible:
+                        outcome["signal_log_expired_at"] = deadline.isoformat()
+                        outcome["signal_log_expiry_price"] = max(eligible, key=lambda item: item[0])[1]
         except Exception:
             errors += 1
             logger.exception("Trade lifecycle evaluation failed id=%s symbol=%s timeframe=%s exchange=%s", row.get("id"), row.get("symbol"), row.get("timeframe"), row.get("exchange"))
@@ -642,7 +666,7 @@ async def check_trade_outcomes() -> dict:
         rows = connection.execute(
             """
             SELECT * FROM trade_ideas
-            WHERE status IN ('PENDING', 'OPEN', 'ENTRY_TRIGGERED', 'TP1_HIT')
+            WHERE status IN ('PENDING', 'OPEN', 'ENTRY_TRIGGERED', 'TP1_HIT', 'PARTIAL_WIN', 'EXPIRED')
             ORDER BY created_at ASC
             """
         ).fetchall()

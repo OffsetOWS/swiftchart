@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 from bot.handlers import (  # noqa: E402
     alerts_status,
     analyze,
+    board_preview,
     button_handler,
     check_trades,
     help_command,
@@ -42,6 +43,7 @@ async def post_init(application: Application) -> None:
             BotCommand("unsubscribe", "Stop trade alerts"),
             BotCommand("alerts", "Show alert status"),
             BotCommand("history", "Show saved trade ideas"),
+            BotCommand("board_preview", "Preview this week's scoreboard"),
             BotCommand("checktrades", "Update saved outcomes"),
             BotCommand("strategy", "Explain the strategy"),
             BotCommand("help", "Show commands"),
@@ -67,6 +69,7 @@ def build_application() -> Application:
     application.add_handler(CommandHandler("unsubscribe", unsubscribe))
     application.add_handler(CommandHandler("alerts", alerts_status))
     application.add_handler(CommandHandler("history", history))
+    application.add_handler(CommandHandler("board_preview", board_preview))
     application.add_handler(CommandHandler("stats", stats_command))
     application.add_handler(CommandHandler("checktrades", check_trades))
     application.add_handler(CommandHandler("strategy", strategy))

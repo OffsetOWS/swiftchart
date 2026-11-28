@@ -14,6 +14,12 @@ from bot.formatter import format_trade_alert
 from bot.scanner import scan_top_ideas
 from bot.storage import get_subscribers
 from app.forex.telegram import dispatch_pending_forex, dispatch_pending_forex_limits
+from app.services.signal_log import (
+    delivered_board_chats, mark_board_chat_delivered, mark_scoreboard_sent,
+    mark_signal_events_delivered, pending_signal_events,
+    record_signal_delivery, this_week_scoreboard, trade_idea_id_for, weekly_scoreboard,
+)
+from app.services.signal_alerts import batch_target_message, format_expiry, format_final_tp, format_stop, format_tp1
 
 logger = logging.getLogger(__name__)
 
@@ -141,9 +147,12 @@ async def run_alert_scan(bot: Bot) -> dict[str, int | str]:
             rejection_reasons["duplicate alert"] += 1
             continue
         message = format_trade_alert(idea)
+        trade_id = trade_idea_id_for(idea)
         for chat_id in subscribers:
             try:
-                await bot.send_message(chat_id=chat_id, text=message)
+                sent_message = await bot.send_message(chat_id=chat_id, text=message)
+                if trade_id is not None and getattr(sent_message, "message_id", None) is not None:
+                    record_signal_delivery(trade_id, chat_id, sent_message.message_id)
                 sent += 1
             except Exception as exc:
                 rejection_reasons["send error"] += 1
@@ -209,12 +218,91 @@ async def alert_loop(bot: Bot) -> None:
 
 async def forex_alert_loop(bot: Bot) -> None:
     interval = int(os.getenv("FOREX_TELEGRAM_DISPATCH_INTERVAL_SECONDS", "60"))
+    lifecycle_interval = max(30, int(os.getenv("CRYPTO_RESULT_CHECK_INTERVAL_SECONDS", "120")))
+    last_lifecycle_check = 0.0
     await asyncio.sleep(int(os.getenv("FOREX_TELEGRAM_DISPATCH_STARTUP_DELAY_SECONDS", "10")))
     while True:
         try:
             result = await dispatch_pending_forex(bot)
             limit_result = await dispatch_pending_forex_limits(bot)
+            now = asyncio.get_running_loop().time()
+            if now - last_lifecycle_check >= lifecycle_interval:
+                from app.services.trade_history import check_trade_outcomes
+                lifecycle = await check_trade_outcomes()
+                logger.info("Crypto lifecycle check completed: %s", lifecycle)
+                await dispatch_signal_result_alerts(bot)
+                last_lifecycle_check = now
+            await post_weekly_scoreboard(bot)
             logger.info("Forex Telegram dispatch complete: signals=%s limits=%s", result, limit_result)
         except Exception:
             logger.exception("Forex Telegram dispatch failed")
         await asyncio.sleep(max(30, interval))
+
+
+def _sendable_event(event: dict, week: dict | None = None, now=None) -> str:
+    from datetime import UTC, datetime
+    now = now or datetime.now(UTC)
+    if event["event_type"] == "TP1":
+        return format_tp1(event, now)
+    if event["event_type"] in {"TP2", "TP3"}:
+        return format_final_tp(event, week or this_week_scoreboard(now), now)
+    if event["event_type"] == "STOP":
+        return format_stop(event, now)
+    return format_expiry(event, now)
+
+
+async def dispatch_signal_result_alerts(bot: Bot) -> int:
+    """Send each evaluator run's targets together, while keeping exits separate."""
+    pending = pending_signal_events()
+    grouped: dict[tuple[str, str], list[dict]] = {}
+    for event in pending:
+        grouped.setdefault((str(event.get("batch_id") or event["id"]), str(event["chat_id"])), []).append(event)
+    sent = 0
+    for (_, chat_id), events in grouped.items():
+        targets = [event for event in events if event["event_type"] in {"TP1", "TP2", "TP3"}]
+        non_targets = [event for event in events if event["event_type"] not in {"TP1", "TP2", "TP3"}]
+        messages: list[tuple[list[dict], str, int | None]] = []
+        if len(targets) >= 2:
+            messages.append((targets, batch_target_message(targets, this_week_scoreboard()), int(targets[-1]["message_id"])))
+        else:
+            for event in targets:
+                messages.append(([event], _sendable_event(event), int(event["message_id"])))
+        for event in non_targets:
+            messages.append(([event], _sendable_event(event), int(event["message_id"])))
+        for delivered_events, text, reply_id in messages:
+            try:
+                await bot.send_message(chat_id=int(chat_id), text=text, reply_to_message_id=reply_id)
+                mark_signal_events_delivered(delivered_events, chat_id)
+                sent += 1
+            except Exception as exc:
+                logger.warning("Could not send signal lifecycle batch chat_id=%s: %s", chat_id, exc)
+    return sent
+
+
+def weekly_board_text(week_key: str, stats: dict) -> str:
+    return (f"📊 WEEKLY SCOREBOARD\n{week_key}\n"
+            f"{stats['wins']}W · {stats['losses']}L · net {stats['net_r']:+.1f}R")
+
+
+async def post_weekly_scoreboard(bot: Bot) -> bool:
+    recipients = get_subscribers()
+    if not recipients:
+        return False
+    board = weekly_scoreboard()
+    if board is None:
+        return False
+    week_key, stats = board
+    delivered = delivered_board_chats(week_key)
+    for chat_id in recipients:
+        if str(chat_id) in delivered:
+            continue
+        try:
+            await bot.send_message(chat_id=chat_id, text=weekly_board_text(week_key, stats))
+            mark_board_chat_delivered(week_key, chat_id)
+            delivered.add(str(chat_id))
+        except Exception as exc:
+            logger.warning("Could not send weekly scoreboard to chat %s: %s", chat_id, exc)
+    if all(str(chat_id) in delivered for chat_id in recipients):
+        mark_scoreboard_sent(week_key)
+        return True
+    return False
