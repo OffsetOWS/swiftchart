@@ -51,25 +51,34 @@ def test_release_hash_check_rejects_post_pack_source_changes(tmp_path):
     with pytest.raises(ValueError,match="content mismatch"):verify_release(tmp_path)
 
 
-def test_prepare_uses_pm2_json_and_preserves_relative_bot_state(monkeypatch,tmp_path):
+def test_prepare_saves_split_previous_roots_and_one_tested_release(monkeypatch,tmp_path):
     from scripts import stage1_admin
     old=tmp_path/"old";new=tmp_path/"new";state=tmp_path/"state"
-    old.mkdir();new.mkdir();db=old/"data.db";db.touch()
+    api_old=tmp_path/"api-c510";bot_old=tmp_path/"bot-255"
+    old.mkdir();new.mkdir();api_old.mkdir();bot_old.mkdir();db=old/"data.db";db.touch()
     apps=[{"name":name,"cwd":str(old),"script":"/usr/bin/bash","args":["-lc","original"],"interpreter":"none"}
           for name in ("swiftchart-api","swiftchart-bot")]
     monkeypatch.setenv("BOT_STATE_PATH","saved/subscriptions.json")
-    monkeypatch.setattr(stage1_admin,"verify_release",lambda _: {"release_commit":"new-commit"})
+    monkeypatch.setattr(stage1_admin,"verify_release",lambda _,expected=None: {"release_commit":expected or "new-commit"})
     monkeypatch.setattr(stage1_admin,"verify_baseline",lambda *_: "old-commit")
-    monkeypatch.setattr(stage1_admin,"processes",lambda _: apps)
+    monkeypatch.setattr(stage1_admin,"processes_for_roots",lambda api,bot: [dict(app,cwd=str(api if app["name"]=="swiftchart-api" else bot)) for app in apps])
     monkeypatch.setattr(stage1_admin,"command",lambda *_,**__:str(db))
     validated=[]
     monkeypatch.setattr(stage1_admin,"validate_pm2_config",lambda path: validated.append(path))
-    stage1_admin.prepare(old,new,state)
+    stage1_admin.prepare(old,new,state,api_previous_root=api_old,bot_previous_root=bot_old,
+                         expected_commit="tested-commit")
     previous=json.loads((state/"previous-processes.json").read_text())
+    previous_api=json.loads((state/"previous-api-process.json").read_text())
+    previous_bot=json.loads((state/"previous-bot-process.json").read_text())
     release=json.loads((state/"release-processes.json").read_text())
-    assert all(p["cwd"]==str(old) and p["args"]==["-lc","original"] for p in previous["apps"])
+    assert {p["name"]:p["cwd"] for p in previous["apps"]}=={"swiftchart-api":str(api_old),"swiftchart-bot":str(bot_old)}
+    assert all(p["args"]==["-lc","original"] for p in previous["apps"])
+    assert previous_api["apps"][0]["name"]=="swiftchart-api" and previous_api["apps"][0]["cwd"]==str(api_old)
+    assert previous_bot["apps"][0]["name"]=="swiftchart-bot" and previous_bot["apps"][0]["cwd"]==str(bot_old)
+    assert json.loads((state/"state.json").read_text())["previous_process_roots"]=={"swiftchart-api":str(api_old),"swiftchart-bot":str(bot_old)}
     assert all(p["cwd"]==str(new) for p in release["apps"])
     assert all("export BOT_STATE_PATH="+str(old/"saved/subscriptions.json") in p["args"][1] for p in release["apps"])
+    assert json.loads((state/"state.json").read_text())["release_commit"]=="tested-commit"
     assert validated==[state/"previous-processes.json",state/"release-processes.json"]
 
 
@@ -86,3 +95,35 @@ def test_process_switch_recreates_only_api_bot_and_checks_actual_cwd(monkeypatch
     stage1_admin.switch_processes(config,root)
     assert calls==[["pm2","delete","swiftchart-api","swiftchart-bot"],
         ["pm2","start",str(config),"--only","swiftchart-api,swiftchart-bot"]]
+
+
+def test_process_snapshot_accepts_distinct_api_and_bot_roots(monkeypatch,tmp_path):
+    from scripts import stage1_admin
+    api=tmp_path/"api-c510";bot=tmp_path/"bot-255";api.mkdir();bot.mkdir()
+    rows=[{"name":"swiftchart-api","pm2_env":{"pm_cwd":str(api),"args":["-lc","api"],"pm_exec_path":"/usr/bin/bash"}},
+          {"name":"swiftchart-bot","pm2_env":{"pm_cwd":str(bot),"args":["-lc","bot"],"pm_exec_path":"/usr/bin/bash"}}]
+    monkeypatch.setattr(stage1_admin,"command",lambda *_:json.dumps(rows))
+    captured=stage1_admin.processes_for_roots(api,bot)
+    assert {row["name"]:row["cwd"] for row in captured}=={"swiftchart-api":str(api),"swiftchart-bot":str(bot)}
+    import pytest
+    with pytest.raises(ValueError,match="swiftchart-bot source directory drift"):
+        stage1_admin.processes_for_roots(api,api)
+
+
+def test_switch_processes_checks_each_saved_previous_root(monkeypatch,tmp_path):
+    from scripts import stage1_admin
+    api=tmp_path/"api-c510";bot=tmp_path/"bot-255";api.mkdir();bot.mkdir();calls=[]
+    monkeypatch.setattr(stage1_admin,"validate_pm2_config",lambda _:None)
+    monkeypatch.setattr(stage1_admin.subprocess,"run",lambda args,**kwargs:calls.append(args))
+    rows=[{"name":"swiftchart-api","pid":123,"pm2_env":{"pm_cwd":str(api)}},
+          {"name":"swiftchart-bot","pid":456,"pm2_env":{"pm_cwd":str(bot)}}]
+    monkeypatch.setattr(stage1_admin,"command",lambda _:json.dumps(rows))
+    resolve=Path.resolve
+    def fake_resolve(path,*args,**kwargs):
+        if str(path)=="/proc/123/cwd":return api
+        if str(path)=="/proc/456/cwd":return bot
+        return resolve(path,*args,**kwargs)
+    monkeypatch.setattr(Path,"resolve",fake_resolve)
+    stage1_admin.switch_processes(tmp_path/"previous.json",expected_roots={"swiftchart-api":api,"swiftchart-bot":bot})
+    assert calls==[["pm2","delete","swiftchart-api","swiftchart-bot"],
+        ["pm2","start",str(tmp_path/"previous.json"),"--only","swiftchart-api,swiftchart-bot"]]
