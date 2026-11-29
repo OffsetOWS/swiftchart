@@ -454,41 +454,51 @@ def format_trade_alert(idea: TradeIdea, btc_context: str | dict | None = None) -
     return f"{heading}\n\n{narrative}\n\n{plan}"
 
 def format_outcome_event(event: dict) -> str:
-    from decimal import Decimal
-    from html import escape
-    labels={"TP1":"TP1 hit — partial taken (50%).","TP2":"TP2 hit — final target reached.","STOP_LOSS":"Stop-loss hit.","TIME_EXIT":"48-hour tracking window ended — trade closed."}
-    decimals = event.get("price_decimals")
-    price = (f"{float(event['price']):,.{int(decimals)}f}" if decimals is not None else
-             (format(Decimal(str(event["price"])),"f").rstrip("0").rstrip(".") if "." in str(event["price"]) else str(event["price"])))
-    entry = (float(event.get("entry_zone_low") or 0) + float(event.get("entry_zone_high") or 0)) / 2
+    """Compatibility renderer for callers that still pass outbox event rows."""
+    from datetime import UTC, datetime
+
+    from app.services.signal_alerts import (
+        format_expiry, format_final_tp, format_stop, format_tp1, r_multiple,
+    )
+    from app.services.signal_log import this_week_scoreboard
+
+    side = str(event.get("direction") or event.get("side") or "LONG").upper()
+    entry = (float(event.get("entry_zone_low") or event.get("entry") or 0)
+             + float(event.get("entry_zone_high") or event.get("entry") or 0)) / 2
     stop = float(event.get("stop_loss") or 0)
-    risk = abs(entry - stop)
-    direction = str(event.get("direction") or "LONG").upper()
-    sign = 1 if direction == "LONG" else -1
-    trade_r = max(0.0, (float(event["price"]) - entry) * sign / risk) if risk else 0.0
-    quantity = float(event.get("quantity") or 1)
-    gained = trade_r * quantity
-    symbol = escape(alert_symbol(event["symbol"]), quote=False)
-    decimals = event.get("price_decimals")
-    price_fmt = lambda value: f"{value:,.{int(decimals)}f}" if decimals is not None else fmt(value)
-    if event.get("setup_family") == "bounce_long" and event["event_kind"] in {"TP1", "TP2"}:
-        label = "TP1" if event["event_kind"] == "TP1" else "TP2"
-        tag = f"🔵 Bounce long {symbol} hit {label} ✅"
-    elif event.get("setup_family") == "trend_continuation" and event["event_kind"] in {"TP1", "TP2"}:
-        label = "TP1" if event["event_kind"] == "TP1" else "TP2"
-        side = str(event.get("direction") or "").upper()
-        tag = f"{'🟢 Trend long' if side == 'LONG' else '🔴 Trend short'} {symbol} hit {label} ✅"
-    else:
-        return f"{symbol} · {escape(str(event['direction']), quote=False)}\n{labels[event['event_kind']]}\nPrice: {price}"
-    if quantity < 0.999:
-        portion = "half the position" if abs(quantity - 0.5) < 1e-9 else f"{quantity * 100:.0f}% of the position"
-        from app.config import get_settings
-        if get_settings().trade_history_move_stop_to_entry_after_tp1:
-            stop_rule = f"After TP1, the stop moves to entry at {price_fmt(entry)}."
-        else:
-            stop_rule = f"The stop stays at its original level, {price_fmt(stop)}."
-        return f"{tag} +{trade_r:.1f}R on {portion} (+{gained:.1f}R banked). {stop_rule}\nPrice: {price_fmt(float(event['price']))}"
-    return f"{tag} +{gained:.1f}R\nPrice: {price_fmt(float(event['price']))}"
+    price = float(event.get("price") or 0)
+    quantity_value = event.get("quantity")
+    quantity = float(1 if quantity_value is None else quantity_value)
+    kind = str(event.get("event_kind") or event.get("event_type") or "").upper()
+    event_type = {"STOP_LOSS": "STOP", "TIME_EXIT": "EXPIRED"}.get(kind, kind)
+    no_entry = event_type == "EXPIRED" and quantity == 0
+    raw_r = 0.0 if no_entry else r_multiple(entry, stop, price, side)
+    rendered = {
+        "event_type": event_type,
+        "pair": event.get("symbol") or event.get("pair") or "",
+        "side": side,
+        "opened_at": (event.get("opened_at") or event.get("created_at")
+                      or event.get("event_at") or datetime.now(UTC)),
+        "stop_loss": stop,
+        "tp1": event.get("take_profit_1") or event.get("tp1") or 0,
+        "tp2": event.get("take_profit_2") or event.get("tp2") or 0,
+        "tp3": event.get("tp3"),
+        "r_multiple": raw_r,
+        "banked_r": float(event.get("banked_r", raw_r * quantity) or 0),
+        "realized_r": float(event.get("realized_r", event.get("banked_r", raw_r * quantity)) or 0),
+        "tps_hit": int(event.get("tps_hit") or 0),
+        "no_entry": no_entry,
+    }
+    now = datetime.now(UTC)
+    if event_type == "TP1":
+        return format_tp1(rendered, now)
+    if event_type in {"TP2", "TP3"}:
+        return format_final_tp(rendered, this_week_scoreboard(), now)
+    if event_type == "STOP":
+        return format_stop(rendered, now)
+    if event_type == "EXPIRED":
+        return format_expiry(rendered, now)
+    raise ValueError(f"Unsupported crypto outcome event: {kind}")
 
 
 def format_forex_alert(signal: dict) -> str:
