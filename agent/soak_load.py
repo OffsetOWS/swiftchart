@@ -18,10 +18,12 @@ from trading_agent.service import TradingAgentService
 from trading_agent.tools import SwiftChartReadOnlyTools
 
 CRYPTO_SYMBOLS_PER_GATE = 20
+UNSUPPORTED_SOAK_CRYPTO_SYMBOLS = frozenset({"0GUSDT"})  # lifecycle-only fixture has no agent price context
 
 
 def build_crypto_questions(symbols, count=100):
-    selected = list(dict.fromkeys(symbols))[:CRYPTO_SYMBOLS_PER_GATE]
+    selected = [symbol for symbol in dict.fromkeys(symbols)
+                if symbol not in UNSUPPORTED_SOAK_CRYPTO_SYMBOLS][:CRYPTO_SYMBOLS_PER_GATE]
     if len(selected) < CRYPTO_SYMBOLS_PER_GATE:
         raise ValueError('Release gate requires twenty supported API crypto symbols')
     return [f'{selected[index % len(selected)]} levels' for index in range(count)], selected

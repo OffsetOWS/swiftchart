@@ -5,10 +5,11 @@ from agent.soak_load import build_crypto_questions, non_gating_forex_questions
 
 
 def test_release_gate_uses_100_crypto_levels_questions():
-    symbols = [f'COIN{i}USDT' for i in range(25)]
+    symbols = ['0GUSDT', *[f'COIN{i}USDT' for i in range(25)]]
     questions, selected = build_crypto_questions(symbols, 100)
     assert len(questions) == 100
-    assert selected == symbols[:20]
+    assert selected == symbols[1:21]
+    assert '0GUSDT' not in selected
     assert all(text.endswith(' levels') for text in questions)
     assert all(questions.count(f'{symbol} levels') == 5 for symbol in selected)
     assert not any(text.startswith(('EUR', 'GBP', 'USD', 'AUD', 'NZD')) for text in questions)
