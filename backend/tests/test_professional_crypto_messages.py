@@ -179,10 +179,11 @@ def test_tp_outbox_alert_shows_trade_r_realized_r_and_actual_default_stop_rule(m
         "setup_family": "trend_continuation", "event_kind": "TP1", "symbol": "FETUSDT",
         "direction": "SHORT", "price": 0.107043, "quantity": .5,
         "entry_zone_low": 0.10959, "entry_zone_high": 0.10991, "stop_loss": 0.111437,
-        "price_decimals": 5,
+        "take_profit_2": 0.10469, "opened_at": "2026-11-29T10:00:00+00:00",
     })
-    assert message == (
-        "🔴 Trend short FET/USDT hit TP1 ✅ +1.6R on half the position (+0.8R banked). "
-        "The stop stays at its original level, 0.11144.\nPrice: 0.10704"
-    )
+    assert message.startswith("🎯 TP1 HIT · FET/USDT 🔴 SHORT")
+    assert "💰 +1.6R · half closed, +0.8R banked" in message
+    assert "TP2 next → 0.10469" in message
+    assert "🛡 SL 0.111437" in message
+    assert "%" not in message and "Price:" not in message
     assert "91" not in message
