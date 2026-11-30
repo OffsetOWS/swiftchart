@@ -18,6 +18,9 @@ Only the Supabase anon key belongs in the frontend. Do not add Google client sec
 Review `supabase/20261130_paid_plans.sql` before applying it to the live database.
 Run it as `postgres` in the Supabase SQL Editor after `profiles.sql`, only after
 the migration has been approved. Stage 1 does not enable checkout or bots.
+Stage 2 adds `supabase/20261130_payment_api.sql`; apply it after the approved
+Stage 1 migration. See `DEPLOYMENT.md` for backend configuration and endpoint
+contracts. Neither migration is applied automatically by the API.
 
 The migration adds:
 
@@ -42,7 +45,7 @@ dates are inferred for existing subscribers. Access checks in the later stages
 must require an allowed tier, `active` status, and a future expiry timestamp;
 an old `active` status without dates must not grant access.
 
-### Required Stage 2 payment behavior
+### Stage 2 payment behavior
 
 Checkout creates an intent for the authenticated user and selected plan. The
 service must generate the quoted amount using exact decimal/integer arithmetic:
@@ -55,9 +58,9 @@ created in the last 24 hours, across **all statuses**, including the exact
 24-hour cutoff. The `(quoted_amount, created_at)` index supports that lookup.
 The partial unique index additionally prevents reusing an amount still held
 by any open intent. On a collision the service tries a new random suffix,
-returning a clear error if its bounded retries are exhausted. Stage 2 must use
-this service/RPC rather than directly inserting quotes or doing a separate
-cooldown lookup followed by an insert.
+returning a clear error if its bounded retries are exhausted. The backend
+checkout route uses this service/RPC rather than directly inserting quotes or
+doing a separate cooldown lookup followed by an insert.
 
 The on-chain verifier must use an **exact** received amount, the configured
 Base USDC contract, recipient, receipt success, and confirmation count. Fetch
@@ -101,10 +104,13 @@ state, associate/verify the payment, mark the intent `paid` with `paid_at` and
 `payment_id`, and activate only its owner. Recheck expiry against block time,
 even if the expiry sweep has changed the intent to `expired` in the meantime.
 The database rejects mismatched ownership/plan/quote, missing/out-of-window
-block timestamps, and two verified payments for one intent. The supporting
-service handles quote reservation and historical matching; Stage 2 must still
-implement on-chain verification and atomic intent consumption/subscription
-activation, with API-level front-running and pending-resubmission tests.
+block timestamps, and two verified payments for one intent. Stage 2 implements
+on-chain verification in `backend/app/services/base_payments.py` and settlement
+through `record_payment_decision()` in `20261130_payment_api.sql`. That service-only
+RPC locks the hash, matched intent and profile, then verifies the payment,
+consumes the intent and activates the profile in a single transaction. It returns
+existing verified results idempotently and allows automatic reverification only
+for pending hashes. Admin approval/rejection uses the same transaction boundary.
 
 The daily worker must call both expiry sweeps. The intent sweep changes only
 elapsed `open` intents to `expired`, preserving all historical records. It is
@@ -187,7 +193,11 @@ owner attribution, late verification of on-time transfers, out-of-window
 transfers, historical amount reuse, admin audit requirements, pending-row
 updates, code expiry/consumption and expiry RPC permissions/behavior. Service
 tests verify cooldown collision retries and block-time matching. Attribution
-tests exercise the database
-boundary; API-level activation tests are required when Stage 2 is implemented.
+tests exercise the database boundary. The Stage 2 pytest suite in
+`backend/tests/test_payments_api.py` tests receipt decoding, auth, ownership,
+retries, admin handling and entitlement, and runs
+`supabase/tests/payment_api.test.mjs` against real PostgreSQL for atomic activation,
+renewals/upgrades, idempotency, permissions and rollback. Its runtime setup is
+documented in `DEPLOYMENT.md`.
 The `Paid plans database` GitHub Actions workflow runs the same checks. These
 tests do not replace validation on a Supabase staging project before rollout.

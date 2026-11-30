@@ -37,6 +37,128 @@ Stage 2/4 gates must check both active status and a future expiry at access time
 Stage 4 must translate an already-linked Telegram chat's unique-constraint
 conflict into a clear user message and roll back the link transaction.
 
+## Payment API: Stage 2
+
+The backend routes are implemented in `backend/app/routes/payments.py`. Keep
+checkout disabled until migrations and backend configuration have been applied
+and reviewed. This code change does not deploy or modify a live database.
+
+Apply the reviewed SQL as `postgres`, in this order:
+
+1. `supabase/profiles.sql` (initial setup only; its policies are not rerunnable).
+2. `supabase/20261130_paid_plans.sql` (approved Stage 1 schema).
+3. `supabase/20261130_payment_api.sql` (Stage 2 settlement and rate-limit RPCs).
+
+The Stage 2 migration is transactional and rerunnable. It adds no SQLite tables.
+The backend never applies SQL at startup. Both new RPCs are service-role only:
+`record_payment_decision` settles a payment and `consume_payment_rate_limit`
+shares per-user/IP counters between API processes. Normal frontend Supabase
+roles cannot call them or write billing records.
+
+Configure these backend variables in the root `.env` used by the VPS, or
+`backend/.env` if starting the API from that directory. Examples are in both
+corresponding `.env.example` files:
+
+The repository security hook requires `YOUR_*` placeholders for every value in
+these example files, including existing settings. Replace the placeholders with
+the documented values before starting the application.
+
+| Variable | Value/purpose |
+| --- | --- |
+| `SUPABASE_URL` | Project URL, `https://YOUR_PROJECT.supabase.co` |
+| `SUPABASE_ANON_KEY` | Auth API key; optional when using the service-role key as the Auth API key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Private backend service-role key for PostgREST; never a `VITE_` variable |
+| `ADMIN_USER_IDS` | Comma-separated Supabase Auth user UUIDs allowed to review payments |
+| `BASE_RPC_URL` | Private HTTPS Base **mainnet** JSON-RPC endpoint |
+| `BASE_USDC_ADDRESS` | `0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913` |
+| `BASE_MIN_CONFIRMATIONS` | Positive confirmation count; default `3`, inclusive of the mined block |
+| `PAYMENT_WALLET` | Receiving wallet; the existing SwiftChart wallet is `0xF5b655697DE8E1f053ABD64d303A94DfF7074175` |
+| `PAYMENTS_USER_RATE_LIMIT_PER_MINUTE` | Shared limit across all payment/plan endpoints for a user; default `30` |
+| `PAYMENTS_IP_RATE_LIMIT_PER_MINUTE` | Shared limit including unauthorized requests from a peer IP; default `60` |
+| `PAYMENTS_REQUEST_TIMEOUT_SECONDS` | Supabase/Base request timeout; default `10` seconds |
+
+The native Base USDC address was verified against
+[Circle's official contract list](https://developers.circle.com/stablecoins/usdc-contract-addresses)
+on 2026-11-30. The verifier requires that address and checks `eth_chainId = 8453`.
+It verifies successful receipts, canonical block hashes, confirmations and ERC-20
+Transfer logs, sums only native USDC transfers to the configured wallet, and
+uses the block's timestamp rather than verification time.
+
+Bearer sessions are verified by the project's Supabase Auth `/auth/v1/user`
+endpoint, following the server-side
+[getUser verification model](https://supabase.com/docs/reference/python/auth-getuser).
+There is no unsigned-JWT or development bypass. `SUPABASE_JWT_SECRET` is retained
+for existing configuration compatibility but is not required by payment auth.
+The Auth request's user bearer token never replaces the private database
+client's service credentials. Service credentials are never sent to Base RPC.
+
+The rate limiter uses the ASGI peer IP, not a request's raw `X-Forwarded-For`.
+With Nginx on this VPS, run Uvicorn with trusted proxy handling restricted to
+the actual proxy (for example, `--proxy-headers --forwarded-allow-ips=127.0.0.1`),
+replace forwarded headers at that proxy, and keep port 8000 bound to loopback.
+Do not configure a public backend to trust forwarded headers from every peer.
+
+All routes require `Authorization: Bearer <Supabase access token>`:
+
+| Method/path | Request/response |
+| --- | --- |
+| `POST /api/payments/intents` | `{plan}`; sweeps intents, reserves a quote through `reserve_payment_intent`, returns quote/expiry, network/token and wallet |
+| `POST /api/payments/submissions` | `{plan, transaction_hash, sender_wallet?}`; returns persisted verification status and reason |
+| `GET /api/payments/submissions/me` | Owner's payment rows; `limit` 1–100 (default 50), `offset` for pagination |
+| `GET /api/payments/admin/access` | `{is_admin}` from `ADMIN_USER_IDS` |
+| `GET /api/payments/admin/submissions` | Admin-only pending/needs-review rows; same pagination |
+| `POST /api/payments/admin/submissions/{id}/review` | Admin-only `{status: "approved" or "verified" or "rejected", review_note?, rejection_reason?}` |
+| `GET /api/me/plan` | `{plan, status, expires_at, days_left, telegram_linked}`; expiry checked at request time |
+
+Submission hashes are normalized to lowercase and validated as 32-byte hex.
+Checkout returns `409` without issuing a quote when the authenticated user's
+profile has not been created yet, and `503` if checkout configuration is missing.
+A pending hash is reverified on the same row. A verified hash returns its
+existing result without another extension. Rejected/needs-review hashes require
+admin review. If someone other than the beneficiary posts a hash, the API may
+verify it for the correct owner but returns only a generic status/hash response
+to the submitter; it does not expose the owner's ID, payment ID or profile.
+An optional sender-wallet hint never determines ownership or blocks a valid
+intent; sender metadata is derived from the transfer logs.
+
+An automatic activation requires a unique exact quote/block-time match. Missing,
+under/overpaid or out-of-window matches become `needs_review`. Unmined receipts,
+insufficient confirmations and transient canonical-block changes stay `pending`
+and can be retried. RPC/storage failures return a clear `503`, retain an existing
+pending row, and log the public transaction hash with the failure reason. A
+failed on-chain transaction is `rejected`.
+
+The settlement RPC serializes each hash, locks its intent and beneficiary profile,
+then updates the payment, marks the intent paid and grants the plan in one
+transaction. Another payment cannot consume the same intent. Any activation
+failure rolls back all three changes. Same-tier renewals and lower-tier purchases
+extend a currently active future expiry by 30 days at the purchased tier; a
+Basic-to-Pro upgrade starts 30 fresh days. Expired, free or null-dated profiles
+start a new 30-day term. Only `active` status **and** a future expiry confer
+entitlement; appropriate Basic/Pro tier checks remain required by consumers.
+
+Manual approval requires a nonblank `review_note`, records the allowlisted
+reviewer's UUID, and leaves `intent_id` null. Rejection requires a nonblank
+`rejection_reason`. A verified payment cannot be rejected or activated again.
+The Stage 3 admin UI must send these fields; the previous one-click approval
+without a note intentionally fails validation.
+
+Run focused checks without live credentials or the trading/scanner startup:
+
+```bash
+python3 -m pip install -r backend/requirements-payments-test.txt
+npm install --prefix /tmp/swiftchart-payments-db-test --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
+PYTHONPATH=backend SWIFTCHART_TEST_PGLITE=/tmp/swiftchart-payments-db-test/node_modules/@electric-sql/pglite/dist/index.js python3 -m pytest backend/tests/test_payments_api.py backend/tests/test_payment_intents.py -q
+node supabase/tests/paid_plans.test.mjs /tmp/swiftchart-payments-db-test/node_modules/@electric-sql/pglite/dist/index.js
+```
+
+`SWIFTCHART_TEST_PGLITE` is only a test-runner dependency path, not an application
+environment setting. The pytest suite mocks Base/Supabase HTTP and also runs
+the actual Stage 1/2 SQL in isolated PostgreSQL through PGlite. The CI workflow
+runs these checks. Validate the migrations/API on a Supabase staging project
+before a production rollout; neither checkout nor Telegram gates are enabled
+by this Stage 2 commit.
+
 The VPS runs:
 
 - React/Vite frontend, built into `frontend/dist` and served by Nginx.

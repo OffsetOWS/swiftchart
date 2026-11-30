@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from app.routes.payments import router as payments_router
 
 from app.config import get_settings
 from app.middleware.rate_limit import InMemoryRateLimitMiddleware
@@ -58,3 +59,4 @@ app.include_router(trade_history_router, prefix="/api", tags=["trade-history"])
 app.include_router(genlayer_router, prefix="/api", tags=["genlayer-ai"])
 app.include_router(market_intelligence_router, prefix="/api", tags=["market-intelligence"])
 app.include_router(forex_router, prefix="/api", tags=["forex"])
+app.include_router(payments_router, prefix="/api", tags=["payments"])
