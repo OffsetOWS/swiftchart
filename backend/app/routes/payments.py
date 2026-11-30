@@ -7,12 +7,12 @@ from uuid import UUID
 
 import httpx
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from app.services.base_payments import ADDRESS, BasePaymentVerifier, BaseUnavailableError
 from app.services.payment_config import BASE_USDC, PaymentSettings, get_payment_settings
 from app.services.payment_intents import PaymentIntentService, QuoteUnavailableError
-from app.services.payment_store import PaymentStore
+from app.services.payment_store import PaymentStore, subscription_active
 
 
 router = APIRouter()
@@ -40,6 +40,14 @@ class Review(BaseModel):
     status: Literal['approved', 'verified', 'rejected']
     rejection_reason: str | None = Field(default=None, max_length=2000)
     review_note: str | None = Field(default=None, max_length=2000)
+    beneficiary: UUID | None = Field(default=None, validation_alias=AliasChoices('beneficiary', 'p_beneficiary'))
+
+
+@router.on_event('startup')
+def log_payment_client_ip_source() -> None:
+    logging.getLogger('uvicorn.error').info(
+        'Payments client IP source: ASGI request.client.host; trusted Nginx/Uvicorn '
+        'normalization occurs upstream; raw forwarded headers are ignored by payments.')
 
 
 @dataclass
@@ -112,17 +120,26 @@ def visible_payment(payment: dict, user_id: str) -> dict:
 
 @router.post('/payments/intents', status_code=201)
 async def create_intent(body: IntentRequest, ctx: PaymentContext = Depends(payment_context)):
+    profiles = await ctx.store.query('profiles', {'select': 'id,plan,subscription_status,subscription_expires_at',
+                                                'id': f'eq.{ctx.user_id}', 'limit': '1'})
+    if not profiles:
+        raise HTTPException(409, 'Your profile is not ready. Sign in again or contact support before paying.')
+    active = subscription_active(profiles[0])
+    if active and profiles[0].get('plan') == 'pro' and body.plan == 'basic_monthly':
+        raise HTTPException(409, "You're on Pro. Renew Pro to extend it.")
+    fresh_upgrade = active and profiles[0].get('plan') == 'basic' and body.plan == 'pro_monthly'
     if (not ADDRESS.fullmatch(ctx.settings.payment_wallet)
         or ctx.settings.base_usdc_address.lower() != BASE_USDC
         or not ctx.settings.base_rpc_url.get_secret_value()):
         raise HTTPException(503, 'Base checkout is not configured correctly.')
-    if not await ctx.store.query('profiles', {'select': 'id', 'id': f'eq.{ctx.user_id}', 'limit': '1'}):
-        raise HTTPException(409, 'Your profile is not ready. Sign in again or contact support before paying.')
     try:
         row = await PaymentIntentService(ctx.store.client).create_intent(ctx.user_id, body.plan)
     except QuoteUnavailableError as exc:
         raise HTTPException(409, str(exc)) from exc
-    return {**row, 'network': 'Base', 'token': 'USDC', 'wallet_address': ctx.settings.payment_wallet}
+    return {**row, 'network': 'Base', 'token': 'USDC', 'wallet_address': ctx.settings.payment_wallet,
+            'upgrade_starts_fresh_term': fresh_upgrade,
+            'upgrade_message': ('Upgrading to Pro starts a fresh 30-day Pro term. '
+                                'Unused Basic days are not carried over.') if fresh_upgrade else None}
 
 
 @router.post('/payments/submissions')
@@ -182,8 +199,12 @@ async def admin_access(ctx: PaymentContext = Depends(payment_context)):
 async def admin_submissions(limit: int = Query(default=50, ge=1, le=100), offset: int = Query(default=0, ge=0),
                             ctx: PaymentContext = Depends(payment_context)):
     require_admin(ctx)
-    return await ctx.store.query('payments', {'select': '*', 'status': 'in.(pending,needs_review)',
+    rows = await ctx.store.query('payments', {'select': '*', 'status': 'in.(pending,needs_review)',
         'order': 'submitted_at.asc', 'limit': str(limit), 'offset': str(offset)})
+    if not rows:
+        return []
+    context = await ctx.store.rpc('payment_review_context', {'p_payment_ids': [row['id'] for row in rows]})
+    return [{**row, **context.get(row['id'], {'claimants': [], 'closest_intents': []})} for row in rows]
 
 
 @router.post('/payments/admin/submissions/{payment_id}/review')
@@ -197,12 +218,20 @@ async def review(payment_id: UUID, body: Review, ctx: PaymentContext = Depends(p
     decision = 'verified' if body.status in ('approved', 'verified') else 'rejected'
     if decision == 'verified' and not (body.review_note or '').strip():
         raise HTTPException(422, 'Manual approval requires a review note.')
+    if decision == 'verified':
+        if body.beneficiary is None:
+            raise HTTPException(422, 'Manual approval requires an explicit beneficiary.')
+        if not await ctx.store.query('profiles', {'select': 'id', 'id': f'eq.{body.beneficiary}', 'limit': '1'}):
+            raise HTTPException(422, 'Beneficiary has no profile.')
+        if row['status'] == 'verified' and row['user_id'] != str(body.beneficiary):
+            raise HTTPException(409, 'A verified payment cannot be reassigned.')
     if decision == 'rejected' and not (body.rejection_reason or '').strip():
         raise HTTPException(422, 'Rejection requires a reason.')
     logger.info('payment tx=%s decision=pending reason=admin_review_requested actor=%s', row['transaction_hash'], ctx.user_id)
     result = await ctx.store.decide({'p_submitter': row['user_id'], 'p_plan': row['plan'],
         'p_transaction_hash': row['transaction_hash'], 'p_status': decision,
-        'p_reviewed_by': ctx.user_id, 'p_review_note': body.review_note, 'p_reason': body.rejection_reason})
+        'p_reviewed_by': ctx.user_id, 'p_review_note': body.review_note, 'p_reason': body.rejection_reason,
+        'p_beneficiary': str(body.beneficiary) if decision == 'verified' else None})
     logger.info('payment tx=%s decision=%s reason=admin_review actor=%s', row['transaction_hash'], result['status'], ctx.user_id)
     return result
 

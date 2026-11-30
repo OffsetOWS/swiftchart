@@ -21,6 +21,9 @@ the migration has been approved. Stage 1 does not enable checkout or bots.
 Stage 2 adds `supabase/20261130_payment_api.sql`; apply it after the approved
 Stage 1 migration. See `DEPLOYMENT.md` for backend configuration and endpoint
 contracts. Neither migration is applied automatically by the API.
+The Stage 2 review adds `supabase/20261130_payment_review.sql`; run it last. It
+adds claimant history and review evidence, replaces the settlement signature
+with an explicit manual beneficiary, and protects active Pro from downgrade.
 
 The migration adds:
 
@@ -58,7 +61,9 @@ created in the last 24 hours, across **all statuses**, including the exact
 24-hour cutoff. The `(quoted_amount, created_at)` index supports that lookup.
 The partial unique index additionally prevents reusing an amount still held
 by any open intent. On a collision the service tries a new random suffix,
-returning a clear error if its bounded retries are exhausted. The backend
+returning a clear error if its bounded retries are exhausted. Active Pro users
+cannot obtain a Basic quote. Basic-to-Pro checkout returns a fresh-term flag and
+message explaining that unused Basic days are not carried over. The backend
 checkout route uses this service/RPC rather than directly inserting quotes or
 doing a separate cooldown lookup followed by an insert.
 
@@ -88,8 +93,11 @@ Never automatically activate a plan for an unmatched hash. Nullable intent
 links are retained for explicit admin review, not an automatic-payment fallback.
 An admin approval without an exact match must keep `intent_id` null, set
 `reviewed_by` to the authenticated allowlisted admin, and record a nonblank
-`review_note` explaining the override. The database checks reviewer and note;
-Stage 2 must verify admin authorization and must not fabricate an intent match.
+`review_note` explaining the override. The admin must explicitly choose a
+`beneficiary`; the RPC requires `p_beneficiary` and checks that this user has a
+profile. It never infers the beneficiary from who submitted first. The review
+migration drops the obsolete settlement overload so it cannot bypass this rule.
+The API verifies admin authorization and never fabricates an intent match.
 
 Re-posting a hash whose stored status is `pending` must lock and reverify that
 existing row, retaining its ID rather than inserting a duplicate or returning
@@ -111,6 +119,23 @@ RPC locks the hash, matched intent and profile, then verifies the payment,
 consumes the intent and activates the profile in a single transaction. It returns
 existing verified results idempotently and allows automatic reverification only
 for pending hashes. Admin approval/rejection uses the same transaction boundary.
+Same-tier renewals extend the active term. Basic-to-Pro starts a fresh term;
+Basic payments for active Pro become `needs_review` without changing the Pro
+profile or consuming the intent, including Basic quotes issued before an upgrade.
+
+`payment_claims` retains one timestamped row per payment/submitter pair, including
+repeat submissions of pending, needs-review, rejected and verified hashes.
+Users can select their own claims; only the service role writes. Claim recording
+occurs before terminal-row early returns. Admin review itself does not add a
+claim. Historical payment owners are not backfilled as inferred claimants.
+
+The admin queue enriches payment rows through the service-only
+`payment_review_context` RPC: all claimants and up to five intents with windows
+overlapping the block time ±1 hour, ordered by amount difference and then time.
+Candidates include owner, plan, quote and window, and are contextual evidence
+rather than automatic matches. Sender, received amount and block timestamp stay
+on the payment row. Stage 3 must require the admin to choose a beneficiary and
+provide a note; it must not preselect the original row owner or first claimant.
 
 The daily worker must call both expiry sweeps. The intent sweep changes only
 elapsed `open` intents to `expired`, preserving all historical records. It is

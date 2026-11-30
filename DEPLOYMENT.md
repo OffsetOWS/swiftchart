@@ -48,12 +48,23 @@ Apply the reviewed SQL as `postgres`, in this order:
 1. `supabase/profiles.sql` (initial setup only; its policies are not rerunnable).
 2. `supabase/20261130_paid_plans.sql` (approved Stage 1 schema).
 3. `supabase/20261130_payment_api.sql` (Stage 2 settlement and rate-limit RPCs).
+4. `supabase/20261130_payment_review.sql` (claims, explicit beneficiaries and Pro protection).
 
 The Stage 2 migration is transactional and rerunnable. It adds no SQLite tables.
-The backend never applies SQL at startup. Both new RPCs are service-role only:
-`record_payment_decision` settles a payment and `consume_payment_rate_limit`
-shares per-user/IP counters between API processes. Normal frontend Supabase
-roles cannot call them or write billing records.
+The backend never applies SQL at startup. Settlement, rate-limit and admin-context
+RPCs are service-role only. `record_payment_decision` settles payments,
+`consume_payment_rate_limit` shares counters between API processes, and
+`payment_review_context` supplies review evidence. Normal frontend Supabase roles
+cannot call these RPCs or write billing records.
+
+Apply the review migration before deploying the revised API. It removes the
+obsolete settlement overload that permitted approval without a beneficiary and
+reloads PostgREST's schema cache. Always replay migrations in order, including
+the review migration, when recreating a database or reapplying Stage 2 SQL.
+`payment_claims` records each distinct authenticated submitter on accepted hash
+submissions, including repeat submissions of terminal payments. Claims start
+with this revision; old payment owners are not backfilled as claimants because
+ownership is not proof of who originally submitted a hash.
 
 Configure these backend variables in the root `.env` used by the VPS, or
 `backend/.env` if starting the API from that directory. Examples are in both
@@ -98,16 +109,59 @@ the actual proxy (for example, `--proxy-headers --forwarded-allow-ips=127.0.0.1`
 replace forwarded headers at that proxy, and keep port 8000 bound to loopback.
 Do not configure a public backend to trust forwarded headers from every peer.
 
+### Vercel rewrites and client-IP attribution
+
+For `browser -> Vercel rewrite -> Nginx -> Uvicorn`, Nginx must restore the real
+client address from a Vercel-supplied forwarded header. Otherwise Vercel's egress
+address becomes the payment IP bucket and unrelated users share the limit.
+Vercel documents its client-IP headers, including `X-Vercel-Forwarded-For`, in
+[request headers](https://vercel.com/docs/headers/request-headers).
+
+Restrict origin access and Nginx's trusted source list to the **verified Vercel
+egress networks for this rewrite path**. Confirm the header at the origin for
+that path; its name alone does not authenticate a sender. Never use
+`set_real_ip_from 0.0.0.0/0` or `::/0`. The following example assumes the verified
+allowlist is installed separately, as `set_real_ip_from <verified CIDR>;` entries:
+
+```nginx
+# In the API server block. Populate this file only with verified Vercel sources.
+include /etc/nginx/snippets/verified-vercel-egress.conf;
+real_ip_header X-Vercel-Forwarded-For;
+real_ip_recursive on;
+
+location /api/ {
+    proxy_pass http://127.0.0.1:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $remote_addr;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+This uses Nginx's [real-IP module](https://nginx.org/en/docs/http/ngx_http_realip_module.html)
+to replace the address only for trusted peers, then overwrites the upstream
+forwarded header with the resulting address. Uvicorn must trust only Nginx's
+loopback connection as described above. Before rollout, check that two external
+clients through the rewrite produce different client addresses at Nginx/Uvicorn,
+and that a direct origin request with forged forwarding headers cannot change
+its address. Do not enable header trust until the Vercel origin sources have
+been verified for this deployment.
+
+Startup logs `Payments client IP source: ASGI request.client.host` and explains
+that normalization occurs upstream. The API does not infer Vercel authenticity
+from a raw header. This line identifies the application's source; the two-client
+check verifies the deployment actually supplies distinct client addresses.
+
 All routes require `Authorization: Bearer <Supabase access token>`:
 
 | Method/path | Request/response |
 | --- | --- |
-| `POST /api/payments/intents` | `{plan}`; sweeps intents, reserves a quote through `reserve_payment_intent`, returns quote/expiry, network/token and wallet |
+| `POST /api/payments/intents` | `{plan}`; sweeps/reserves a quote, returns wallet/network/token plus `upgrade_starts_fresh_term` and `upgrade_message` |
 | `POST /api/payments/submissions` | `{plan, transaction_hash, sender_wallet?}`; returns persisted verification status and reason |
 | `GET /api/payments/submissions/me` | Owner's payment rows; `limit` 1–100 (default 50), `offset` for pagination |
 | `GET /api/payments/admin/access` | `{is_admin}` from `ADMIN_USER_IDS` |
-| `GET /api/payments/admin/submissions` | Admin-only pending/needs-review rows; same pagination |
-| `POST /api/payments/admin/submissions/{id}/review` | Admin-only `{status: "approved" or "verified" or "rejected", review_note?, rejection_reason?}` |
+| `GET /api/payments/admin/submissions` | Admin-only pending/needs-review rows with claimants, on-chain evidence and closest intent candidates; same pagination |
+| `POST /api/payments/admin/submissions/{id}/review` | Admin-only `{status: "approved" or "verified" or "rejected", beneficiary?, review_note?, rejection_reason?}`; approval requires beneficiary and note |
 | `GET /api/me/plan` | `{plan, status, expires_at, days_left, telegram_linked}`; expiry checked at request time |
 
 Submission hashes are normalized to lowercase and validated as 32-byte hex.
@@ -131,17 +185,35 @@ failed on-chain transaction is `rejected`.
 The settlement RPC serializes each hash, locks its intent and beneficiary profile,
 then updates the payment, marks the intent paid and grants the plan in one
 transaction. Another payment cannot consume the same intent. Any activation
-failure rolls back all three changes. Same-tier renewals and lower-tier purchases
-extend a currently active future expiry by 30 days at the purchased tier; a
-Basic-to-Pro upgrade starts 30 fresh days. Expired, free or null-dated profiles
+failure rolls back all three changes. Same-tier renewals extend a currently
+active future expiry by 30 days. Active Pro users requesting a Basic quote get
+`409` with "You're on Pro. Renew Pro to extend it." If an older Basic quote is
+paid after a Pro upgrade, settlement returns `needs_review`, leaves the Pro term
+unchanged and does not consume the intent. Manual approval also cannot silently
+downgrade active Pro. A Basic-to-Pro upgrade starts 30 fresh days; the intent
+response exposes `upgrade_starts_fresh_term` and `upgrade_message` so Stage 3
+can disclose before payment that unused Basic days are not carried over.
+Expired, free or null-dated profiles
 start a new 30-day term. Only `active` status **and** a future expiry confer
 entitlement; appropriate Basic/Pro tier checks remain required by consumers.
 
-Manual approval requires a nonblank `review_note`, records the allowlisted
-reviewer's UUID, and leaves `intent_id` null. Rejection requires a nonblank
-`rejection_reason`. A verified payment cannot be rejected or activated again.
-The Stage 3 admin UI must send these fields; the previous one-click approval
-without a note intentionally fails validation.
+Manual approval requires `beneficiary` (also accepted as `p_beneficiary`) and a
+nonblank `review_note`, records the allowlisted reviewer's UUID, and leaves
+`intent_id` null. The RPC's `p_beneficiary` determines who is credited, regardless
+of the first submitter or previous payment-row owner. The beneficiary must have
+a profile; this is checked again inside the transaction. A verified payment
+cannot be rejected, reassigned or activated again. Rejection requires a nonblank
+`rejection_reason` and does not require a beneficiary.
+
+Admin queue rows include `claimants` (`user_id`, `claimed_at`) alongside
+`sender_wallet`, `received_amount`, and `block_timestamp`. `closest_intents`
+contains up to five candidates whose payment windows intersect the block time
+±1 hour, ranked by absolute quote/received-amount difference, then creation-time
+distance and ID. Candidates include `owner`, `plan`, `quoted_amount`, `created_at`,
+`expires_at` and `status`. Missing block time or received amount yields no
+candidates. Claims and proximity are evidence for investigation, not ownership
+proof. Stage 3 must require an explicit beneficiary selection and note rather
+than defaulting to the first claimant or existing payment-row owner.
 
 Run focused checks without live credentials or the trading/scanner startup:
 

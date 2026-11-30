@@ -37,6 +37,7 @@ class FakeServices:
     def __init__(self):
         self.calls = []
         self.rows = []
+        self.claims = {}
         self.rate_denied = None
         self.auth_status = 200
         self.rpc_error = False
@@ -72,7 +73,15 @@ class FakeServices:
         if path.endswith('/sweep_expired_payment_intents'):
             return httpx.Response(200, json=1)
         if path.endswith('/reserve_payment_intent'):
-            return httpx.Response(200, json=[{**self.intent, 'user_id': body['p_user_id'], 'quoted_amount': body['p_quoted_amount']}])
+            return httpx.Response(200, json=[{**self.intent, 'user_id': body['p_user_id'], 'plan': body['p_plan'],
+                                            'quoted_amount': body['p_quoted_amount']}])
+        if path.endswith('/payment_review_context'):
+            return httpx.Response(200, json={row['id']: {
+                'claimants': [{'user_id': user, 'claimed_at': MINED.isoformat()} for user in self.claims.get(row['id'], [])],
+                'closest_intents': [{'owner': self.intent['user_id'], 'plan': self.intent['plan'],
+                    'quoted_amount': self.intent['quoted_amount'], 'created_at': self.intent['created_at'],
+                    'expires_at': self.intent['expires_at']}] if self.intent else []}
+                for row in self.rows if row['id'] in body['p_payment_ids']})
         if path.endswith('/record_payment_decision'):
             # Route tests assert which atomic RPC is called; the real SQL tests
             # below independently verify locking, activation and rollback.
@@ -81,12 +90,21 @@ class FakeServices:
                 row = {'id': PAYMENT, 'user_id': body['p_submitter'], 'plan': body['p_plan'],
                     'transaction_hash': body['p_transaction_hash'], 'status': 'pending'}
                 self.rows.append(row)
+            if not body.get('p_reviewed_by'):
+                self.claims.setdefault(row['id'], set()).add(body['p_submitter'])
+                if row['status'] in ('verified', 'rejected', 'needs_review'):
+                    return httpx.Response(200, json=row)
             if row['status'] != 'verified':
                 row.update(status=body['p_status'], rejection_reason=body.get('p_reason'))
+                for key in ('sender_wallet', 'received_amount', 'block_timestamp'):
+                    if body.get('p_' + key) is not None:
+                        row[key] = body['p_' + key]
                 if body.get('p_intent_id'):
                     row.update(user_id=self.intent['user_id'], plan=self.intent['plan'], intent_id=self.intent['id'])
                 if body.get('p_reviewed_by'):
                     row.update(reviewed_by=body['p_reviewed_by'], review_note=body.get('p_review_note'), intent_id=None)
+                    if body['p_status'] == 'verified':
+                        row['user_id'] = body['p_beneficiary']
             return httpx.Response(200, json=row)
         if path.endswith('/payment_intents'):
             q = request.url.params
@@ -307,7 +325,8 @@ def test_admin_review_is_audited_and_atomic(api, status):
     services.receipt['logs'] = [transfer(1)]
     assert post(client).json()['status'] == 'needs_review'
     response = client.post(f'/api/payments/admin/submissions/{PAYMENT}/review', headers={'Authorization': 'Bearer admin'},
-        json={'status': status, 'review_note': 'Inspected transfer', 'rejection_reason': 'Wrong amount' if status == 'rejected' else None})
+        json={'status': status, 'review_note': 'Inspected transfer', 'beneficiary': ALICE,
+              'rejection_reason': 'Wrong amount' if status == 'rejected' else None})
     assert response.status_code == 200
     assert response.json()['reviewed_by'] == ADMIN and response.json()['intent_id'] is None
     assert response.json()['status'] == ('verified' if status == 'approved' else 'rejected')
@@ -354,6 +373,95 @@ def test_checkout_requires_a_profile_before_the_user_pays(api):
     response = client.post('/api/payments/intents', headers={'Authorization': 'Bearer alice'}, json={'plan': 'basic_monthly'})
     assert response.status_code == 409
     assert not any(request.url.path.endswith('/reserve_payment_intent') for request, _ in services.calls)
+
+
+def test_active_pro_cannot_request_a_basic_quote(api):
+    client, services, _ = api
+    services.profile['plan'] = 'pro'
+    response = client.post('/api/payments/intents', headers={'Authorization': 'Bearer alice'}, json={'plan': 'basic_monthly'})
+    assert response.status_code == 409
+    assert response.json()['detail'] == "You're on Pro. Renew Pro to extend it."
+    assert not any(request.url.path.endswith('/reserve_payment_intent') for request, _ in services.calls)
+
+
+@pytest.mark.parametrize('status,expiry', [('expired', '2000-01-01T00:00:00Z'),
+    ('active', None), ('free', '2099-01-01T00:00:00Z'), ('active', '2000-01-01T00:00:00Z')])
+def test_only_an_active_future_pro_term_blocks_basic(api, status, expiry):
+    client, services, _ = api
+    services.profile.update(plan='pro', subscription_status=status, subscription_expires_at=expiry)
+    assert client.post('/api/payments/intents', headers={'Authorization': 'Bearer alice'}, json={'plan': 'basic_monthly'}).status_code == 201
+
+
+@pytest.mark.parametrize('current,status,requested,warning', [
+    ('basic', 'active', 'pro_monthly', True), ('basic', 'expired', 'pro_monthly', False),
+    ('basic', 'active', 'basic_monthly', False), ('pro', 'active', 'pro_monthly', False)])
+def test_checkout_discloses_a_fresh_basic_to_pro_term(api, current, status, requested, warning):
+    client, services, _ = api
+    services.profile.update(plan=current, subscription_status=status)
+    response = client.post('/api/payments/intents', headers={'Authorization': 'Bearer alice'}, json={'plan': requested})
+    assert response.status_code == 201
+    assert response.json()['upgrade_starts_fresh_term'] is warning
+    if warning:
+        assert 'fresh 30-day Pro term' in response.json()['upgrade_message']
+        assert 'not carried over' in response.json()['upgrade_message']
+    else:
+        assert response.json()['upgrade_message'] is None
+
+
+def test_off_amount_first_submitter_does_not_choose_the_manual_beneficiary(api):
+    client, services, _ = api
+    services.receipt['logs'] = [transfer(9_990_300)]
+    assert post(client, token='bob').json()['status'] == 'needs_review'
+    assert post(client, token='alice').json()['status'] == 'needs_review'
+    queue = client.get('/api/payments/admin/submissions', headers={'Authorization': 'Bearer admin'}).json()
+    assert {claim['user_id'] for claim in queue[0]['claimants']} == {ALICE, BOB}
+    assert queue[0]['sender_wallet'] == SENDER
+    assert queue[0]['received_amount'] == '9.990300'
+    assert queue[0]['block_timestamp'] == MINED.isoformat()
+    assert queue[0]['closest_intents'][0]['owner'] == ALICE
+    assert queue[0]['closest_intents'][0]['quoted_amount'] == '9.990347'
+    response = client.post(f'/api/payments/admin/submissions/{PAYMENT}/review', headers={'Authorization': 'Bearer admin'},
+        json={'status': 'approved', 'p_beneficiary': ALICE, 'review_note': 'Confirmed payer and near quote'})
+    assert response.status_code == 200
+    assert response.json()['user_id'] == ALICE and response.json()['intent_id'] is None
+    payload = [body for request, body in services.calls if request.url.path.endswith('/record_payment_decision')][-1]
+    assert payload['p_beneficiary'] == ALICE
+    assert payload['p_submitter'] == BOB  # original row owner is explicitly overridden
+
+
+def test_approval_requires_beneficiary_even_with_a_valid_note(api):
+    client, services, _ = api
+    services.receipt = None
+    post(client)
+    response = client.post(f'/api/payments/admin/submissions/{PAYMENT}/review', headers={'Authorization': 'Bearer admin'},
+                           json={'status': 'approved', 'review_note': 'Checked transfer'})
+    assert response.status_code == 422 and 'beneficiary' in response.json()['detail']
+
+
+def test_approval_rejects_a_beneficiary_without_a_profile(api):
+    client, services, _ = api
+    services.receipt = None
+    post(client)
+    services.profile = None
+    response = client.post(f'/api/payments/admin/submissions/{PAYMENT}/review', headers={'Authorization': 'Bearer admin'},
+                           json={'status': 'approved', 'review_note': 'Checked transfer', 'beneficiary': BOB})
+    assert response.status_code == 422 and 'no profile' in response.json()['detail']
+
+
+def test_repeat_submitters_are_claimants_even_after_verification(api):
+    client, services, _ = api
+    post(client)
+    assert post(client, token='bob').json()['status'] == 'verified'
+    assert services.claims[PAYMENT] == {ALICE, BOB}
+
+
+def test_startup_logs_the_authoritative_client_ip_source(caplog):
+    app = FastAPI()
+    app.include_router(payments.router, prefix='/api')
+    with caplog.at_level(logging.INFO, logger='uvicorn.error'), TestClient(app):
+        pass
+    assert 'Payments client IP source: ASGI request.client.host' in caplog.text
+    assert 'raw forwarded headers are ignored' in caplog.text
 
 
 def test_postgres_settlement_transactions():

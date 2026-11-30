@@ -4,6 +4,12 @@ import math
 import httpx
 
 
+def subscription_active(profile: dict) -> bool:
+    expires_at = profile.get('subscription_expires_at')
+    expiry = datetime.fromisoformat(expires_at.replace('Z', '+00:00')) if expires_at else None
+    return profile.get('subscription_status') == 'active' and expiry is not None and expiry > datetime.now(UTC)
+
+
 class PaymentStore:
     def __init__(self, client: httpx.AsyncClient):
         self.client = client
@@ -43,7 +49,7 @@ class PaymentStore:
         expires_at = row.get('subscription_expires_at')
         expiry = datetime.fromisoformat(expires_at.replace('Z', '+00:00')) if expires_at else None
         now = datetime.now(UTC)
-        active = row.get('subscription_status') == 'active' and expiry is not None and expiry > now
+        active = subscription_active(row)
         status = 'active' if active else ('expired' if row.get('subscription_status') in {'active', 'expired'} else 'free')
         return {'plan': row.get('plan'), 'status': status, 'expires_at': expires_at,
                 'days_left': max(0, math.ceil((expiry - now).total_seconds() / 86400)) if active else 0,
