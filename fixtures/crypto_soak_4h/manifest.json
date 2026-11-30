@@ -1,0 +1,68 @@
+{
+  "title": "Frozen offline crypto soak 4h candle fixtures",
+  "frozen_database_snapshot": "2026-11-25",
+  "frozen_soak_error_trade_ids": [
+    36831,
+    38212,
+    38219,
+    38248,
+    38269,
+    39635,
+    39876,
+    39880,
+    40250,
+    40464
+  ],
+  "source": "Binance USD-M Futures public kline archive",
+  "source_endpoint": "https://data.binance.vision/data/futures/um/{monthly|daily}/klines/{symbol}/4h/{archive}.zip",
+  "interval": "4h",
+  "coverage_note": "Each pair spans from the first 4h candle open after its earliest listed signal creation through the latest listed signal 48-hour lifecycle horizon. End is exclusive. All 10 signal windows were checked against the Binance USD-M archive; no signal IDs were excluded. The generator rejects gaps and does not synthesize candles.",
+  "excluded_trade_ids": [],
+  "pairs": [
+    {
+      "symbol": "0GUSDT",
+      "start": "2026-11-13T12:00:00Z",
+      "end": "2026-11-15T12:00:00Z",
+      "trade_ids": [
+        40464
+      ]
+    },
+    {
+      "symbol": "GRAMUSDT",
+      "start": "2026-08-21T08:00:00Z",
+      "end": "2026-11-05T08:00:00Z",
+      "trade_ids": [
+        36831,
+        39635,
+        39880
+      ]
+    },
+    {
+      "symbol": "INJUSDT",
+      "start": "2026-10-02T20:00:00Z",
+      "end": "2026-11-11T20:00:00Z",
+      "trade_ids": [
+        38269,
+        39876,
+        40250
+      ]
+    },
+    {
+      "symbol": "MEGAUSDT",
+      "start": "2026-10-01T08:00:00Z",
+      "end": "2026-10-03T12:00:00Z",
+      "trade_ids": [
+        38212,
+        38219
+      ]
+    },
+    {
+      "symbol": "TRXUSDT",
+      "start": "2026-10-02T12:00:00Z",
+      "end": "2026-10-04T12:00:00Z",
+      "trade_ids": [
+        38248
+      ]
+    }
+  ]
+}

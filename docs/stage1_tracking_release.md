@@ -125,7 +125,11 @@ old_root=/opt/swiftchart
 python="$old_root/backend/.venv/bin/python"
 admin="$release_root/scripts/stage1_admin.py"
 export PYTHONDONTWRITEBYTECODE=1
-"$python" "$admin" verify --root "$release_root" --state "$state" --expected-commit "$release_sha"
+# Populate these only after read-only PM2 and /proc inspection of each service.
+api_previous_root=/opt/swiftchart-releases/API_PREVIOUS_SHA
+bot_previous_root=/opt/swiftchart-releases/BOT_PREVIOUS_SHA
+"$python" "$admin" verify --root "$release_root" --state "$state" --expected-commit "$release_sha" \
+  --api-previous-root "$api_previous_root" --bot-previous-root "$bot_previous_root"
 set -a
 source "$old_root/.env"
 set +a
@@ -134,7 +138,8 @@ set +a
   "$python" -c 'from app.main import app')
 (cd "$release_root" && PYTHONPATH="$release_root/backend:$release_root" \
   "$old_root/bot/.venv/bin/python" -c 'from bot.main import main')
-"$python" "$admin" prepare --root "$release_root" --state "$state"
+"$python" "$admin" prepare --root "$release_root" --state "$state" --expected-commit "$release_sha" \
+  --api-previous-root "$api_previous_root" --bot-previous-root "$bot_previous_root"
 pm2 stop swiftchart-api swiftchart-bot
 if ! "$python" "$admin" backup --root "$release_root" --state "$state"; then
   pm2 restart swiftchart-api swiftchart-bot --update-env
@@ -214,7 +219,9 @@ BACKEND_ROLLBACK
 
 Rollback stops API/bot, preserves the post-deployment database as
 `before-rollback.db`, restores `before.db` with SQLite backup/integrity checks and
-restarts the original PM2 cwd/commands. Existing rollback snapshots are not
+restarts the original API and bot PM2 cwd/commands from their separately saved
+process definitions. The release config points both services at the same immutable
+`release_root`; `--expected-commit` pins it to the tested SHA. Existing rollback snapshots are not
 overwritten. Source, old checkout, environment, data archives and release/state
 directories are retained; nothing is deleted. Post-deployment writes are preserved
 in the archive for reconciliation even though the active DB is rewound.

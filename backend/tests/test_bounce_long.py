@@ -132,13 +132,23 @@ def test_bounce_tags_on_entry_and_existing_tp_outcome_path(monkeypatch):
     assert trend_long_message.startswith("🟢 TREND LONG · HYPE · 1H") and "87" not in trend_long_message
     trend_short = idea.model_copy(update={"setup_family": "trend_continuation", "direction": "Short"})
     assert format_trade_alert(trend_short).startswith("🔴 TREND SHORT · HYPE · 1H")
+    monkeypatch.setattr("app.services.signal_log.this_week_scoreboard", lambda: {
+        "wins": 1, "losses": 0, "net_r": 2.3,
+    })
     message = format_outcome_event({"setup_family": "bounce_long", "event_kind": "TP1",
-        "symbol": "HYPE", "direction": "LONG", "price": 64.5, "quantity": .5,
-        "entry_zone_low": 60.9, "entry_zone_high": 60.9, "stop_loss": 59.97})
-    assert message.startswith("🔵 Bounce long HYPE hit TP1 ✅ +3.9R on half the position (+1.9R banked).")
+        "symbol": "HYPEUSDT", "direction": "LONG", "price": 64.5, "quantity": .5,
+        "entry_zone_low": 60.9, "entry_zone_high": 60.9, "stop_loss": 59.97,
+        "take_profit_2": 68.0, "opened_at": "2026-11-29T10:00:00+00:00"})
+    assert message.startswith("🎯 TP1 HIT · HYPE/USDT 🟢 LONG")
+    assert "💰 +3.9R · half closed, +1.9R banked" in message
+    assert "TP2 next → 68.0" in message
     message = format_outcome_event({"setup_family": "bounce_long", "event_kind": "TP2",
-        "symbol": "HYPE", "direction": "LONG", "price": 64.5})
-    assert message.startswith("🔵 Bounce long HYPE hit TP2 ✅")
+        "symbol": "HYPEUSDT", "direction": "LONG", "price": 68.0, "quantity": .5,
+        "entry_zone_low": 60.9, "entry_zone_high": 60.9, "stop_loss": 59.97,
+        "realized_r": 2.3, "tps_hit": 2, "opened_at": "2026-11-29T10:00:00+00:00"})
+    assert message.startswith("🔥 TP2 SMASHED · HYPE/USDT 🟢 LONG")
+    assert "total banked +2.3R" in message
     trend_tp = format_outcome_event({"setup_family": "trend_continuation", "event_kind": "TP1",
-        "symbol": "HYPE", "direction": "SHORT", "price": 64.5})
-    assert trend_tp.startswith("🔴 Trend short HYPE hit TP1 ✅")
+        "symbol": "HYPEUSDT", "direction": "SHORT", "price": 64.5,
+        "opened_at": "2026-11-29T10:00:00+00:00"})
+    assert trend_tp.startswith("🎯 TP1 HIT · HYPE/USDT 🔴 SHORT")

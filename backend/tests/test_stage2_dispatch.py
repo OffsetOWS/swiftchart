@@ -105,6 +105,6 @@ def test_crypto_poll_ignores_legacy_half_hour_setting_and_does_not_poll_forex(mo
     monkeypatch.setattr(alerts,"dispatch_crypto_outbox",crypto)
     forex=AsyncMock(side_effect=AssertionError("Crypto poll must not run Forex"))
     monkeypatch.setattr(alerts,"dispatch_pending_forex",forex)
-    with pytest.raises(asyncio.CancelledError):asyncio.run(alerts.alert_loop(None))
+    with pytest.raises(asyncio.CancelledError):asyncio.run(alerts.crypto_result_loop(None))
     assert waits==[20,30]
     forex.assert_not_awaited();get_settings.cache_clear()

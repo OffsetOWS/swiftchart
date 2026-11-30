@@ -116,8 +116,12 @@ import pandas as pd
 class StoredExchange:
     def __init__(self, candles):
         self.frames = {}
+        self.symbols = set()
         self.requests = 0
-        for path in sorted(candles.glob('*_4h.json')):
+        for path in sorted(candles.glob('*_*.json')):
+            timeframe = path.stem.rsplit('_', 1)[-1]
+            if timeframe not in {'4h', '15m'}:
+                continue
             data = json.loads(path.read_text())
             raw = data['candles']
             if not raw:
@@ -131,28 +135,33 @@ class StoredExchange:
                 else:
                     records.append({**bar, 'timestamp': pd.to_datetime(bar['timestamp'], utc=True), 'complete': True})
             df = pd.DataFrame(records).sort_values('timestamp').drop_duplicates('timestamp')
-            df.attrs.update(requested_at=data.get('requested_end'), fetched_at=data.get('fetched_at'), timeframe='4h', source_snapshot='stored-offline-candles')
-            self.frames[data.get('symbol', path.stem.rsplit('_', 1)[0])] = df
-        if len(self.frames) < 45:
+            df.attrs.update(requested_at=data.get('requested_end'), fetched_at=data.get('fetched_at'), timeframe=timeframe, source_snapshot='stored-offline-candles')
+            symbol = data.get('symbol', path.stem.rsplit('_', 1)[0])
+            self.frames[(symbol, timeframe)] = df
+            if timeframe == '4h':
+                self.symbols.add(symbol)
+        if len(self.symbols) < 45:
             raise ValueError('Soak requires at least 45 stored crypto markets')
 
     async def get_markets(self):
         await asyncio.sleep(0.002)
         # Fixed equal liquid volumes exercise the full real rotating scan window.
         # These are load inputs, never historical liquidity/performance evidence.
-        return [{'symbol': name, 'active': True, 'perpVolume24h': 1_000_000, 'volume': 1_000_000} for name in self.frames]
+        return [{'symbol': name, 'active': True, 'perpVolume24h': 1_000_000, 'volume': 1_000_000} for name in sorted(self.symbols)]
 
     async def get_candles(self, symbol, timeframe, limit):
         await asyncio.sleep(0.002)
         self.requests += 1
-        df = self.frames[symbol]
-        if timeframe != '4h':
+        df = self.frames.get((symbol, timeframe))
+        if df is None and timeframe != '4h':
             # Higher/intrabar fixtures must exist or fail explicitly. No fabricated prices.
             if timeframe == '1d':
-                df = df.set_index('timestamp').resample('1D').agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last', 'volume': 'sum'}).dropna().reset_index()
+                df = self.frames[(symbol, '4h')].set_index('timestamp').resample('1D').agg({'open': 'first', 'high': 'max', 'low': 'min', 'close': 'last', 'volume': 'sum'}).dropna().reset_index()
                 df['complete'] = True
             else:
                 raise ValueError('Stored fixture does not contain requested timeframe')
+        elif df is None:
+            raise ValueError('Stored fixture does not contain requested timeframe')
         result = df.tail(limit).copy()
         result.attrs.update(timeframe=timeframe, source_snapshot='stored-offline-candles')
         return result

@@ -11,10 +11,11 @@ or ECS commands. Never publish the frontend or apply the separate HTTPS plan.
 - Use the exact candidate SHA, built agent image, manifest-pinned backend archive,
   full-suite results, secret/IP scans and twenty-symbol parity report.
 - The 900-second offline gate must pass with both existing features enabled and
-  `--agent-questions 100 --agent-forex-fixtures "$private_parity_inputs"`.
-  The packer rejects an agent release without all hundred factual turns passing.
-  No production subscriber, poller, model provider, or live database participates
-  in that load test. It exercises real agent HTTP fast paths for crypto and Forex.
+  `--agent-questions 100`. The gate uses 100 crypto levels questions across twenty
+  symbols. The preserved Forex prompts in `agent/forex_soak_questions.non_gating.json`
+  are not counted or called during release-gating. The packer rejects an agent
+  release without all hundred crypto factual turns passing. No production subscriber,
+  poller, model provider, or live database participates in that load test.
 - AWS CLI must authenticate to the existing project. Confirm its selected Region
   in AWS Settings → View all projects → Overview → Additional Info → Region,
   or use the verified matching profile configuration. Check project plan state.
@@ -51,7 +52,7 @@ npm --prefix frontend test
 python scripts/agent_parity.py --output "$new_private_parity_directory"
 python scripts/crypto_soak.py --database "$private_frozen_database" \
   --candles "$private_crypto_candles" --output "$new_private_soak_directory" \
-  --agent-questions 100 --agent-forex-fixtures "$private_parity_inputs"
+  --agent-questions 100
 python -m scripts.final_phase_pack --ref "$sha" --output "$private_backend_archive" \
   --soak-report "$new_private_soak_directory/report.json"
 docker build --platform linux/amd64 --label "org.opencontainers.image.revision=$sha" \

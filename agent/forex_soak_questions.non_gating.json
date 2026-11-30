@@ -1,0 +1,206 @@
+{
+  "gating": false,
+  "reason": "Forex is temporarily removed from the product; retained for possible future non-gating parity checks.",
+  "questions": [
+    {
+      "pair": "EURUSD",
+      "question": "EURUSD levels"
+    },
+    {
+      "pair": "EURUSD",
+      "question": "EURUSD levels"
+    },
+    {
+      "pair": "EURUSD",
+      "question": "EURUSD levels"
+    },
+    {
+      "pair": "EURUSD",
+      "question": "EURUSD levels"
+    },
+    {
+      "pair": "EURUSD",
+      "question": "EURUSD levels"
+    },
+    {
+      "pair": "GBPUSD",
+      "question": "GBPUSD levels"
+    },
+    {
+      "pair": "GBPUSD",
+      "question": "GBPUSD levels"
+    },
+    {
+      "pair": "GBPUSD",
+      "question": "GBPUSD levels"
+    },
+    {
+      "pair": "GBPUSD",
+      "question": "GBPUSD levels"
+    },
+    {
+      "pair": "GBPUSD",
+      "question": "GBPUSD levels"
+    },
+    {
+      "pair": "USDJPY",
+      "question": "USDJPY levels"
+    },
+    {
+      "pair": "USDJPY",
+      "question": "USDJPY levels"
+    },
+    {
+      "pair": "USDJPY",
+      "question": "USDJPY levels"
+    },
+    {
+      "pair": "USDJPY",
+      "question": "USDJPY levels"
+    },
+    {
+      "pair": "USDJPY",
+      "question": "USDJPY levels"
+    },
+    {
+      "pair": "AUDUSD",
+      "question": "AUDUSD levels"
+    },
+    {
+      "pair": "AUDUSD",
+      "question": "AUDUSD levels"
+    },
+    {
+      "pair": "AUDUSD",
+      "question": "AUDUSD levels"
+    },
+    {
+      "pair": "AUDUSD",
+      "question": "AUDUSD levels"
+    },
+    {
+      "pair": "AUDUSD",
+      "question": "AUDUSD levels"
+    },
+    {
+      "pair": "USDCAD",
+      "question": "USDCAD levels"
+    },
+    {
+      "pair": "USDCAD",
+      "question": "USDCAD levels"
+    },
+    {
+      "pair": "USDCAD",
+      "question": "USDCAD levels"
+    },
+    {
+      "pair": "USDCAD",
+      "question": "USDCAD levels"
+    },
+    {
+      "pair": "USDCAD",
+      "question": "USDCAD levels"
+    },
+    {
+      "pair": "USDCHF",
+      "question": "USDCHF levels"
+    },
+    {
+      "pair": "USDCHF",
+      "question": "USDCHF levels"
+    },
+    {
+      "pair": "USDCHF",
+      "question": "USDCHF levels"
+    },
+    {
+      "pair": "USDCHF",
+      "question": "USDCHF levels"
+    },
+    {
+      "pair": "USDCHF",
+      "question": "USDCHF levels"
+    },
+    {
+      "pair": "NZDUSD",
+      "question": "NZDUSD levels"
+    },
+    {
+      "pair": "NZDUSD",
+      "question": "NZDUSD levels"
+    },
+    {
+      "pair": "NZDUSD",
+      "question": "NZDUSD levels"
+    },
+    {
+      "pair": "NZDUSD",
+      "question": "NZDUSD levels"
+    },
+    {
+      "pair": "NZDUSD",
+      "question": "NZDUSD levels"
+    },
+    {
+      "pair": "EURGBP",
+      "question": "EURGBP levels"
+    },
+    {
+      "pair": "EURGBP",
+      "question": "EURGBP levels"
+    },
+    {
+      "pair": "EURGBP",
+      "question": "EURGBP levels"
+    },
+    {
+      "pair": "EURGBP",
+      "question": "EURGBP levels"
+    },
+    {
+      "pair": "EURGBP",
+      "question": "EURGBP levels"
+    },
+    {
+      "pair": "EURJPY",
+      "question": "EURJPY levels"
+    },
+    {
+      "pair": "EURJPY",
+      "question": "EURJPY levels"
+    },
+    {
+      "pair": "EURJPY",
+      "question": "EURJPY levels"
+    },
+    {
+      "pair": "EURJPY",
+      "question": "EURJPY levels"
+    },
+    {
+      "pair": "EURJPY",
+      "question": "EURJPY levels"
+    },
+    {
+      "pair": "GBPJPY",
+      "question": "GBPJPY levels"
+    },
+    {
+      "pair": "GBPJPY",
+      "question": "GBPJPY levels"
+    },
+    {
+      "pair": "GBPJPY",
+      "question": "GBPJPY levels"
+    },
+    {
+      "pair": "GBPJPY",
+      "question": "GBPJPY levels"
+    },
+    {
+      "pair": "GBPJPY",
+      "question": "GBPJPY levels"
+    }
+  ]
+}

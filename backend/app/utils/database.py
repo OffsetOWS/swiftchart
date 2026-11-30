@@ -245,6 +245,7 @@ def init_db() -> None:
         from app.services.outcome_events import ensure_schema as ensure_outcomes
         ensure_scores(connection)
         ensure_outcomes(connection)
+        _ensure_signal_log_schema(connection)
         # Cover the exact accepted/rejected aggregate without reading millions
         # of wide review records or building a temporary GROUP BY tree.
         connection.execute("""CREATE INDEX IF NOT EXISTS idx_signal_reviews_statistics
@@ -327,6 +328,95 @@ def _ensure_telegram_dispatch_schema(connection: sqlite3.Connection) -> None:
     connection.execute(
         "CREATE INDEX IF NOT EXISTS idx_telegram_recipient_status ON telegram_dispatch_recipients(dispatch_id, status)"
     )
+
+
+def _ensure_signal_log_schema(connection: sqlite3.Connection) -> None:
+    connection.execute("""CREATE TABLE IF NOT EXISTS signals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        trade_idea_id INTEGER NOT NULL UNIQUE,
+        pair TEXT NOT NULL, side TEXT NOT NULL, timeframe TEXT NOT NULL,
+        setup_type TEXT NOT NULL DEFAULT 'trend', entry REAL NOT NULL,
+        stop_loss REAL NOT NULL, tp1 REAL NOT NULL, tp2 REAL NOT NULL, tp3 REAL,
+        opened_at TEXT NOT NULL, closed_at TEXT,
+        status TEXT NOT NULL DEFAULT 'OPEN' CHECK(status IN ('OPEN','CLOSED')),
+        close_reason TEXT CHECK(close_reason IS NULL OR close_reason IN
+          ('TP_FINAL','STOP','STOP_AFTER_TP','EXPIRED','MANUAL')),
+        tps_hit INTEGER NOT NULL DEFAULT 0, realized_r REAL NOT NULL DEFAULT 0,
+        telegram_message_id INTEGER,
+        FOREIGN KEY(trade_idea_id) REFERENCES trade_ideas(id))""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        signal_id INTEGER NOT NULL REFERENCES signals(id),
+        event_type TEXT NOT NULL, price REAL, r_multiple REAL,
+        banked_r REAL NOT NULL DEFAULT 0, created_at TEXT NOT NULL,
+        batch_id TEXT, UNIQUE(signal_id,event_type))""")
+    signal_additions = {
+        "trade_idea_id": "INTEGER",
+        "pair": "TEXT NOT NULL DEFAULT ''",
+        "side": "TEXT NOT NULL DEFAULT 'LONG'",
+        "timeframe": "TEXT NOT NULL DEFAULT ''",
+        "setup_type": "TEXT NOT NULL DEFAULT 'trend'",
+        "entry": "REAL NOT NULL DEFAULT 0",
+        "stop_loss": "REAL NOT NULL DEFAULT 0",
+        "tp1": "REAL NOT NULL DEFAULT 0",
+        "tp2": "REAL NOT NULL DEFAULT 0",
+        "tp3": "REAL",
+        "opened_at": "TEXT NOT NULL DEFAULT ''",
+        "closed_at": "TEXT",
+        "status": "TEXT NOT NULL DEFAULT 'OPEN'",
+        "close_reason": "TEXT",
+        "tps_hit": "INTEGER NOT NULL DEFAULT 0",
+        "realized_r": "REAL NOT NULL DEFAULT 0",
+        "telegram_message_id": "INTEGER",
+    }
+    event_additions = {
+        "signal_id": "INTEGER",
+        "event_type": "TEXT NOT NULL DEFAULT ''",
+        "price": "REAL",
+        "r_multiple": "REAL",
+        "banked_r": "REAL NOT NULL DEFAULT 0",
+        "created_at": "TEXT NOT NULL DEFAULT ''",
+        "batch_id": "TEXT",
+    }
+    for table, additions in (("signals", signal_additions), ("signal_events", event_additions)):
+        existing = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})")}
+        for column, definition in additions.items():
+            if column not in existing:
+                try:
+                    connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+                except sqlite3.OperationalError:
+                    refreshed = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})")}
+                    if column not in refreshed:
+                        raise
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_telegram_messages (
+        signal_id INTEGER NOT NULL REFERENCES signals(id), chat_id TEXT NOT NULL,
+        message_id INTEGER NOT NULL, PRIMARY KEY(signal_id,chat_id))""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_event_deliveries (
+        event_id INTEGER NOT NULL REFERENCES signal_events(id), chat_id TEXT NOT NULL,
+        delivered_at TEXT NOT NULL, PRIMARY KEY(event_id,chat_id))""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_log_state (
+        key TEXT PRIMARY KEY, value TEXT NOT NULL)""")
+    connection.execute("""CREATE TABLE IF NOT EXISTS signal_board_deliveries (
+        week_key TEXT NOT NULL, chat_id TEXT NOT NULL, delivered_at TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'SENT', PRIMARY KEY(week_key,chat_id))""")
+    board_columns = {row["name"] for row in connection.execute("PRAGMA table_info(signal_board_deliveries)")}
+    if "status" not in board_columns:
+        try:
+            connection.execute("ALTER TABLE signal_board_deliveries ADD COLUMN status TEXT NOT NULL DEFAULT 'SENT'")
+        except sqlite3.OperationalError:
+            refreshed = {row["name"] for row in connection.execute("PRAGMA table_info(signal_board_deliveries)")}
+            if "status" not in refreshed:
+                raise
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_signals_status_opened ON signals(status,opened_at)")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_signal_events_batch ON signal_events(batch_id,event_type)")
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(telegram_dispatch_events)")}
+    if "batch_id" not in columns:
+        try:
+            connection.execute("ALTER TABLE telegram_dispatch_events ADD COLUMN batch_id TEXT")
+        except sqlite3.OperationalError:
+            refreshed = {row["name"] for row in connection.execute("PRAGMA table_info(telegram_dispatch_events)")}
+            if "batch_id" not in refreshed:
+                raise
 
 
 def _ensure_paper_trade_columns(connection: sqlite3.Connection) -> None:

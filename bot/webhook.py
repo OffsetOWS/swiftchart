@@ -18,7 +18,7 @@ from telegram.ext import Application
 
 from app.services.scanner import start_background_scanner
 from app.utils.secure_logging import install_secure_logging
-from bot.alerts import alert_loop, run_alert_scan
+from bot.alerts import crypto_result_loop, run_alert_scan
 from bot.main import build_application
 
 logger = logging.getLogger(__name__)
@@ -67,7 +67,7 @@ async def lifespan(_: FastAPI):
         logger.warning("No webhook URL configured. Set TELEGRAM_WEBHOOK_URL or WEBHOOK_URL.")
 
     if os.getenv("ALERTS_ENABLED", "true").lower() == "true":
-        alert_task = asyncio.create_task(alert_loop(telegram_app.bot))
+        alert_task = asyncio.create_task(crypto_result_loop(telegram_app.bot))
         logger.info("Telegram trade alert scanner enabled.")
 
     try:

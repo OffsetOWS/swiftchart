@@ -52,6 +52,8 @@ def setup(monkeypatch, tmp_path, scenario="TIME_EXIT", subscribers="101,202,303"
     candles = []
     for n in range(12):
         o, h, l, cl = (101, 104, 99, 102) if n == 0 else (105, 108, 103, 106)
+        if scenario == "NO_ENTRY":
+            o, h, l, cl = 110, 112, 108, 111
         if scenario in {"TP1", "TP2", "RUNNER_STOP"} and n == 1:
             o, h, l, cl = 105, 112, 103, 111
         if scenario == "TP2" and n == 2:
@@ -81,6 +83,7 @@ def setup(monkeypatch, tmp_path, scenario="TIME_EXIT", subscribers="101,202,303"
         first_delivery=START + timedelta(minutes=2),
         as_of=START + timedelta(hours=4 * (len(candles) + 1)),
     )
+    outcome["_signal_batch_id"] = "worker-test-run"
     return identifier, row, candles, outcome
 
 
@@ -92,6 +95,7 @@ def setup(monkeypatch, tmp_path, scenario="TIME_EXIT", subscribers="101,202,303"
         ("STOP_LOSS", ["STOP_LOSS"]),
         ("RUNNER_STOP", ["TP1", "STOP_LOSS"]),
         ("TIME_EXIT", ["TIME_EXIT"]),
+        ("NO_ENTRY", ["TIME_EXIT"]),
         ("AMBIGUOUS", []),
     ],
 )
@@ -101,6 +105,11 @@ def test_factual_events_reply_only_to_original_deliveries_once(
     identifier, row, candles, outcome = setup(monkeypatch, tmp_path, scenario)
     update_outcome(identifier, outcome)
     update_outcome(identifier, outcome)
+    with database.get_connection() as c:
+        log_events = c.execute("SELECT event_type,batch_id FROM signal_events ORDER BY id").fetchall()
+        assert len(log_events) == len(kinds)
+        assert len({row["batch_id"] for row in log_events}) <= 1
+        assert c.execute("SELECT COUNT(*) FROM signal_events").fetchone()[0] == len(kinds)
     sent = []
 
     async def send_message(**kw):
@@ -114,6 +123,14 @@ def test_factual_events_reply_only_to_original_deliveries_once(
     bot = SimpleNamespace(send_message=send_message)
     result = asyncio.run(dispatch_crypto_outcomes(bot))
     assert result["sent"] == 2 * len(kinds)
+    if scenario == "TP2":
+        assert len(sent) == 2
+        assert all("⚡ 1 TARGETS HIT" in message["text"] for message in sent)
+        assert all("TP1+TP2" in message["text"] and "+2.2R" in message["text"] for message in sent)
+    else:
+        assert len(sent) == 2 * len(kinds)
+    if scenario == "NO_ENTRY":
+        assert all("No entry triggered · 0.0R" in message["text"] for message in sent)
     assert asyncio.run(dispatch_crypto_outcomes(bot))["sent"] == 0
     assert {s["chat_id"] for s in sent} <= {101, 202}
     for message in sent:
@@ -121,7 +138,7 @@ def test_factual_events_reply_only_to_original_deliveries_once(
         assert message["allow_sending_without_reply"] is False
         assert all(
             word not in message["text"].lower()
-            for word in ("score", "grade", "win rate", "profit", "streak", "total")
+            for word in ("score", "grade", "win rate", "profit", "streak")
         )
     with database.get_connection() as c:
         actual = [
@@ -186,21 +203,13 @@ def test_failures_are_safe_and_later_events_wait_for_earlier_receipts(
         raise error
 
     asyncio.run(dispatch_crypto_outcomes(SimpleNamespace(send_message=send_message)))
-    # One attempt per original recipient. TP2 must wait behind its TP1.
+    # TP1 and TP2 from one evaluation are sent as one batched alert per recipient.
     assert len(calls) == 2
     with database.get_connection() as c:
         assert {
             r[0]
-            for r in c.execute(
-                "SELECT r.status FROM telegram_dispatch_event_recipients r JOIN telegram_dispatch_events e ON e.id=r.event_id WHERE e.event_kind='TP1'"
-            )
+            for r in c.execute("SELECT status FROM telegram_dispatch_event_recipients")
         } == {status}
-        assert all(
-            r[0] in {"PENDING", "FAILED_PERMANENT"}
-            for r in c.execute(
-                "SELECT r.status FROM telegram_dispatch_event_recipients r JOIN telegram_dispatch_events e ON e.id=r.event_id WHERE e.event_kind='TP2'"
-            )
-        )
     assert (
         events.claim(now=datetime.now(UTC) + timedelta(seconds=1)) == []
         or status == "DELIVERY_UNCERTAIN"
@@ -347,6 +356,11 @@ def test_factual_canonical_delivery_does_not_wait_for_unused_market_context(
     )
     assert result["sent"] == 1
     context.assert_not_awaited()
+    from app.utils.database import get_connection
+    with get_connection() as connection:
+        signal = connection.execute("SELECT telegram_message_id,pair,status FROM signals").fetchone()
+        assert signal["telegram_message_id"] == 71
+        assert signal["pair"] == "BTCUSDT" and signal["status"] == "OPEN"
 
 
 def test_late_confirmed_send_is_recorded_even_if_another_worker_quarantines_chat(

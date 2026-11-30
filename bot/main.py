@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT))
 from bot.handlers import (  # noqa: E402
     alerts_status,
     analyze,
+    board_preview,
     button_handler,
     check_trades,
     help_command,
@@ -30,7 +31,7 @@ from bot.handlers import (  # noqa: E402
     top,
     unsubscribe,
 )
-from bot.alerts import alert_loop, forex_alert_loop  # noqa: E402
+from bot.alerts import crypto_result_loop, forex_alert_loop  # noqa: E402
 from bot.paper_trading import paper_trade_worker  # noqa: E402
 from app.utils.database import init_db  # noqa: E402
 from app.utils.secure_logging import install_secure_logging  # noqa: E402
@@ -47,6 +48,7 @@ async def post_init(application: Application) -> None:
             BotCommand("unsubscribe", "Stop trade alerts"),
             BotCommand("alerts", "Show alert status"),
             BotCommand("history", "Show saved trade ideas"),
+            BotCommand("board_preview", "Preview this week's scoreboard"),
             BotCommand("mytrades", "Show your paper trades"),
             BotCommand("open", "Show open paper trades"),
             BotCommand("checktrades", "Update saved outcomes"),
@@ -54,7 +56,7 @@ async def post_init(application: Application) -> None:
             BotCommand("help", "Show commands"),
         ]
     )
-    asyncio.create_task(alert_loop(application.bot))
+    asyncio.create_task(crypto_result_loop(application.bot))
     asyncio.create_task(forex_alert_loop(application.bot))
     asyncio.create_task(paper_trade_worker())
 
@@ -76,6 +78,7 @@ def build_application() -> Application:
     application.add_handler(CommandHandler("unsubscribe", unsubscribe))
     application.add_handler(CommandHandler("alerts", alerts_status))
     application.add_handler(CommandHandler("history", history))
+    application.add_handler(CommandHandler("board_preview", board_preview))
     application.add_handler(CommandHandler("mytrades", my_trades))
     application.add_handler(CommandHandler("open", open_trades))
     application.add_handler(CommandHandler("stats", stats_command))

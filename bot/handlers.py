@@ -1,4 +1,5 @@
 import logging
+import os
 
 from telegram import Update
 from telegram.ext import ContextTypes
@@ -173,6 +174,23 @@ async def check_trades(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     except Exception as exc:
         logger.exception("Trade outcome check failed")
         await status.edit_text(f"Could not check trades: {exc}")
+
+
+async def board_preview(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    raw_admin_id = os.getenv("TELEGRAM_ADMIN_ID", "").strip()
+    try:
+        admin_id = int(raw_admin_id)
+    except ValueError:
+        admin_id = 0
+    if (not admin_id or not update.effective_user or not update.effective_chat
+            or update.effective_user.id != admin_id or update.effective_chat.id != admin_id):
+        await update.effective_message.reply_text(
+            "This command is available to the bot admin in the admin's private chat only."
+        )
+        return
+    from app.services.signal_log import this_week_scoreboard
+    from bot.alerts import weekly_board_text
+    await update.effective_message.reply_text(weekly_board_text("This week", this_week_scoreboard()))
 
 
 async def strategy(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:

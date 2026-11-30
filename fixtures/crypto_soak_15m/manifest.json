@@ -1,0 +1,551 @@
+{
+  "title": "Frozen offline crypto soak intrabar fixtures",
+  "frozen_soak_source_commit": "80855fbff10a2fcc1010a85580b8b618fdf5bea8",
+  "frozen_soak_completed_at": "2026-11-29T13:24:47.576635+00:00",
+  "source": "Binance USD-M Futures public kline archive",
+  "source_endpoint": "https://data.binance.vision/data/futures/um/{monthly|daily}/klines/{symbol}/15m/{archive}.zip",
+  "interval": "15m",
+  "coverage_note": "Each pair spans the earliest first 4h candle open after a frozen-signal creation through the latest signal 48-hour lifecycle horizon. End is exclusive. The fixture generator validates contiguous real Binance bars and never synthesizes missing candles.",
+  "pairs": [
+    {
+      "symbol": "AAVEUSDT",
+      "start": "2026-10-12T16:00:00Z",
+      "end": "2026-10-14T16:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ACEUSDT",
+      "start": "2026-10-29T20:00:00Z",
+      "end": "2026-10-31T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ADAUSDT",
+      "start": "2026-10-13T00:00:00Z",
+      "end": "2026-11-11T12:00:00Z",
+      "signals": 5
+    },
+    {
+      "symbol": "ALGOUSDT",
+      "start": "2026-10-28T16:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "ALTUSDT",
+      "start": "2026-10-25T00:00:00Z",
+      "end": "2026-11-01T00:00:00Z",
+      "signals": 7
+    },
+    {
+      "symbol": "APEUSDT",
+      "start": "2026-11-04T08:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "APTUSDT",
+      "start": "2026-10-24T04:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "ARBUSDT",
+      "start": "2026-11-04T08:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ARUSDT",
+      "start": "2026-10-12T16:00:00Z",
+      "end": "2026-11-10T08:00:00Z",
+      "signals": 4
+    },
+    {
+      "symbol": "ASTERUSDT",
+      "start": "2026-10-29T16:00:00Z",
+      "end": "2026-11-14T16:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "ATOMUSDT",
+      "start": "2026-10-18T16:00:00Z",
+      "end": "2026-11-11T12:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "AVAXUSDT",
+      "start": "2026-10-12T20:00:00Z",
+      "end": "2026-10-31T12:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "AVNTUSDT",
+      "start": "2026-10-29T00:00:00Z",
+      "end": "2026-11-11T12:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "AXSUSDT",
+      "start": "2026-10-14T20:00:00Z",
+      "end": "2026-10-16T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "BCHUSDT",
+      "start": "2026-11-04T08:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "BIOUSDT",
+      "start": "2026-11-09T12:00:00Z",
+      "end": "2026-11-11T12:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "BSVUSDT",
+      "start": "2026-11-04T04:00:00Z",
+      "end": "2026-11-06T04:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "BTCUSDT",
+      "start": "2026-11-04T04:00:00Z",
+      "end": "2026-11-06T04:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "CAKEUSDT",
+      "start": "2026-10-18T16:00:00Z",
+      "end": "2026-10-20T16:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "CCUSDT",
+      "start": "2026-10-21T16:00:00Z",
+      "end": "2026-10-30T16:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "CELOUSDT",
+      "start": "2026-11-04T04:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "CFXUSDT",
+      "start": "2026-10-29T12:00:00Z",
+      "end": "2026-11-06T04:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "COMPUSDT",
+      "start": "2026-10-08T16:00:00Z",
+      "end": "2026-10-10T16:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "CRVUSDT",
+      "start": "2026-10-18T20:00:00Z",
+      "end": "2026-10-31T00:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "DASHUSDT",
+      "start": "2026-10-18T20:00:00Z",
+      "end": "2026-11-06T04:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "DOGEUSDT",
+      "start": "2026-11-13T00:00:00Z",
+      "end": "2026-11-15T00:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "DYDXUSDT",
+      "start": "2026-11-03T16:00:00Z",
+      "end": "2026-11-06T04:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "DYMUSDT",
+      "start": "2026-10-11T20:00:00Z",
+      "end": "2026-10-13T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ENSUSDT",
+      "start": "2026-10-11T04:00:00Z",
+      "end": "2026-10-30T00:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "ETCUSDT",
+      "start": "2026-10-15T04:00:00Z",
+      "end": "2026-10-17T04:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ETHFIUSDT",
+      "start": "2026-10-30T00:00:00Z",
+      "end": "2026-11-01T00:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "FETUSDT",
+      "start": "2026-10-08T16:00:00Z",
+      "end": "2026-11-11T12:00:00Z",
+      "signals": 4
+    },
+    {
+      "symbol": "FOGOUSDT",
+      "start": "2026-11-05T08:00:00Z",
+      "end": "2026-11-07T12:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "GMXUSDT",
+      "start": "2026-11-08T20:00:00Z",
+      "end": "2026-11-10T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "GOATUSDT",
+      "start": "2026-10-29T12:00:00Z",
+      "end": "2026-10-31T12:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "GRASSUSDT",
+      "start": "2026-11-01T20:00:00Z",
+      "end": "2026-11-11T16:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "GRIFFAINUSDT",
+      "start": "2026-10-15T04:00:00Z",
+      "end": "2026-11-07T20:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "HBARUSDT",
+      "start": "2026-10-28T20:00:00Z",
+      "end": "2026-11-06T12:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "IMXUSDT",
+      "start": "2026-11-04T08:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "JTOUSDT",
+      "start": "2026-10-28T16:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "JUPUSDT",
+      "start": "2026-10-15T00:00:00Z",
+      "end": "2026-10-17T00:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "KAITOUSDT",
+      "start": "2026-10-20T08:00:00Z",
+      "end": "2026-10-22T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "KASUSDT",
+      "start": "2026-11-09T04:00:00Z",
+      "end": "2026-11-11T04:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "LDOUSDT",
+      "start": "2026-10-19T00:00:00Z",
+      "end": "2026-11-06T04:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "LINKUSDT",
+      "start": "2026-10-15T00:00:00Z",
+      "end": "2026-11-15T00:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "LTCUSDT",
+      "start": "2026-11-04T08:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "MANTAUSDT",
+      "start": "2026-10-08T16:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 3
+    },
+    {
+      "symbol": "MELANIAUSDT",
+      "start": "2026-10-15T00:00:00Z",
+      "end": "2026-10-17T00:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "METUSDT",
+      "start": "2026-11-12T08:00:00Z",
+      "end": "2026-11-14T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "MEUSDT",
+      "start": "2026-10-13T04:00:00Z",
+      "end": "2026-10-15T04:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "MORPHOUSDT",
+      "start": "2026-11-11T20:00:00Z",
+      "end": "2026-11-13T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ONDOUSDT",
+      "start": "2026-10-08T16:00:00Z",
+      "end": "2026-11-11T16:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "OPUSDT",
+      "start": "2026-11-09T12:00:00Z",
+      "end": "2026-11-15T00:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "PENDLEUSDT",
+      "start": "2026-11-04T08:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "PENGUUSDT",
+      "start": "2026-10-29T00:00:00Z",
+      "end": "2026-10-31T00:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "POLYXUSDT",
+      "start": "2026-11-04T04:00:00Z",
+      "end": "2026-11-06T04:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "POPCATUSDT",
+      "start": "2026-11-04T16:00:00Z",
+      "end": "2026-11-06T16:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "PUMPUSDT",
+      "start": "2026-10-21T00:00:00Z",
+      "end": "2026-10-23T00:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "PYTHUSDT",
+      "start": "2026-10-15T12:00:00Z",
+      "end": "2026-10-17T12:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "RENDERUSDT",
+      "start": "2026-10-28T16:00:00Z",
+      "end": "2026-10-31T12:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "RESOLVUSDT",
+      "start": "2026-11-09T12:00:00Z",
+      "end": "2026-11-11T12:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "RUNEUSDT",
+      "start": "2026-10-29T16:00:00Z",
+      "end": "2026-11-01T00:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "SKYUSDT",
+      "start": "2026-10-29T20:00:00Z",
+      "end": "2026-10-31T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "SNXUSDT",
+      "start": "2026-10-28T16:00:00Z",
+      "end": "2026-11-11T12:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "SOLUSDT",
+      "start": "2026-10-18T20:00:00Z",
+      "end": "2026-10-20T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "SOPHUSDT",
+      "start": "2026-10-22T16:00:00Z",
+      "end": "2026-11-12T16:00:00Z",
+      "signals": 4
+    },
+    {
+      "symbol": "SPXUSDT",
+      "start": "2026-11-08T20:00:00Z",
+      "end": "2026-11-10T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "STABLEUSDT",
+      "start": "2026-11-04T20:00:00Z",
+      "end": "2026-11-12T00:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "STBLUSDT",
+      "start": "2026-11-02T08:00:00Z",
+      "end": "2026-11-04T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "STXUSDT",
+      "start": "2026-11-04T12:00:00Z",
+      "end": "2026-11-06T12:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "SUIUSDT",
+      "start": "2026-10-18T00:00:00Z",
+      "end": "2026-11-11T12:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "SUPERUSDT",
+      "start": "2026-10-24T12:00:00Z",
+      "end": "2026-10-26T12:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "SUSDT",
+      "start": "2026-10-24T00:00:00Z",
+      "end": "2026-11-14T20:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "SUSHIUSDT",
+      "start": "2026-11-05T00:00:00Z",
+      "end": "2026-11-07T00:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "TAOUSDT",
+      "start": "2026-10-18T16:00:00Z",
+      "end": "2026-11-12T20:00:00Z",
+      "signals": 4
+    },
+    {
+      "symbol": "UNIUSDT",
+      "start": "2026-10-14T16:00:00Z",
+      "end": "2026-10-16T16:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "VIRTUALUSDT",
+      "start": "2026-10-28T20:00:00Z",
+      "end": "2026-10-30T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "VVVUSDT",
+      "start": "2026-10-11T12:00:00Z",
+      "end": "2026-10-13T12:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "WIFUSDT",
+      "start": "2026-10-11T16:00:00Z",
+      "end": "2026-10-13T16:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "WLDUSDT",
+      "start": "2026-10-15T04:00:00Z",
+      "end": "2026-10-17T04:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "WLFIUSDT",
+      "start": "2026-10-19T16:00:00Z",
+      "end": "2026-10-21T16:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "WUSDT",
+      "start": "2026-11-04T08:00:00Z",
+      "end": "2026-11-06T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "XLMUSDT",
+      "start": "2026-10-29T00:00:00Z",
+      "end": "2026-11-06T12:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "XMRUSDT",
+      "start": "2026-10-12T12:00:00Z",
+      "end": "2026-11-14T04:00:00Z",
+      "signals": 2
+    },
+    {
+      "symbol": "XPLUSDT",
+      "start": "2026-10-20T08:00:00Z",
+      "end": "2026-10-22T08:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "XRPUSDT",
+      "start": "2026-10-12T16:00:00Z",
+      "end": "2026-10-31T20:00:00Z",
+      "signals": 4
+    },
+    {
+      "symbol": "ZECUSDT",
+      "start": "2026-11-02T20:00:00Z",
+      "end": "2026-11-04T20:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ZETAUSDT",
+      "start": "2026-10-15T12:00:00Z",
+      "end": "2026-10-17T12:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ZKUSDT",
+      "start": "2026-11-04T04:00:00Z",
+      "end": "2026-11-06T04:00:00Z",
+      "signals": 1
+    },
+    {
+      "symbol": "ZORAUSDT",
+      "start": "2026-10-20T08:00:00Z",
+      "end": "2026-10-22T08:00:00Z",
+      "signals": 1
+    }
+  ]
+}
