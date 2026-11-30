@@ -36,11 +36,20 @@ async function insertPayment(overrides = {}) {
   const row = {
     user_id: alice, plan: 'basic_monthly', expected_amount: '9.99',
     received_amount: null, transaction_hash: `0x${'c'.repeat(64)}`,
-    status: 'pending', block_number: null, ...overrides,
+    status: 'pending', block_number: null, intent_id: null, ...overrides,
   };
   return db.query(`insert into public.payments
-    (user_id, plan, expected_amount, received_amount, transaction_hash, status, block_number)
-    values ($1, $2, $3, $4, $5, $6, $7) returning *`, Object.values(row));
+    (user_id, plan, expected_amount, received_amount, transaction_hash, status, block_number, intent_id)
+    values ($1, $2, $3, $4, $5, $6, $7, $8) returning *`, Object.values(row));
+}
+
+async function insertIntent(overrides = {}) {
+  const row = {
+    user_id: alice, plan: 'basic_monthly', quoted_amount: '9.990347',
+    status: 'open', ...overrides,
+  };
+  return db.query(`insert into public.payment_intents
+    (user_id, plan, quoted_amount, status) values ($1, $2, $3, $4) returning *`, Object.values(row));
 }
 
 describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
@@ -77,6 +86,8 @@ describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
       subscription_expires_at = now() - interval '1 day' where id = any($1::uuid[])`, [[bob, carol]]);
     await insertPayment({ transaction_hash: hash });
     await insertPayment({ user_id: bob, transaction_hash: otherHash, status: 'needs_review' });
+    await insertIntent({ quoted_amount: '9.990111' });
+    await insertIntent({ user_id: bob, quoted_amount: '9.990222' });
     await db.query('insert into public.telegram_link_codes (user_id) values ($1)', [alice]);
   });
 
@@ -96,10 +107,12 @@ describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
   test('reruns without losing profiles, payments, codes, or legacy statuses', async () => {
     const before = await db.query(`select row_to_json(p) as profile from public.profiles p order by id`);
     const paymentsBefore = await db.query('select * from public.payments order by id');
+    const intentsBefore = await db.query('select * from public.payment_intents order by id');
     const codesBefore = await db.query('select * from public.telegram_link_codes order by code');
     await db.exec(migration);
     assert.deepEqual(await db.query('select row_to_json(p) as profile from public.profiles p order by id'), before);
     assert.deepEqual(await db.query('select * from public.payments order by id'), paymentsBefore);
+    assert.deepEqual(await db.query('select * from public.payment_intents order by id'), intentsBefore);
     assert.deepEqual(await db.query('select * from public.telegram_link_codes order by code'), codesBefore);
     assert.equal(await scalar('select subscription_status from public.profiles where id = $1', [legacy]), 'legacy_paid');
   });
@@ -159,6 +172,178 @@ describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
       await assert.rejects(asRole('service_role', null, () => insertPayment(overrides)), { code });
     });
   }
+
+  test('intent quotes are exact six-decimal amounts with a 30-minute default lifetime', async () => {
+    await asRole('service_role', null, async () => {
+      const { rows: [intent] } = await insertIntent({ plan: 'pro_monthly', quoted_amount: '19.990347' });
+      assert.equal(await scalar('select quoted_amount::text from public.payment_intents where id = $1', [intent.id]), '19.990347');
+      assert.equal(await scalar(`select extract(epoch from (expires_at - created_at))::int
+        from public.payment_intents where id = $1`, [intent.id]), 1800);
+      assert.equal(intent.status, 'open');
+    });
+  });
+
+  test('two open intents cannot share an amount even for different owners', async () => {
+    await assert.rejects(asRole('service_role', null, async () => {
+      await insertIntent();
+      await insertIntent({ user_id: bob });
+    }), { code: '23505' });
+  });
+
+  for (const status of ['paid', 'expired', 'cancelled']) {
+    test(`${status} intents do not reserve an open quote amount`, async () => {
+      await asRole('service_role', null, async () => {
+        await insertIntent({ status });
+        await insertIntent({ user_id: bob });
+      });
+    });
+  }
+
+  test('an elapsed intent still marked open reserves its amount until explicitly expired', async () => {
+    await assert.rejects(asRole('service_role', null, async () => {
+      const { rows: [intent] } = await insertIntent();
+      await db.query(`update public.payment_intents set created_at = now() - interval '31 minutes',
+        expires_at = now() - interval '1 minute' where id = $1`, [intent.id]);
+      await insertIntent({ user_id: bob });
+    }), { code: '23505' });
+  });
+
+  test('intent owners see only their own quotes', async () => {
+    await asRole('authenticated', alice, async () => {
+      assert.deepEqual((await db.query('select user_id from public.payment_intents')).rows, [{ user_id: alice }]);
+    });
+  });
+
+  test('anonymous users cannot read intents', async () => {
+    await assert.rejects(asRole('anon', null, () => db.exec('select * from public.payment_intents')), { code: '42501' });
+  });
+
+  for (const [action, sql] of [
+    ['create', `insert into public.payment_intents (user_id, plan, quoted_amount) values ('${alice}', 'basic_monthly', 9.990347)`],
+    ['update', "update public.payment_intents set status = 'paid'"],
+    ['delete', 'delete from public.payment_intents'],
+    ['truncate', 'truncate public.payment_intents cascade'],
+  ]) {
+    test(`authenticated users cannot ${action} intents`, async () => {
+      await assert.rejects(asRole('authenticated', alice, () => db.exec(sql)), { code: '42501' });
+    });
+  }
+
+  for (const [name, overrides] of [
+    ['base price without a suffix', { quoted_amount: '9.99' }],
+    ['amount outside the suffix range', { quoted_amount: '10.00' }],
+    ['amount for the wrong plan', { plan: 'pro_monthly' }],
+    ['NaN quote', { quoted_amount: 'NaN' }],
+    ['invalid intent status', { status: 'verified' }],
+  ]) {
+    test(`intent rejects ${name}`, async () => {
+      await assert.rejects(asRole('service_role', null, () => insertIntent(overrides)), { code: '23514' });
+    });
+  }
+
+  test('a second user cannot claim the owner of an intent-linked hash or gain a plan', async () => {
+    await asRole('service_role', null, async () => {
+      const bobBefore = await db.query('select * from public.profiles where id = $1', [bob]);
+      const { rows: [intent] } = await insertIntent();
+      // Simulate a pending hash first posted by a different user. Stage 2 must
+      // resolve the on-chain amount to the intent, then persist its owner.
+      const { rows: [payment] } = await insertPayment({ user_id: bob, expected_amount: '9.990347' });
+      await db.exec('savepoint attacker_claim');
+      await assert.rejects(db.query(`update public.payments set intent_id = $1,
+        received_amount = 9.990347, status = 'verified' where id = $2`, [intent.id, payment.id]), { code: '23514' });
+      await db.exec('rollback to savepoint attacker_claim');
+      assert.equal(await scalar('select status from public.payments where id = $1', [payment.id]), 'pending');
+      assert.deepEqual(await db.query('select * from public.profiles where id = $1', [bob]), bobBefore);
+      await db.query(`update public.payments set user_id = $1, intent_id = $2,
+        received_amount = 9.990347, status = 'verified' where id = $3`, [alice, intent.id, payment.id]);
+      assert.equal(await scalar('select user_id from public.payments where id = $1', [payment.id]), alice);
+      assert.deepEqual(await db.query('select * from public.profiles where id = $1', [bob]), bobBefore);
+      // This schema test does not perform activation; the Stage 2 API must test
+      // that its atomic activation credits Alice exactly once, never Bob.
+    });
+  });
+
+  test('a pending hash can be reverified on the same row', async () => {
+    await asRole('service_role', null, async () => {
+      const { rows: [intent] } = await insertIntent();
+      const { rows: [payment] } = await insertPayment({ intent_id: intent.id, expected_amount: '9.990347' });
+      await db.query(`update public.payments set received_amount = 9.990347,
+        status = 'verified', verified_at = now() where id = $1`, [payment.id]);
+      assert.equal(await scalar('select id from public.payments where transaction_hash = $1', [payment.transaction_hash]), payment.id);
+      assert.equal(await scalar('select status from public.payments where id = $1', [payment.id]), 'verified');
+    });
+  });
+
+  for (const status of ['expired', 'cancelled', 'paid']) {
+    test(`verification rejects a ${status} intent`, async () => {
+      await assert.rejects(asRole('service_role', null, async () => {
+        const { rows: [intent] } = await insertIntent({ status });
+        await insertPayment({ intent_id: intent.id, expected_amount: '9.990347', received_amount: '9.990347', status: 'verified' });
+      }), { code: '23514' });
+    });
+  }
+
+  for (const expiry of ["now() - interval '1 second'", 'now()']) {
+    test(`verification rejects an open intent with expiry ${expiry}`, async () => {
+      await assert.rejects(asRole('service_role', null, async () => {
+        const { rows: [intent] } = await insertIntent();
+        await db.query(`update public.payment_intents set created_at = now() - interval '31 minutes',
+          expires_at = ${expiry} where id = $1`, [intent.id]);
+        await insertPayment({ intent_id: intent.id, expected_amount: '9.990347', received_amount: '9.990347', status: 'verified' });
+      }), { code: '23514' });
+    });
+  }
+
+  for (const received of ['9.990346', '9.990348', null]) {
+    test(`verification rejects nonmatching received amount ${received}`, async () => {
+      await assert.rejects(asRole('service_role', null, async () => {
+        const { rows: [intent] } = await insertIntent();
+        await insertPayment({ intent_id: intent.id, expected_amount: '9.990347', received_amount: received, status: 'verified' });
+      }), { code: '23514' });
+    });
+  }
+
+  test('two different hashes cannot verify against the same intent', async () => {
+    await assert.rejects(asRole('service_role', null, async () => {
+      const { rows: [intent] } = await insertIntent();
+      const payment = { intent_id: intent.id, expected_amount: '9.990347', received_amount: '9.990347', status: 'verified' };
+      await insertPayment(payment);
+      await insertPayment({ ...payment, transaction_hash: `0x${'d'.repeat(64)}` });
+    }), { code: '23505' });
+  });
+
+  for (const [name, overrides] of [
+    ['owner', { user_id: bob }], ['plan', { plan: 'pro_monthly' }],
+    ['expected amount', { expected_amount: '9.99' }],
+  ]) {
+    test(`intent-linked payments reject a mismatched ${name} even while pending`, async () => {
+      await assert.rejects(asRole('service_role', null, async () => {
+        const { rows: [intent] } = await insertIntent();
+        await insertPayment({ intent_id: intent.id, expected_amount: '9.990347', ...overrides });
+      }), { code: '23514' });
+    });
+  }
+
+  test('verification annotations can be updated after the intent is marked paid', async () => {
+    await asRole('service_role', null, async () => {
+      const { rows: [intent] } = await insertIntent();
+      const { rows: [payment] } = await insertPayment({ intent_id: intent.id, expected_amount: '9.990347', received_amount: '9.990347', status: 'verified' });
+      await db.query(`update public.payment_intents set status = 'paid', paid_at = now(), payment_id = $1 where id = $2`, [payment.id, intent.id]);
+      await db.query('update public.payments set reviewed_by = $1 where id = $2', [bob, payment.id]);
+      assert.equal(await scalar('select reviewed_by from public.payments where id = $1', [payment.id]), bob);
+    });
+  });
+
+  test('deleting an auth user cascades through mutually linked intents and payments', async () => {
+    await asRole('postgres', null, async () => {
+      const { rows: [intent] } = await insertIntent({ user_id: newcomer });
+      const { rows: [payment] } = await insertPayment({ user_id: newcomer, intent_id: intent.id, expected_amount: '9.990347', received_amount: '9.990347', status: 'verified' });
+      await db.query(`update public.payment_intents set status = 'paid', paid_at = now(), payment_id = $1 where id = $2`, [payment.id, intent.id]);
+      await db.query('delete from auth.users where id = $1', [newcomer]);
+      assert.equal(await scalar('select count(*)::int from public.payment_intents where id = $1', [intent.id]), 0);
+      assert.equal(await scalar('select count(*)::int from public.payments where id = $1', [payment.id]), 0);
+    });
+  });
 
   test('link codes are random, unique, expire after 15 minutes and can be consumed only once', async () => {
     await asRole('service_role', null, async () => {

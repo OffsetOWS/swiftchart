@@ -70,6 +70,104 @@ create policy "Payments are readable by owner"
   on public.payments for select to authenticated
   using ((select auth.uid()) = user_id);
 
+-- The checkout service generates a random suffix of 1..9999 USDC micro-units
+-- above the plan's base price, retrying a collision on the open-amount index.
+-- Store/compare exact decimals; never use float arithmetic for these quotes.
+create table if not exists public.payment_intents (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  plan text not null check (plan in ('basic_monthly', 'pro_monthly')),
+  quoted_amount numeric(20, 6) not null check (
+    (plan = 'basic_monthly' and quoted_amount > 9.99 and quoted_amount < 10.00)
+    or (plan = 'pro_monthly' and quoted_amount > 19.99 and quoted_amount < 20.00)
+  ),
+  status text not null default 'open'
+    check (status in ('open', 'paid', 'expired', 'cancelled')),
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null default (now() + interval '30 minutes'),
+  paid_at timestamptz,
+  payment_id uuid references public.payments(id),
+  check (expires_at > created_at)
+);
+
+create unique index if not exists payment_intents_open_amount_idx
+  on public.payment_intents (quoted_amount) where status = 'open';
+create index if not exists payment_intents_user_created_idx
+  on public.payment_intents (user_id, created_at desc);
+create index if not exists payment_intents_open_expiry_idx
+  on public.payment_intents (expires_at) where status = 'open';
+
+alter table public.payment_intents enable row level security;
+revoke all on public.payment_intents from public, anon, authenticated;
+grant select on public.payment_intents to authenticated;
+grant all on public.payment_intents to service_role;
+
+drop policy if exists "Payment intents are readable by owner" on public.payment_intents;
+create policy "Payment intents are readable by owner"
+  on public.payment_intents for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- Nullable only to support manual review of legacy/unmatched transfers.
+alter table public.payments
+  add column if not exists intent_id uuid references public.payment_intents(id);
+create index if not exists payments_intent_idx on public.payments (intent_id);
+create unique index if not exists payments_one_verified_per_intent_idx
+  on public.payments (intent_id) where status = 'verified' and intent_id is not null;
+
+-- Defense in depth for the later verifier: a submitter cannot become the
+-- beneficiary of someone else's intent. The backend must persist its owner's
+-- user_id, lock/consume the intent, and activate that owner in one transaction.
+create or replace function public.enforce_payment_intent()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare
+  intent public.payment_intents%rowtype;
+begin
+  if new.intent_id is null then
+    return new; -- Legacy/unmatched payments require explicit admin handling.
+  end if;
+
+  select * into intent from public.payment_intents
+    where id = new.intent_id for update;
+  if not found then
+    raise exception 'Payment intent does not exist' using errcode = '23503';
+  end if;
+  if new.user_id is distinct from intent.user_id
+    or new.plan is distinct from intent.plan
+    or new.expected_amount is distinct from intent.quoted_amount then
+    raise exception 'Payment must match the intent owner, plan and quoted amount'
+      using errcode = '23514';
+  end if;
+
+  -- Re-running verification on an already verified row must not grant access
+  -- again; Stage 2 must keep activation idempotent and paid rows immutable.
+  if new.status = 'verified' and (
+    tg_op = 'INSERT' or old.status is distinct from 'verified'
+    or new.intent_id is distinct from old.intent_id
+  ) then
+    if intent.status <> 'open' or intent.expires_at <= now() then
+      raise exception 'Verification requires an open, unexpired payment intent'
+        using errcode = '23514';
+    end if;
+  end if;
+  if new.status = 'verified' and new.received_amount is distinct from intent.quoted_amount then
+    raise exception 'Received amount must exactly match the intent quote'
+      using errcode = '23514';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.enforce_payment_intent() from public, anon, authenticated;
+grant execute on function public.enforce_payment_intent() to service_role;
+drop trigger if exists enforce_payment_intent on public.payments;
+create trigger enforce_payment_intent
+  before insert or update on public.payments
+  for each row execute function public.enforce_payment_intent();
+
 -- UUID-derived codes contain 122 random bits and are safe in Telegram deep links.
 -- Only the backend may issue, inspect, or consume a code. Consumption must be an
 -- atomic UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING ... .

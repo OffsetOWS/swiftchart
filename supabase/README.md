@@ -24,6 +24,9 @@ The migration adds:
 - Profile tiers (`basic` / `pro`) and subscription start/expiry timestamps.
 - Payments with checkout plan IDs (`basic_monthly` / `pro_monthly`), exact
   six-decimal numeric amounts and unique lowercase transaction hashes.
+- Owner-readable, service-managed payment intents with 30-minute expiries,
+  distinct open quote amounts, and nullable `payments.intent_id` links for
+  manually handled legacy/unmatched payments.
 - Private, random Telegram link codes with a default 15-minute lifetime.
 - `refresh_my_subscription_status()` for the authenticated caller and
   `sweep_expired_subscriptions()` for the service-role daily worker.
@@ -34,6 +37,63 @@ Existing profiles and their status/Telegram values are preserved. No tiers or
 dates are inferred for existing subscribers. Access checks in the later stages
 must require an allowed tier, `active` status, and a future expiry timestamp;
 an old `active` status without dates must not grant access.
+
+### Required Stage 2 payment behavior
+
+Checkout creates an intent for the authenticated user and selected plan. The
+service must generate the quoted amount using exact decimal/integer arithmetic:
+Basic is `9.99` plus a random `0.000001`–`0.009999` USDC suffix; Pro is `19.99`
+plus that suffix (for example, `19.990347`). Retry collisions rejected by
+`payment_intents_open_amount_idx`. Explicitly mark elapsed open intents expired
+before issuing new quotes; passing `expires_at` alone does not remove a row
+from the partial unique index. Do not reuse an expired intent.
+
+The on-chain verifier must match an **open, unexpired** intent using an **exact**
+received amount, the configured Base USDC contract, recipient, receipt success,
+and confirmation count. It must also check that the transfer's block timestamp
+falls within the intent's creation/expiry window, so an old transfer cannot pay
+a later quote that reuses an amount. The intent determines the beneficiary and
+plan; the hash submitter does not. This exact-quote requirement supersedes the
+original `received >= expected` rule and the original "exact amount or more"
+checkout wording. Stage 3 must display the full six-decimal quote and require
+that exact amount, without rounding or permitting overpayment.
+
+If no intent matches (including expired/cancelled intents, missing intents,
+underpayment, and overpayment), persist `needs_review` with a clear reason.
+Never automatically activate a plan for an unmatched hash. Nullable intent
+links are retained for explicit admin review, not an automatic-payment fallback.
+
+Re-posting a hash whose stored status is `pending` must lock and reverify that
+existing row, retaining its ID rather than inserting a duplicate or returning
+"already used". Match the receipt to its intent and set the payment's `user_id`
+to the intent owner, even if another user submitted the hash first. Do not
+disclose the owner's identity to that submitter. Already verified payments must
+return an idempotent result without extending the subscription again.
+
+Within one database transaction, lock the payment and matched intent, recheck
+that it is open and unexpired, verify the exact amount, associate/verify the
+payment, mark the intent `paid` with `paid_at` and `payment_id`, and activate
+only its owner. The migration rejects mismatched intent ownership/plan/quote,
+verification against closed or elapsed intents, and two verified payments for
+one intent. The schema does not itself perform on-chain verification, quote
+generation, intent consumption, or subscription activation; Stage 2 must
+implement these together and add API-level front-running, pending-resubmission,
+and expired-intent tests.
+
+### Required Stage 2/4 access and Telegram behavior
+
+At request and dispatch time, entitlement always requires
+`subscription_status = 'active' AND subscription_expires_at > now()` plus the
+appropriate plan tier. A null expiry denies access. Do not rely on the daily
+sweep having run or trust status alone. Basic/Pro receive signals; only Pro
+receives Agent Swift access.
+
+`profiles.telegram_chat_id` is already unique. Stage 4 must handle the unique
+constraint violation (`23505`) when another profile owns the chat, including
+concurrent linking attempts. Roll back both code consumption and the profile
+update and return a clear message such as "This Telegram chat is already linked
+to another SwiftChart account. Use that account or contact support." Do not
+reassign the chat, expose the other user's identity, or return an HTTP 500.
 
 The script is transactional and rerunnable. It waits at most five seconds for
 each database lock; on an error, roll back the transaction before retrying.
@@ -78,6 +138,9 @@ node supabase/tests/paid_plans.test.mjs /tmp/swiftchart-payments-db-test/node_mo
 The fixture emulates Supabase's roles, `auth.uid()`, and permissive default
 grants, then runs the real SQL with RLS enabled. It covers reruns/data
 preservation, ownership and write permissions, entitlement tampering, payment
-constraints, code expiry/consumption and expiry RPC permissions/behavior.
+and intent constraints, duplicate open amounts, owner attribution, elapsed
+intents, exact-quote verification, pending-row updates, code expiry/consumption
+and expiry RPC permissions/behavior. Attribution tests exercise the database
+boundary; API-level activation tests are required when Stage 2 is implemented.
 The `Paid plans database` GitHub Actions workflow runs the same checks. These
 tests do not replace validation on a Supabase staging project before rollout.

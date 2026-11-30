@@ -11,11 +11,23 @@ live database. Apply after `supabase/profiles.sql` as the Supabase `postgres`
 role, only after approval. The migration adds paid-plan schema and expiry RPCs;
 it does not activate checkout or configure the daily worker.
 
+Payment intents bind a random six-decimal USDC quote to its owner for 30 minutes.
+Stage 2 must require an open, unexpired intent, exact on-chain amount and a
+transfer within its time window, then atomically credit the intent owner.
+Unmatched hashes require review. Re-posting a pending hash must reverify its
+existing row. These rules replace automatic activation based on a pasted hash
+and an amount greater than or equal to the base price. The full implementation
+contract is documented in `supabase/README.md`.
+
 Stage 1 introduces no environment variables. Keep service-role credentials on
 the backend; they must never appear in frontend/Vite configuration. Existing
 profiles remain intact and need an explicitly verified plan and expiry before
 later payment gates can grant access. Run the local database checks documented
 in `supabase/README.md` before deployment.
+
+Stage 2/4 gates must check both active status and a future expiry at access time.
+Stage 4 must translate an already-linked Telegram chat's unique-constraint
+conflict into a clear user message and roll back the link transaction.
 
 The VPS runs:
 
