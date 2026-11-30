@@ -6139,10 +6139,6 @@ button:disabled {
 }
 
 @media (max-width: 760px) {
-  .swift-lifetime-plan {
-    position: relative;
-  }
-
   .swift-plan-stack.compact article button {
     min-height: 42px;
     margin-top: 7px;
@@ -6151,17 +6147,6 @@ button:disabled {
     border-radius: 14px;
     background: var(--swift-green);
     font-size: 13px;
-    font-weight: 950;
-  }
-
-  .swift-lifetime-plan em {
-    width: fit-content;
-    padding: 6px 10px;
-    color: #075f3f;
-    border-radius: 999px;
-    background: var(--swift-green-soft);
-    font-size: 12px;
-    font-style: normal;
     font-weight: 950;
   }
 

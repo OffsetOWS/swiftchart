@@ -231,6 +231,69 @@ runs these checks. Validate the migrations/API on a Supabase staging project
 before a production rollout; neither checkout nor Telegram gates are enabled
 by this Stage 2 commit.
 
+## Website checkout: Stage 3
+
+The website now has Basic (`basic_monthly`, 9.99 USDC / 30 days) and Pro
+(`pro_monthly`, 19.99 USDC / 30 days). There is no lifetime plan. The receiving
+wallet and unique six-decimal quote come from the authenticated intent endpoint;
+the frontend never substitutes a base price or a hard-coded wallet at checkout.
+
+`VITE_PAYMENTS_ENABLED` remains off by default. Set it to `true` in the frontend
+build environment, then rebuild, to enable only `/app/upgrade`, `/admin/payments`
+and the account's plan section. Other legacy commerce paths keep their existing
+redirects. With the flag off, the original account/Telegram row and commerce
+redirect behavior remain; no payment or plan API calls are made by those views.
+The existing `frontend/.env.example` includes this flag. It is a build-time Vite
+setting, not a runtime backend switch. This change does not enable production
+checkout or deploy the site.
+
+Apply all reviewed payment migrations and configure the Stage 2 API first.
+The checkout sends authenticated requests to the existing `VITE_API_BASE`; keep
+the proxy's client-IP normalization described above. An active Pro user's Basic
+quote conflict offers **Renew Pro**. An API-provided upgrade message appears
+before payment and explains that unused Basic days do not carry over.
+
+The UI shows the exact amount to six decimals, copies that exact string, and
+encodes the **wallet address only** in the QR. Users must set Base, native USDC
+and the exact amount themselves. Wallet/copy controls disappear or disable when
+a quote expires/is cancelled, or when verification starts. The site warns users
+to use a self-custody wallet because exchange withdrawals may change the amount.
+There is no client-side cancel operation; the site does not falsely mark an open
+backend quote cancelled when the user leaves the page.
+
+Pending submissions retry the same hash every 10 seconds. Rate-limit responses
+honor `Retry-After`. Retries continue after quote expiry because an on-time mined
+payment is still valid. The user can also submit an on-time hash after expiry.
+Quote/hash state is saved per authenticated user in session storage, without
+tokens, so a reload can resume verification. Terminal states stop retries and
+use `GET /api/me/plan` to show actual access and expiry. A generic verified
+response for someone else's beneficiary never displays active access. Temporary
+plan-read failure keeps a verified payment in a syncing state and retries the
+plan read; it never asks the user to pay again.
+
+The account section reads the API's current plan/status/days/expiry, with renew
+and upgrade buttons. **Connect Telegram** is an explicitly disabled placeholder
+until Stage 4. Admin review shows all claimants, on-chain evidence and nearby
+intents. It never preselects a beneficiary. Approval requires a candidate and a
+note; rejection requires a separate reason. A `needs_review` response to approval
+remains in the queue with its reason, rather than being shown as approved.
+
+Checks and visual QA:
+
+```bash
+cd frontend
+npm test
+VITE_PAYMENTS_ENABLED=true npm run build
+VITE_PAYMENTS_ENABLED=false npm run build
+```
+
+The `Payments website` workflow runs these checks plus browser QA with mocked
+API responses at desktop and mobile widths. Screenshot evidence and reproduction
+instructions are in `docs/screenshots/payments/README.md`. Test-only development
+auth is guarded by `import.meta.env.DEV` and never bypasses production auth.
+
+## Existing VPS services
+
 The VPS runs:
 
 - React/Vite frontend, built into `frontend/dist` and served by Nginx.

@@ -21,6 +21,8 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAuth } from "../lib/AuthContext.jsx";
+import { PAYMENTS_ENABLED } from "../lib/featureFlags.js";
+import PaymentAccount from "./PaymentAccount.jsx";
 import {
   getForexCurrencyStrength,
   getForexOverview,
@@ -1279,7 +1281,7 @@ function HistoryScreen({ market, paperTrades = [], onSelect }) {
   );
 }
 
-function AccountScreen({ onSettings, onSupport }) {
+function AccountScreen({ onSettings, onSupport, onNavigate }) {
   const auth = useAuth();
   const [loggingOut, setLoggingOut] = useState(false);
   const [logoutError, setLogoutError] = useState("");
@@ -1308,8 +1310,9 @@ function AccountScreen({ onSettings, onSupport }) {
         </div>
       </section>
 
+      {PAYMENTS_ENABLED ? <PaymentAccount onNavigate={onNavigate} /> : null}
       <div className="graphite-settings">
-        <button type="button" onClick={() => window.open(TELEGRAM_BOT_URL, "_blank", "noopener,noreferrer")}><MessageCircle size={18} /><span>Telegram</span><CheckCircle2 size={16} /></button>
+        {!PAYMENTS_ENABLED ? <button type="button" onClick={() => window.open(TELEGRAM_BOT_URL, "_blank", "noopener,noreferrer")}><MessageCircle size={18} /><span>Telegram</span><CheckCircle2 size={16} /></button> : null}
         <button type="button" onClick={onSettings}><Settings size={18} /><span>Settings</span><ChevronRight size={16} /></button>
         <button type="button" onClick={onSupport}><HelpCircle size={18} /><span>Support</span><ChevronRight size={16} /></button>
         <button type="button" onClick={() => setConfirmLogout(true)} disabled={loggingOut}><LogOut size={18} /><span>{loggingOut ? "Signing out..." : "Log out"}</span><ChevronRight size={16} /></button>
@@ -1926,6 +1929,7 @@ export default function MobileDemo({
             {tab === "history" ? <HistoryScreen market={activeMarket} paperTrades={paperTrades} onSelect={openHistoryTrade} /> : null}
             {tab === "account" && accountView === "main" ? (
               <AccountScreen
+                onNavigate={onNavigate}
                 onSettings={() => navigateAccountView("settings")}
                 onSupport={() => navigateAccountView("support")}
               />

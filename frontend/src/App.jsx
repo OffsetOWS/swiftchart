@@ -5,6 +5,10 @@ import MobileDemo from "./components/MobileDemo.jsx";
 import Auth from "./pages/Auth.jsx";
 import Docs from "./pages/Docs.jsx";
 import LaunchFlow from "./pages/LaunchFlow.jsx";
+import PaymentCheckout from "./pages/PaymentCheckout.jsx";
+import AdminPayments from "./pages/AdminPayments.jsx";
+import { PAYMENTS_ENABLED } from "./lib/featureFlags.js";
+import { paymentRoute } from "./lib/paymentRoutes.js";
 import PairChartScreen from "./pages/ForexPairPage.jsx";
 import CurrencyStrengthPage from "./pages/CurrencyStrengthPage.jsx";
 import { AuthProvider, useAuth } from "./lib/AuthContext.jsx";
@@ -35,6 +39,7 @@ export default function App() {
   const isLaunchPage = path === "/launch";
   const isPreviewPage = path === "/preview";
   const isMobileAlias = path === "/mobile-demo";
+  const commerce = paymentRoute(path, PAYMENTS_ENABLED);
   const isAppPage = path === "/app"
     || /^\/app\/(home|scan|history|account|notifications)$/.test(path)
     || /^\/app\/signal\/[^/]+$/.test(path)
@@ -44,12 +49,11 @@ export default function App() {
     || /^\/app\/signal\/[^/]+$/i.test(path)
     || path === "/app/forex/currency-strength"
     || /^\/app\/forex\/[A-Z0-9]+$/i.test(path);
-  const isDisabledCommercePage = /^\/(?:admin\/payments?|payments?|pricing|billing|subscribe)(?:\/|$)/i.test(path)
-    || /^\/app\/(?:upgrade|payments?|pricing|billing|subscribe)(?:\/|$)/i.test(path);
+  const isDisabledCommercePage = commerce.blocked;
   const isAuthPage = ["/auth", "/login", "/signup", "/forgot-password", "/reset-password"].includes(path);
   const isCredentialEntryPage = ["/auth", "/login", "/signup"].includes(path);
   const isDocsPage = path === "/docs" || path.startsWith("/docs/");
-  const isProtectedPage = (isAppPage && !isPublicReadOnlyAppPage) || isMobileAlias;
+  const isProtectedPage = (isAppPage && !isPublicReadOnlyAppPage) || isMobileAlias || commerce.enabled;
 
   function navigate(nextPath, { replace = false } = {}) {
     const nextUrl = new URL(nextPath, window.location.origin);
@@ -123,7 +127,7 @@ export default function App() {
       return;
     }
     const knownRoute = isLandingPage || isLaunchPage || isDocsPage || isAuthPage
-      || isPreviewPage || isMobileAlias || isAppPage;
+      || isPreviewPage || isMobileAlias || isAppPage || commerce.enabled;
     if (!knownRoute) navigate("/app/home", { replace: true });
   }, [
     auth.loading,
@@ -150,6 +154,8 @@ export default function App() {
     return <><AuthLoading /><Analytics /></>;
   }
   if (isDisabledCommercePage || path.startsWith("/analysis/")) return <AuthLoading />;
+  if (commerce.checkout) return <><PaymentCheckout onNavigate={navigate} /><Analytics /></>;
+  if (commerce.admin) return <><AdminPayments onNavigate={navigate} /><Analytics /></>;
 
   if (path === "/app/forex/currency-strength") {
     return (

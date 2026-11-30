@@ -1,0 +1,180 @@
+{
+  "mocked": true,
+  "results": [
+    {
+      "name": "checkout steps and clipboard",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "expiry and new quote",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "needs_review",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "rejected",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "other_owner",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "Pro 409 renewal",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "admin evidence and explicit approval",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "account access section",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "verifying",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "rpc_outage",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "resume pending after reload",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "verification paused without another payment prompt",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "cancelled quote",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "admin rejection reason",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "admin Pro protection response",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "non-admin access blocked",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "feature flag off",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "checkout steps and clipboard",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "expiry and new quote",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "needs_review",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "rejected",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "other_owner",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "Pro 409 renewal",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "admin evidence and explicit approval",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "account access section",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "verifying",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "rpc_outage",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "resume pending after reload",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "verification paused without another payment prompt",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "cancelled quote",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "admin rejection reason",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "admin Pro protection response",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "non-admin access blocked",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "feature flag off",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "narrow mobile quote",
+      "width": 320,
+      "passed": true
+    }
+  ]
+}
