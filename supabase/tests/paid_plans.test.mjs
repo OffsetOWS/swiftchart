@@ -1,0 +1,269 @@
+// Run against in-memory PostgreSQL only. No Supabase credentials are used.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { after, before, describe, test } from 'node:test';
+
+const { PGlite } = await import(process.argv[2] || '@electric-sql/pglite');
+const db = new PGlite();
+const migration = await readFile(new URL('../20261130_paid_plans.sql', import.meta.url), 'utf8');
+const profiles = await readFile(new URL('../profiles.sql', import.meta.url), 'utf8');
+const alice = '00000000-0000-0000-0000-000000000001';
+const bob = '00000000-0000-0000-0000-000000000002';
+const carol = '00000000-0000-0000-0000-000000000003';
+const legacy = '00000000-0000-0000-0000-000000000004';
+const newcomer = '00000000-0000-0000-0000-000000000005';
+const hash = `0x${'a'.repeat(64)}`;
+const otherHash = `0x${'b'.repeat(64)}`;
+
+async function asRole(role, userId, run) {
+  assert.ok(['postgres', 'authenticated', 'anon', 'service_role'].includes(role));
+  await db.exec('begin');
+  try {
+    await db.exec(`set local role ${role}`);
+    await db.query("select set_config('request.jwt.claim.sub', $1, true)", [userId || '']);
+    return await run();
+  } finally {
+    await db.exec('rollback');
+  }
+}
+
+async function scalar(sql, params = []) {
+  const { rows } = await db.query(sql, params);
+  return Object.values(rows[0])[0];
+}
+
+async function insertPayment(overrides = {}) {
+  const row = {
+    user_id: alice, plan: 'basic_monthly', expected_amount: '9.99',
+    received_amount: null, transaction_hash: `0x${'c'.repeat(64)}`,
+    status: 'pending', block_number: null, ...overrides,
+  };
+  return db.query(`insert into public.payments
+    (user_id, plan, expected_amount, received_amount, transaction_hash, status, block_number)
+    values ($1, $2, $3, $4, $5, $6, $7) returning *`, Object.values(row));
+}
+
+describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
+  before(async () => {
+    // Simulate Supabase Auth roles, auth.uid(), and permissive default grants.
+    await db.exec(`
+      create role anon nologin;
+      create role authenticated nologin;
+      create role service_role nologin bypassrls;
+      create schema auth;
+      create table auth.users (id uuid primary key);
+      create function auth.uid() returns uuid language sql stable as $$
+        select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid
+      $$;
+      grant usage on schema public, auth to anon, authenticated, service_role;
+      alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+      alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+    `);
+    await db.exec(profiles);
+    for (const [id, name, status] of [
+      [alice, 'alice', 'free'], [bob, 'bob', 'active'],
+      [carol, 'carol', 'active'], [legacy, 'legacy', 'legacy_paid'],
+    ]) {
+      await db.query('insert into auth.users values ($1)', [id]);
+      await db.query(`insert into public.profiles
+        (id, email, username, subscription_status) values ($1, $2, $3, $4)`,
+      [id, `${name}@example.test`, name, status]);
+    }
+    await db.query('insert into auth.users values ($1)', [newcomer]);
+    await db.query("update public.profiles set telegram_chat_id = '987654321' where id = $1", [alice]);
+    await db.exec(migration);
+    await db.query(`update public.profiles set plan = 'basic',
+      subscription_started_at = now() - interval '31 days',
+      subscription_expires_at = now() - interval '1 day' where id = any($1::uuid[])`, [[bob, carol]]);
+    await insertPayment({ transaction_hash: hash });
+    await insertPayment({ user_id: bob, transaction_hash: otherHash, status: 'needs_review' });
+    await db.query('insert into public.telegram_link_codes (user_id) values ($1)', [alice]);
+  });
+
+  after(async () => db.close());
+
+  test('initial migration preserves existing profile data without granting a plan', async () => {
+    const { rows: [profile] } = await db.query(`select email, username, subscription_status,
+      telegram_chat_id, plan, subscription_started_at, subscription_expires_at
+      from public.profiles where id = $1`, [alice]);
+    assert.deepEqual(profile, {
+      email: 'alice@example.test', username: 'alice', subscription_status: 'free',
+      telegram_chat_id: '987654321', plan: null,
+      subscription_started_at: null, subscription_expires_at: null,
+    });
+  });
+
+  test('reruns without losing profiles, payments, codes, or legacy statuses', async () => {
+    const before = await db.query(`select row_to_json(p) as profile from public.profiles p order by id`);
+    const paymentsBefore = await db.query('select * from public.payments order by id');
+    const codesBefore = await db.query('select * from public.telegram_link_codes order by code');
+    await db.exec(migration);
+    assert.deepEqual(await db.query('select row_to_json(p) as profile from public.profiles p order by id'), before);
+    assert.deepEqual(await db.query('select * from public.payments order by id'), paymentsBefore);
+    assert.deepEqual(await db.query('select * from public.telegram_link_codes order by code'), codesBefore);
+    assert.equal(await scalar('select subscription_status from public.profiles where id = $1', [legacy]), 'legacy_paid');
+  });
+
+  test('owners can read only their own payments through RLS', async () => {
+    await asRole('authenticated', alice, async () => {
+      const { rows } = await db.query('select user_id from public.payments');
+      assert.deepEqual(rows, [{ user_id: alice }]);
+    });
+  });
+
+  test('anonymous callers cannot read payments', async () => {
+    await assert.rejects(asRole('anon', null, () => db.query('select * from public.payments')), { code: '42501' });
+  });
+
+  for (const [name, sql] of [
+    ['insert', `insert into public.payments (user_id, plan, expected_amount, transaction_hash)
+      values ('${alice}', 'basic_monthly', 9.99, '0x${'d'.repeat(64)}')`],
+    ['update', "update public.payments set status = 'verified'"],
+    ['delete', 'delete from public.payments'],
+    ['truncate', 'truncate public.payments'],
+  ]) {
+    test(`authenticated users cannot ${name} payments`, async () => {
+      await assert.rejects(asRole('authenticated', alice, () => db.exec(sql)), { code: '42501' });
+    });
+  }
+
+  test('service role can create, review and delete payment rows', async () => {
+    await asRole('service_role', null, async () => {
+      const { rows: [payment] } = await insertPayment({ plan: 'pro_monthly', expected_amount: '19.99', received_amount: '20.000001' });
+      assert.equal(Number(payment.received_amount), 20.000001);
+      await db.query(`update public.payments set status = 'verified', verified_at = now(), reviewed_by = $1 where id = $2`, [bob, payment.id]);
+      assert.equal(await scalar('select status from public.payments where id = $1', [payment.id]), 'verified');
+      assert.equal(await scalar('select count(*)::int from public.payments'), 3);
+      await db.query('delete from public.payments where id = $1', [payment.id]);
+    });
+  });
+
+  test('transaction hashes cannot be reused by a different user', async () => {
+    await assert.rejects(asRole('service_role', null, () => insertPayment({ user_id: bob, transaction_hash: hash })), { code: '23505' });
+  });
+
+  for (const [name, overrides, code] of [
+    ['uppercase hash', { transaction_hash: `0x${'A'.repeat(64)}` }, '23514'],
+    ['malformed hash', { transaction_hash: '0x123' }, '23514'],
+    ['lifetime plan', { plan: 'pro_lifetime' }, '23514'],
+    ['free plan', { plan: 'free' }, '23514'],
+    ['invalid payment status', { status: 'approved' }, '23514'],
+    ['negative received amount', { received_amount: '-0.000001' }, '23514'],
+    ['zero expected amount', { expected_amount: '0' }, '23514'],
+    ['NaN expected amount', { expected_amount: 'NaN' }, '23514'],
+    ['NaN received amount', { received_amount: 'NaN' }, '23514'],
+    ['negative block number', { block_number: -1 }, '23514'],
+    ['nonexistent user', { user_id: '00000000-0000-0000-0000-000000000099' }, '23503'],
+  ]) {
+    test(`rejects ${name}`, async () => {
+      await assert.rejects(asRole('service_role', null, () => insertPayment(overrides)), { code });
+    });
+  }
+
+  test('link codes are random, unique, expire after 15 minutes and can be consumed only once', async () => {
+    await asRole('service_role', null, async () => {
+      const { rows: [first] } = await db.query(`insert into public.telegram_link_codes (user_id)
+        values ($1) returning code, extract(epoch from (expires_at - now()))::int as ttl`, [alice]);
+      const { rows: [second] } = await db.query('insert into public.telegram_link_codes (user_id) values ($1) returning code', [alice]);
+      assert.match(first.code, /^[0-9a-f]{32}$/);
+      assert.notEqual(first.code, second.code);
+      assert.equal(first.ttl, 900);
+      const consume = () => db.query(`update public.telegram_link_codes set used_at = now()
+        where code = $1 and used_at is null and expires_at > now() returning user_id`, [first.code]);
+      assert.deepEqual((await consume()).rows, [{ user_id: alice }]);
+      assert.deepEqual((await consume()).rows, []);
+      await db.query("update public.telegram_link_codes set expires_at = now() - interval '1 second' where code = $1", [second.code]);
+      assert.deepEqual((await db.query(`update public.telegram_link_codes set used_at = now()
+        where code = $1 and used_at is null and expires_at > now() returning user_id`, [second.code])).rows, []);
+    });
+  });
+
+  for (const role of ['anon', 'authenticated']) {
+    for (const [action, sql] of [
+      ['read', 'select * from public.telegram_link_codes'],
+      ['create', `insert into public.telegram_link_codes (user_id) values ('${alice}')`],
+      ['consume', 'update public.telegram_link_codes set used_at = now()'],
+    ]) {
+      test(`${role} cannot ${action} link codes`, async () => {
+        await assert.rejects(asRole(role, alice, () => db.exec(sql)), { code: '42501' });
+      });
+    }
+  }
+
+  for (const [field, value] of [
+    ['plan', "'pro'"], ['subscription_status', "'active'"],
+    ['subscription_started_at', 'now()'], ['subscription_expires_at', "now() + interval '30 days'"],
+    ['telegram_chat_id', "'12345678'"],
+  ]) {
+    test(`owner cannot self-assign ${field}`, async () => {
+      await assert.rejects(asRole('authenticated', alice, () => db.query(
+        `update public.profiles set ${field} = ${value} where id = $1`, [alice])), { code: '42501' });
+    });
+    test(`new owner cannot insert protected ${field}`, async () => {
+      await assert.rejects(asRole('authenticated', newcomer, () => db.query(
+        `insert into public.profiles (id, email, username, ${field}) values ($1, 'new@example.test', 'new', ${value})`, [newcomer])), { code: '42501' });
+    });
+  }
+
+  test('normal signup and profile editing still work', async () => {
+    await asRole('authenticated', newcomer, async () => {
+      await db.query(`insert into public.profiles (id, email, username) values ($1, 'new@example.test', 'new')`, [newcomer]);
+      await db.query(`update public.profiles set username = 'renamed', avatar_url = 'avatar', last_login = now() where id = $1`, [newcomer]);
+      assert.equal(await scalar('select username from public.profiles where id = $1', [newcomer]), 'renamed');
+    });
+  });
+
+  test('service role can activate subscriptions and link Telegram', async () => {
+    await asRole('service_role', null, async () => {
+      await db.query(`update public.profiles set plan = 'pro', subscription_status = 'active',
+        subscription_started_at = now(), subscription_expires_at = now() + interval '30 days',
+        telegram_chat_id = '12345678' where id = $1`, [alice]);
+      assert.equal(await scalar('select plan from public.profiles where id = $1', [alice]), 'pro');
+    });
+  });
+
+  test('profile plan and status constraints reject unsupported values', async () => {
+    await assert.rejects(asRole('service_role', null, () => db.query("update public.profiles set plan = 'lifetime' where id = $1", [alice])), { code: '23514' });
+    await assert.rejects(asRole('service_role', null, () => db.query("update public.profiles set subscription_status = 'paid' where id = $1", [alice])), { code: '23514' });
+  });
+
+  test('refresh expires only the caller and retains their plan and dates', async () => {
+    await asRole('authenticated', bob, async () => {
+      await db.exec('select public.refresh_my_subscription_status()');
+      assert.equal(await scalar('select subscription_status from public.profiles where id = $1', [bob]), 'expired');
+      assert.equal(await scalar('select plan from public.profiles where id = $1', [bob]), 'basic');
+      await db.exec('set local role postgres');
+      assert.equal(await scalar('select subscription_status from public.profiles where id = $1', [carol]), 'active');
+    });
+  });
+
+  test('refresh leaves future, null and exact-boundary expiries unchanged', async () => {
+    for (const expiry of ["now() + interval '1 second'", 'null', 'now()']) {
+      await asRole('postgres', bob, async () => {
+        await db.query(`update public.profiles set subscription_expires_at = ${expiry} where id = $1`, [bob]);
+        await db.exec('set local role authenticated');
+        await db.exec('select public.refresh_my_subscription_status()');
+        assert.equal(await scalar('select subscription_status from public.profiles where id = $1', [bob]), 'active');
+      });
+    }
+  });
+
+  test('service sweep expires all overdue active rows and is idempotent', async () => {
+    await asRole('service_role', null, async () => {
+      assert.equal(await scalar('select public.sweep_expired_subscriptions()'), 2);
+      assert.equal(await scalar('select public.sweep_expired_subscriptions()'), 0);
+      assert.equal(await scalar("select count(*)::int from public.profiles where subscription_status = 'expired'"), 2);
+      assert.equal(await scalar('select subscription_status from public.profiles where id = $1', [alice]), 'free');
+    });
+  });
+
+  test('authenticated and anonymous users cannot call the service sweep', async () => {
+    for (const role of ['anon', 'authenticated']) {
+      await assert.rejects(asRole(role, alice, () => db.exec('select public.sweep_expired_subscriptions()')), { code: '42501' });
+    }
+  });
+
+  test('anonymous users cannot call the self refresh', async () => {
+    await assert.rejects(asRole('anon', null, () => db.exec('select public.refresh_my_subscription_status()')), { code: '42501' });
+  });
+});

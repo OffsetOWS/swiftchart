@@ -2,6 +2,21 @@
 
 This guide replaces the old Render bot workflow with a Contabo Ubuntu VPS workflow.
 
+## Paid plans database: Stage 1
+
+Billing state belongs in Supabase/Postgres, outside the shared SQLite database
+used by the existing trading services. Review `supabase/20261130_paid_plans.sql`
+and the migration notes in `supabase/README.md` before applying anything to the
+live database. Apply after `supabase/profiles.sql` as the Supabase `postgres`
+role, only after approval. The migration adds paid-plan schema and expiry RPCs;
+it does not activate checkout or configure the daily worker.
+
+Stage 1 introduces no environment variables. Keep service-role credentials on
+the backend; they must never appear in frontend/Vite configuration. Existing
+profiles remain intact and need an explicitly verified plan and expiry before
+later payment gates can grant access. Run the local database checks documented
+in `supabase/README.md` before deployment.
+
 The VPS runs:
 
 - React/Vite frontend, built into `frontend/dist` and served by Nginx.

@@ -1,0 +1,30 @@
+name: Paid plans database
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/paid-plans-db.yml'
+  push:
+    branches: [main, master, 'feat/payments']
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/paid-plans-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated PostgreSQL runtime
+        run: npm install --prefix "$RUNNER_TEMP/payments-db" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
+      - name: Test paid-plan migration and permissions
+        run: node supabase/tests/paid_plans.test.mjs "$RUNNER_TEMP/payments-db/node_modules/@electric-sql/pglite/dist/index.js"

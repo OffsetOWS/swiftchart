@@ -1,0 +1,175 @@
+-- Stage 1 only. Review before running as postgres in the Supabase SQL Editor.
+-- Requires supabase/profiles.sql. No live data is deleted or backfilled.
+begin;
+set local lock_timeout = '5s';
+
+alter table public.profiles
+  add column if not exists plan text,
+  add column if not exists subscription_started_at timestamptz,
+  add column if not exists subscription_expires_at timestamptz;
+
+-- NOT VALID preserves legacy rows; the checks still apply to new/updated rows.
+-- Audit legacy data before separately validating these two constraints.
+do $$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'public.profiles'::regclass and conname = 'profiles_paid_plan_check'
+  ) then
+    alter table public.profiles add constraint profiles_paid_plan_check
+      check (plan is null or plan in ('basic', 'pro')) not valid;
+  end if;
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'public.profiles'::regclass and conname = 'profiles_subscription_status_check'
+  ) then
+    alter table public.profiles add constraint profiles_subscription_status_check
+      check (subscription_status in ('free', 'active', 'expired')) not valid;
+  end if;
+end;
+$$;
+
+create index if not exists profiles_active_subscription_expiry_idx
+  on public.profiles (subscription_expires_at)
+  where subscription_status = 'active';
+
+-- Profiles store entitlement tiers; payments store the checkout plan IDs.
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  plan text not null check (plan in ('basic_monthly', 'pro_monthly')),
+  expected_amount numeric(20, 6) not null
+    check (expected_amount > 0 and expected_amount <> 'NaN'::numeric),
+  received_amount numeric(20, 6)
+    check (received_amount >= 0 and received_amount <> 'NaN'::numeric),
+  transaction_hash text not null unique
+    check (transaction_hash ~ '^0x[0-9a-f]{64}$'),
+  sender_wallet text check (sender_wallet ~ '^0x[0-9a-fA-F]{40}$'),
+  status text not null default 'pending'
+    check (status in ('pending', 'verified', 'rejected', 'needs_review')),
+  rejection_reason text,
+  block_number bigint check (block_number >= 0),
+  submitted_at timestamptz not null default now(),
+  verified_at timestamptz,
+  reviewed_by uuid references auth.users(id) on delete set null
+);
+
+create index if not exists payments_user_submitted_idx
+  on public.payments (user_id, submitted_at desc);
+create index if not exists payments_review_queue_idx
+  on public.payments (submitted_at)
+  where status in ('pending', 'needs_review');
+
+alter table public.payments enable row level security;
+revoke all on public.payments from public, anon, authenticated;
+grant select on public.payments to authenticated;
+grant all on public.payments to service_role;
+
+drop policy if exists "Payments are readable by owner" on public.payments;
+create policy "Payments are readable by owner"
+  on public.payments for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- UUID-derived codes contain 122 random bits and are safe in Telegram deep links.
+-- Only the backend may issue, inspect, or consume a code. Consumption must be an
+-- atomic UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING ... .
+create table if not exists public.telegram_link_codes (
+  code text primary key default replace(gen_random_uuid()::text, '-', '')
+    check (code ~ '^[0-9a-f]{32}$'),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  expires_at timestamptz not null default (now() + interval '15 minutes'),
+  used_at timestamptz
+);
+
+create index if not exists telegram_link_codes_user_idx
+  on public.telegram_link_codes (user_id);
+create index if not exists telegram_link_codes_unused_expiry_idx
+  on public.telegram_link_codes (expires_at) where used_at is null;
+
+alter table public.telegram_link_codes enable row level security;
+revoke all on public.telegram_link_codes from public, anon, authenticated;
+grant all on public.telegram_link_codes to service_role;
+
+-- Existing owner UPDATE/INSERT policies must not allow self-granted access.
+-- Keep this SECURITY INVOKER: current_user must be the actual executing role.
+-- Definer expiry functions below run as the trusted migration owner (postgres).
+create or replace function public.protect_profile_entitlements()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user in ('postgres', 'supabase_admin', 'service_role') then
+    return new;
+  end if;
+
+  if tg_op = 'INSERT' then
+    if new.plan is not null
+      or new.subscription_status is distinct from 'free'
+      or new.subscription_started_at is not null
+      or new.subscription_expires_at is not null
+      or new.telegram_chat_id is not null then
+      raise exception 'Subscription and Telegram fields are managed by the service'
+        using errcode = '42501';
+    end if;
+  elsif new.plan is distinct from old.plan
+    or new.subscription_status is distinct from old.subscription_status
+    or new.subscription_started_at is distinct from old.subscription_started_at
+    or new.subscription_expires_at is distinct from old.subscription_expires_at
+    or new.telegram_chat_id is distinct from old.telegram_chat_id then
+    raise exception 'Subscription and Telegram fields are managed by the service'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+revoke all on function public.protect_profile_entitlements() from public, anon, authenticated;
+drop trigger if exists protect_profile_entitlements on public.profiles;
+create trigger protect_profile_entitlements
+  before insert or update on public.profiles
+  for each row execute function public.protect_profile_entitlements();
+
+-- No user_id parameter: authenticated callers can only expire their own row.
+create or replace function public.refresh_my_subscription_status()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  update public.profiles
+    set subscription_status = 'expired'
+    where id = (select auth.uid())
+      and subscription_status = 'active'
+      and subscription_expires_at < now();
+end;
+$$;
+
+revoke all on function public.refresh_my_subscription_status() from public, anon, authenticated;
+grant execute on function public.refresh_my_subscription_status() to authenticated;
+
+-- Called by the daily service-role worker; returns the number of expired rows.
+create or replace function public.sweep_expired_subscriptions()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  expired_count integer;
+begin
+  update public.profiles
+    set subscription_status = 'expired'
+    where subscription_status = 'active'
+      and subscription_expires_at < now();
+  get diagnostics expired_count = row_count;
+  return expired_count;
+end;
+$$;
+
+revoke all on function public.sweep_expired_subscriptions() from public, anon, authenticated;
+grant execute on function public.sweep_expired_subscriptions() to service_role;
+
+commit;
