@@ -1,7 +1,10 @@
 import json
 from pathlib import Path
+import sys
 
-from agent.soak_load import build_crypto_questions, non_gating_forex_questions
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from soak_load import build_crypto_questions, non_gating_forex_questions
 
 
 def test_release_gate_uses_100_crypto_levels_questions():
