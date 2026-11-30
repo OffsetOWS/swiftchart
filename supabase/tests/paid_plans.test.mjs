@@ -36,11 +36,13 @@ async function insertPayment(overrides = {}) {
   const row = {
     user_id: alice, plan: 'basic_monthly', expected_amount: '9.99',
     received_amount: null, transaction_hash: `0x${'c'.repeat(64)}`,
-    status: 'pending', block_number: null, intent_id: null, ...overrides,
+    status: 'pending', block_number: null, intent_id: null,
+    block_timestamp: new Date().toISOString(), reviewed_by: null, review_note: null, ...overrides,
   };
   return db.query(`insert into public.payments
-    (user_id, plan, expected_amount, received_amount, transaction_hash, status, block_number, intent_id)
-    values ($1, $2, $3, $4, $5, $6, $7, $8) returning *`, Object.values(row));
+    (user_id, plan, expected_amount, received_amount, transaction_hash, status, block_number, intent_id,
+      block_timestamp, reviewed_by, review_note)
+    values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) returning *`, Object.values(row));
 }
 
 async function insertIntent(overrides = {}) {
@@ -144,7 +146,8 @@ describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
     await asRole('service_role', null, async () => {
       const { rows: [payment] } = await insertPayment({ plan: 'pro_monthly', expected_amount: '19.99', received_amount: '20.000001' });
       assert.equal(Number(payment.received_amount), 20.000001);
-      await db.query(`update public.payments set status = 'verified', verified_at = now(), reviewed_by = $1 where id = $2`, [bob, payment.id]);
+      await db.query(`update public.payments set status = 'verified', verified_at = now(),
+        reviewed_by = $1, review_note = 'Manually confirmed overpaid legacy transfer' where id = $2`, [bob, payment.id]);
       assert.equal(await scalar('select status from public.payments where id = $1', [payment.id]), 'verified');
       assert.equal(await scalar('select count(*)::int from public.payments'), 3);
       await db.query('delete from public.payments where id = $1', [payment.id]);
@@ -274,7 +277,7 @@ describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
     });
   });
 
-  for (const status of ['expired', 'cancelled', 'paid']) {
+  for (const status of ['cancelled', 'paid']) {
     test(`verification rejects a ${status} intent`, async () => {
       await assert.rejects(asRole('service_role', null, async () => {
         const { rows: [intent] } = await insertIntent({ status });
@@ -283,8 +286,8 @@ describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
     });
   }
 
-  for (const expiry of ["now() - interval '1 second'", 'now()']) {
-    test(`verification rejects an open intent with expiry ${expiry}`, async () => {
+  for (const expiry of ["now() - interval '1 second'", "now() - interval '1 minute'"]) {
+    test(`verification rejects a payment mined after intent expiry ${expiry}`, async () => {
       await assert.rejects(asRole('service_role', null, async () => {
         const { rows: [intent] } = await insertIntent();
         await db.query(`update public.payment_intents set created_at = now() - interval '31 minutes',
@@ -333,6 +336,123 @@ describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
       assert.equal(await scalar('select reviewed_by from public.payments where id = $1', [payment.id]), bob);
     });
   });
+
+  for (const status of ['open', 'expired']) {
+    test(`on-time transfer verifies late against an ${status} intent`, async () => {
+      await asRole('service_role', null, async () => {
+        const { rows: [intent] } = await insertIntent({ status });
+        await db.query(`update public.payment_intents set created_at = now() - interval '31 minutes',
+          expires_at = now() - interval '1 minute' where id = $1`, [intent.id]);
+        const blockTime = await scalar("select (now() - interval '2 minutes')::text");
+        const { rows: [payment] } = await insertPayment({ intent_id: intent.id, expected_amount: '9.990347',
+          received_amount: '9.990347', status: 'verified', block_timestamp: blockTime });
+        assert.equal(payment.status, 'verified');
+      });
+    });
+  }
+
+  for (const boundary of ['created_at', 'expires_at']) {
+    test(`block timestamp at ${boundary} is inside the inclusive payment window`, async () => {
+      await asRole('service_role', null, async () => {
+        const { rows: [intent] } = await insertIntent();
+        const mined = await scalar(`select ${boundary}::text from public.payment_intents where id = $1`, [intent.id]);
+        await insertPayment({ intent_id: intent.id, expected_amount: '9.990347', received_amount: '9.990347',
+          status: 'verified', block_timestamp: mined });
+      });
+    });
+  }
+
+  for (const mined of [null, '-infinity', 'infinity', '2000-01-01T00:00:00Z']) {
+    test(`intent verification rejects missing or out-of-window block timestamp ${mined}`, async () => {
+      await assert.rejects(asRole('service_role', null, async () => {
+        const { rows: [intent] } = await insertIntent();
+        await insertPayment({ intent_id: intent.id, expected_amount: '9.990347', received_amount: '9.990347',
+          status: 'verified', block_timestamp: mined });
+      }), { code: '23514' });
+    });
+  }
+
+  test('a historical on-time transfer cannot be attributed to a newer owner with a reused amount', async () => {
+    await asRole('service_role', null, async () => {
+      const { rows: [old] } = await insertIntent({ status: 'expired' });
+      await db.query(`update public.payment_intents set created_at = now() - interval '25 hours',
+        expires_at = now() - interval '24 hours 30 minutes' where id = $1`, [old.id]);
+      const { rows: [newer] } = await db.query(`select * from public.reserve_payment_intent($1, 'basic_monthly', 9.990347)`, [bob]);
+      const onTime = await scalar("select (now() - interval '24 hours 45 minutes')::text");
+      await db.exec('savepoint wrong_owner');
+      await assert.rejects(insertPayment({ user_id: bob, intent_id: newer.id, expected_amount: '9.990347',
+        received_amount: '9.990347', status: 'verified', block_timestamp: onTime }), { code: '23514' });
+      await db.exec('rollback to savepoint wrong_owner');
+      const { rows: [payment] } = await insertPayment({ intent_id: old.id, expected_amount: '9.990347',
+        received_amount: '9.990347', status: 'verified', block_timestamp: onTime });
+      assert.equal(payment.user_id, alice);
+      // A transfer after the old window but before the newer quote cannot be
+      // auto-verified for either owner; Stage 2 keeps it in needs_review.
+      const late = await scalar("select (now() - interval '24 hours')::text");
+      await db.exec('savepoint late_transfer');
+      await assert.rejects(insertPayment({ user_id: bob, intent_id: newer.id, expected_amount: '9.990347',
+        received_amount: '9.990347', status: 'verified', block_timestamp: late,
+        transaction_hash: `0x${'d'.repeat(64)}` }), { code: '23514' });
+      await db.exec('rollback to savepoint late_transfer');
+      await insertPayment({ user_id: bob, status: 'needs_review', block_timestamp: late,
+        transaction_hash: `0x${'d'.repeat(64)}` });
+    });
+  });
+
+  for (const status of ['open', 'paid', 'expired', 'cancelled']) {
+    test(`reservation RPC applies the 24-hour cooldown to ${status} history`, async () => {
+      await assert.rejects(asRole('service_role', null, async () => {
+        await insertIntent({ status });
+        await db.query(`select * from public.reserve_payment_intent($1, 'basic_monthly', 9.990347)`, [bob]);
+      }), error => error.code === '23505' && /24-hour cooldown/.test(error.message));
+    });
+  }
+
+  test('reservation RPC rejects the exact 24-hour cutoff and permits older closed amounts', async () => {
+    await asRole('service_role', null, async () => {
+      const { rows: [old] } = await insertIntent({ status: 'expired' });
+      await db.query(`update public.payment_intents set created_at = now() - interval '24 hours',
+        expires_at = now() - interval '23 hours 30 minutes' where id = $1`, [old.id]);
+      await db.exec('savepoint cooldown');
+      await assert.rejects(db.query(`select * from public.reserve_payment_intent($1, 'basic_monthly', 9.990347)`, [bob]), { code: '23505' });
+      await db.exec('rollback to savepoint cooldown');
+      await db.query("update public.payment_intents set created_at = created_at - interval '1 second' where id = $1", [old.id]);
+      const { rows: [reserved] } = await db.query(`select * from public.reserve_payment_intent($1, 'basic_monthly', 9.990347)`, [bob]);
+      assert.equal(reserved.user_id, bob);
+    });
+  });
+
+  test('intent expiry sweep changes only elapsed open intents and is idempotent', async () => {
+    await asRole('service_role', null, async () => {
+      const { rows: [elapsed] } = await insertIntent();
+      await db.query(`update public.payment_intents set created_at = now() - interval '31 minutes',
+        expires_at = now() - interval '1 minute' where id = $1`, [elapsed.id]);
+      await insertIntent({ status: 'cancelled', quoted_amount: '9.990348' });
+      assert.equal(await scalar('select public.sweep_expired_payment_intents()'), 1);
+      assert.equal(await scalar('select public.sweep_expired_payment_intents()'), 0);
+      assert.equal(await scalar('select status from public.payment_intents where id = $1', [elapsed.id]), 'expired');
+      assert.equal(await scalar("select count(*)::int from public.payment_intents where status = 'open'"), 2);
+    });
+  });
+
+  for (const role of ['anon', 'authenticated']) {
+    for (const sql of ['select public.sweep_expired_payment_intents()',
+      `select * from public.reserve_payment_intent('${alice}', 'basic_monthly', 9.990347)`]) {
+      test(`${role} cannot call service-only RPC ${sql}`, async () => {
+        await assert.rejects(asRole(role, alice, () => db.exec(sql)), { code: '42501' });
+      });
+    }
+  }
+
+  for (const [name, metadata] of [
+    ['reviewer', { review_note: 'Manual legacy approval' }],
+    ['review note', { reviewed_by: bob }],
+    ['nonblank review note', { reviewed_by: bob, review_note: '  ' }],
+  ]) {
+    test(`manual override without ${name} is rejected`, async () => {
+      await assert.rejects(asRole('service_role', null, () => insertPayment({ status: 'verified', ...metadata })), { code: '23514' });
+    });
+  }
 
   test('deleting an auth user cascades through mutually linked intents and payments', async () => {
     await asRole('postgres', null, async () => {

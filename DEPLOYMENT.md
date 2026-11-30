@@ -12,8 +12,16 @@ role, only after approval. The migration adds paid-plan schema and expiry RPCs;
 it does not activate checkout or configure the daily worker.
 
 Payment intents bind a random six-decimal USDC quote to its owner for 30 minutes.
-Stage 2 must require an open, unexpired intent, exact on-chain amount and a
-transfer within its time window, then atomically credit the intent owner.
+Stage 2 must match an exact on-chain amount and the Base block timestamp within
+an intent's inclusive creation/expiry window, then atomically credit its owner.
+On-time transfers remain eligible after an intent expires; verification time
+must not decide eligibility. Persist the Base timestamp in
+`payments.block_timestamp` and include historical expired intents in matching.
+The quote service uses the atomic `reserve_payment_intent` RPC to prevent
+reuse of amounts created within 24 hours, regardless of status. Run both
+`sweep_expired_subscriptions` and `sweep_expired_payment_intents` in the daily
+worker. Manual overrides without a matching intent require `reviewed_by`, a
+nonblank `review_note`, and a null `intent_id`.
 Unmatched hashes require review. Re-posting a pending hash must reverify its
 existing row. These rules replace automatic activation based on a pasted hash
 and an amount greater than or equal to the base price. The full implementation

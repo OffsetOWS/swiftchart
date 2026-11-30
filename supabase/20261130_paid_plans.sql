@@ -96,6 +96,8 @@ create index if not exists payment_intents_user_created_idx
   on public.payment_intents (user_id, created_at desc);
 create index if not exists payment_intents_open_expiry_idx
   on public.payment_intents (expires_at) where status = 'open';
+create index if not exists payment_intents_amount_created_idx
+  on public.payment_intents (quoted_amount, created_at);
 
 alter table public.payment_intents enable row level security;
 revoke all on public.payment_intents from public, anon, authenticated;
@@ -109,7 +111,25 @@ create policy "Payment intents are readable by owner"
 
 -- Nullable only to support manual review of legacy/unmatched transfers.
 alter table public.payments
-  add column if not exists intent_id uuid references public.payment_intents(id);
+  add column if not exists intent_id uuid references public.payment_intents(id),
+  add column if not exists block_timestamp timestamptz,
+  add column if not exists review_note text;
+
+-- Preserve legacy rows without manufacturing an admin identity or note. This
+-- constraint still applies to every new/updated row; audit before validation.
+do $$
+begin
+  if not exists (
+    select 1 from pg_catalog.pg_constraint
+    where conrelid = 'public.payments'::regclass and conname = 'payments_verified_admin_review_check'
+  ) then
+    alter table public.payments add constraint payments_verified_admin_review_check
+      check (status <> 'verified' or intent_id is not null or (
+        reviewed_by is not null and review_note is not null and btrim(review_note) <> ''
+      )) not valid;
+  end if;
+end;
+$$;
 create index if not exists payments_intent_idx on public.payments (intent_id);
 create unique index if not exists payments_one_verified_per_intent_idx
   on public.payments (intent_id) where status = 'verified' and intent_id is not null;
@@ -117,6 +137,7 @@ create unique index if not exists payments_one_verified_per_intent_idx
 -- Defense in depth for the later verifier: a submitter cannot become the
 -- beneficiary of someone else's intent. The backend must persist its owner's
 -- user_id, lock/consume the intent, and activate that owner in one transaction.
+-- block_timestamp comes from the Base block, never the request/verification time.
 create or replace function public.enforce_payment_intent()
 returns trigger
 language plpgsql
@@ -142,16 +163,23 @@ begin
       using errcode = '23514';
   end if;
 
-  -- Re-running verification on an already verified row must not grant access
-  -- again; Stage 2 must keep activation idempotent and paid rows immutable.
+  -- Swept expired intents remain payable by transfers mined during their window.
+  -- Paid intents cannot pay a second hash; annotations on a verified row are OK.
   if new.status = 'verified' and (
     tg_op = 'INSERT' or old.status is distinct from 'verified'
     or new.intent_id is distinct from old.intent_id
   ) then
-    if intent.status <> 'open' or intent.expires_at <= now() then
-      raise exception 'Verification requires an open, unexpired payment intent'
+    if intent.status not in ('open', 'expired') then
+      raise exception 'Verification requires an unconsumed, uncancelled payment intent'
         using errcode = '23514';
     end if;
+  end if;
+  if new.status = 'verified' and (
+    new.block_timestamp is null or not isfinite(new.block_timestamp)
+    or new.block_timestamp < intent.created_at or new.block_timestamp > intent.expires_at
+  ) then
+    raise exception 'Payment block timestamp must fall within the intent window'
+      using errcode = '23514';
   end if;
   if new.status = 'verified' and new.received_amount is distinct from intent.quoted_amount then
     raise exception 'Received amount must exactly match the intent quote'
@@ -167,6 +195,40 @@ drop trigger if exists enforce_payment_intent on public.payments;
 create trigger enforce_payment_intent
   before insert or update on public.payments
   for each row execute function public.enforce_payment_intent();
+
+-- The quote service calls this RPC, rather than a racy SELECT then INSERT.
+-- Serialize candidates by their exact micro-USDC amount. All statuses count
+-- toward the rolling 24-hour cooldown; the partial index also blocks old opens.
+create or replace function public.reserve_payment_intent(
+  p_user_id uuid, p_plan text, p_quoted_amount numeric
+)
+returns setof public.payment_intents
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if p_quoted_amount is null or not (
+    (p_plan = 'basic_monthly' and p_quoted_amount > 9.99 and p_quoted_amount < 10.00)
+    or (p_plan = 'pro_monthly' and p_quoted_amount > 19.99 and p_quoted_amount < 20.00)
+  ) or p_quoted_amount <> round(p_quoted_amount, 6) then
+    raise exception 'Invalid payment intent quote' using errcode = '22023';
+  end if;
+  perform pg_catalog.pg_advisory_xact_lock(771805, (p_quoted_amount * 1000000)::integer);
+  if exists (
+    select 1 from public.payment_intents
+    where quoted_amount = p_quoted_amount and created_at >= now() - interval '24 hours'
+  ) then
+    raise exception 'Payment quote amount is within its 24-hour cooldown'
+      using errcode = '23505';
+  end if;
+  return query insert into public.payment_intents (user_id, plan, quoted_amount)
+    values (p_user_id, p_plan, p_quoted_amount) returning *;
+end;
+$$;
+
+revoke all on function public.reserve_payment_intent(uuid, text, numeric) from public, anon, authenticated;
+grant execute on function public.reserve_payment_intent(uuid, text, numeric) to service_role;
 
 -- UUID-derived codes contain 122 random bits and are safe in Telegram deep links.
 -- Only the backend may issue, inspect, or consume a code. Consumption must be an
@@ -269,5 +331,26 @@ $$;
 
 revoke all on function public.sweep_expired_subscriptions() from public, anon, authenticated;
 grant execute on function public.sweep_expired_subscriptions() to service_role;
+
+-- Daily worker and checkout maintenance. Expiration does not invalidate a
+-- transfer mined on time; the verifier matches amount AND the block-time window.
+create or replace function public.sweep_expired_payment_intents()
+returns integer
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  expired_count integer;
+begin
+  update public.payment_intents set status = 'expired'
+    where status = 'open' and expires_at < now();
+  get diagnostics expired_count = row_count;
+  return expired_count;
+end;
+$$;
+
+revoke all on function public.sweep_expired_payment_intents() from public, anon, authenticated;
+grant execute on function public.sweep_expired_payment_intents() to service_role;
 
 commit;

@@ -4,11 +4,15 @@ on:
   pull_request:
     paths:
       - 'supabase/**'
+      - 'backend/app/services/payment_intents.py'
+      - 'backend/tests/test_payment_intents.py'
       - '.github/workflows/paid-plans-db.yml'
   push:
     branches: [main, master, 'feat/payments']
     paths:
       - 'supabase/**'
+      - 'backend/app/services/payment_intents.py'
+      - 'backend/tests/test_payment_intents.py'
       - '.github/workflows/paid-plans-db.yml'
   workflow_dispatch:
 
@@ -28,3 +32,18 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/payments-db" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
       - name: Test paid-plan migration and permissions
         run: node supabase/tests/paid_plans.test.mjs "$RUNNER_TEMP/payments-db/node_modules/@electric-sql/pglite/dist/index.js"
+
+  intent-service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install payment service dependency
+        run: python -m pip install httpx==0.28.1
+      - name: Test quote reservation and historical matching
+        env:
+          PYTHONPATH: backend
+        run: python -m unittest discover -s backend/tests -p test_payment_intents.py -v

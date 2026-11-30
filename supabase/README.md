@@ -23,13 +23,17 @@ The migration adds:
 
 - Profile tiers (`basic` / `pro`) and subscription start/expiry timestamps.
 - Payments with checkout plan IDs (`basic_monthly` / `pro_monthly`), exact
-  six-decimal numeric amounts and unique lowercase transaction hashes.
+  six-decimal numeric amounts, unique lowercase transaction hashes, the Base
+  `block_timestamp`, and an explicit `review_note` for manual overrides.
 - Owner-readable, service-managed payment intents with 30-minute expiries,
   distinct open quote amounts, and nullable `payments.intent_id` links for
   manually handled legacy/unmatched payments.
 - Private, random Telegram link codes with a default 15-minute lifetime.
 - `refresh_my_subscription_status()` for the authenticated caller and
-  `sweep_expired_subscriptions()` for the service-role daily worker.
+  `sweep_expired_subscriptions()` / `sweep_expired_payment_intents()` for the
+  service-role daily worker.
+- `reserve_payment_intent()` for atomic, service-only quote reservation with a
+  24-hour amount cooldown across every intent status.
 - Owner-only payment reads, service-role writes, and a profile trigger that
   prevents clients from assigning subscription entitlements or Telegram links.
 
@@ -43,25 +47,46 @@ an old `active` status without dates must not grant access.
 Checkout creates an intent for the authenticated user and selected plan. The
 service must generate the quoted amount using exact decimal/integer arithmetic:
 Basic is `9.99` plus a random `0.000001`–`0.009999` USDC suffix; Pro is `19.99`
-plus that suffix (for example, `19.990347`). Retry collisions rejected by
-`payment_intents_open_amount_idx`. Explicitly mark elapsed open intents expired
-before issuing new quotes; passing `expires_at` alone does not remove a row
-from the partial unique index. Do not reuse an expired intent.
+plus that suffix (for example, `19.990347`). The implemented
+`backend/app/services/payment_intents.py` service sweeps elapsed open intents,
+then reserves each candidate through `reserve_payment_intent()`. That RPC
+serializes candidates by amount and rejects any amount belonging to an intent
+created in the last 24 hours, across **all statuses**, including the exact
+24-hour cutoff. The `(quoted_amount, created_at)` index supports that lookup.
+The partial unique index additionally prevents reusing an amount still held
+by any open intent. On a collision the service tries a new random suffix,
+returning a clear error if its bounded retries are exhausted. Stage 2 must use
+this service/RPC rather than directly inserting quotes or doing a separate
+cooldown lookup followed by an insert.
 
-The on-chain verifier must match an **open, unexpired** intent using an **exact**
-received amount, the configured Base USDC contract, recipient, receipt success,
-and confirmation count. It must also check that the transfer's block timestamp
-falls within the intent's creation/expiry window, so an old transfer cannot pay
-a later quote that reuses an amount. The intent determines the beneficiary and
-plan; the hash submitter does not. This exact-quote requirement supersedes the
-original `received >= expected` rule and the original "exact amount or more"
-checkout wording. Stage 3 must display the full six-decimal quote and require
-that exact amount, without rounding or permitting overpayment.
+The on-chain verifier must use an **exact** received amount, the configured
+Base USDC contract, recipient, receipt success, and confirmation count. Fetch
+the transfer block from Base and persist its timestamp in
+`payments.block_timestamp`; never substitute verification time, submission
+time, or a client-supplied timestamp. Match the exact quote and the inclusive
+window `intent.created_at <= block_timestamp <= intent.expires_at`. Do not
+filter on "currently open" or require `expires_at > now()`. An `expired`
+intent remains eligible for a transfer mined on time; a cancelled or already
+consumed intent cannot pay a new hash. The service's `match_transfer()` queries
+historical `open` and `expired` intents by amount and block-time window, returning
+no match when the history is ambiguous. It never selects the newest quote just
+because its amount matches. The intent determines the beneficiary and plan;
+the hash submitter does not.
 
-If no intent matches (including expired/cancelled intents, missing intents,
-underpayment, and overpayment), persist `needs_review` with a clear reason.
+This exact-quote requirement supersedes the original `received >= expected`
+rule and the original "exact amount or more" checkout wording. Stage 3 must
+display the full six-decimal quote and require that exact amount, without
+rounding or permitting overpayment.
+
+If no intent matches (including out-of-window transfers, cancelled intents,
+missing intents, ambiguous historical matches, underpayment, and overpayment),
+persist `needs_review` with a clear reason.
 Never automatically activate a plan for an unmatched hash. Nullable intent
 links are retained for explicit admin review, not an automatic-payment fallback.
+An admin approval without an exact match must keep `intent_id` null, set
+`reviewed_by` to the authenticated allowlisted admin, and record a nonblank
+`review_note` explaining the override. The database checks reviewer and note;
+Stage 2 must verify admin authorization and must not fabricate an intent match.
 
 Re-posting a hash whose stored status is `pending` must lock and reverify that
 existing row, retaining its ID rather than inserting a duplicate or returning
@@ -71,14 +96,20 @@ disclose the owner's identity to that submitter. Already verified payments must
 return an idempotent result without extending the subscription again.
 
 Within one database transaction, lock the payment and matched intent, recheck
-that it is open and unexpired, verify the exact amount, associate/verify the
-payment, mark the intent `paid` with `paid_at` and `payment_id`, and activate
-only its owner. The migration rejects mismatched intent ownership/plan/quote,
-verification against closed or elapsed intents, and two verified payments for
-one intent. The schema does not itself perform on-chain verification, quote
-generation, intent consumption, or subscription activation; Stage 2 must
-implement these together and add API-level front-running, pending-resubmission,
-and expired-intent tests.
+the exact amount, its inclusive block-time window and unconsumed/uncancelled
+state, associate/verify the payment, mark the intent `paid` with `paid_at` and
+`payment_id`, and activate only its owner. Recheck expiry against block time,
+even if the expiry sweep has changed the intent to `expired` in the meantime.
+The database rejects mismatched ownership/plan/quote, missing/out-of-window
+block timestamps, and two verified payments for one intent. The supporting
+service handles quote reservation and historical matching; Stage 2 must still
+implement on-chain verification and atomic intent consumption/subscription
+activation, with API-level front-running and pending-resubmission tests.
+
+The daily worker must call both expiry sweeps. The intent sweep changes only
+elapsed `open` intents to `expired`, preserving all historical records. It is
+idempotent, service-role only, and does not invalidate on-time transfers that
+are verified later.
 
 ### Required Stage 2/4 access and Telegram behavior
 
@@ -115,6 +146,12 @@ alter table public.profiles validate constraint profiles_paid_plan_check;
 alter table public.profiles validate constraint profiles_subscription_status_check;
 ```
 
+The admin-override check is also initially `NOT VALID` to preserve legacy rows
+without inventing audit information. Audit verified, intent-less payments with
+missing reviewers/notes, resolve them through explicit admin review, then
+validate `payments_verified_admin_review_check`. New and updated verified rows
+must satisfy this check immediately.
+
 The later linking endpoint must atomically consume a code using
 `UPDATE ... WHERE used_at IS NULL AND expires_at > now() RETURNING ...` in the
 same transaction as updating the profile's Telegram chat. Merely storing a
@@ -135,12 +172,22 @@ npm install --prefix /tmp/swiftchart-payments-db-test --no-audit --no-fund --ign
 node supabase/tests/paid_plans.test.mjs /tmp/swiftchart-payments-db-test/node_modules/@electric-sql/pglite/dist/index.js
 ```
 
+Run the focused backend service tests (httpx is pinned in backend requirements;
+pytest also discovers these unittest-compatible tests):
+
+```bash
+PYTHONPATH=backend python3 -m unittest discover -s backend/tests -p test_payment_intents.py -v
+```
+
 The fixture emulates Supabase's roles, `auth.uid()`, and permissive default
 grants, then runs the real SQL with RLS enabled. It covers reruns/data
 preservation, ownership and write permissions, entitlement tampering, payment
-and intent constraints, duplicate open amounts, owner attribution, elapsed
-intents, exact-quote verification, pending-row updates, code expiry/consumption
-and expiry RPC permissions/behavior. Attribution tests exercise the database
+and intent constraints, the 24-hour reservation cooldown across all statuses,
+owner attribution, late verification of on-time transfers, out-of-window
+transfers, historical amount reuse, admin audit requirements, pending-row
+updates, code expiry/consumption and expiry RPC permissions/behavior. Service
+tests verify cooldown collision retries and block-time matching. Attribution
+tests exercise the database
 boundary; API-level activation tests are required when Stage 2 is implemented.
 The `Paid plans database` GitHub Actions workflow runs the same checks. These
 tests do not replace validation on a Supabase staging project before rollout.
