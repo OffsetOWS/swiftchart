@@ -36,6 +36,7 @@ function friendlyErrorMessage(message) {
 }
 
 async function request(path, options = {}) {
+  const paymentRequest = /^\/api\/(?:payments(?:\/|$)|me\/plan(?:\/|$))/.test(path);
   const { accessToken, ...fetchOptions } = options;
   const headers = { "Content-Type": "application/json", ...(fetchOptions.headers || {}) };
   if (accessToken) {
@@ -55,8 +56,13 @@ async function request(path, options = {}) {
           return text;
         }
       });
-      const requestError = new Error(friendlyErrorMessage(detail || response.statusText || `Request failed (${response.status})`));
+      const genericPaymentFailure = paymentRequest && response.status >= 500
+        && /internal server error|server error ['"]?50\d/i.test(readableErrorText(detail));
+      const requestError = new Error(genericPaymentFailure
+        ? "Payment service is temporarily unavailable. Try again shortly."
+        : friendlyErrorMessage(detail || response.statusText || `Request failed (${response.status})`));
       requestError.status = response.status;
+      requestError.retryAfter = Number(response.headers.get("Retry-After")) || null;
       requestError.kind = response.status === 401 || response.status === 403
         ? "authentication"
         : response.status >= 500
@@ -67,7 +73,9 @@ async function request(path, options = {}) {
     return response.json();
   } catch (error) {
     if (error?.status) throw error;
-    const requestError = new Error(friendlyErrorMessage(error?.message));
+    const requestError = new Error(paymentRequest && /Failed to fetch|NetworkError|Load failed/i.test(String(error?.message || ""))
+      ? "Could not reach the payment service. Check your connection and try again."
+      : friendlyErrorMessage(error?.message));
     requestError.kind = /Failed to fetch|NetworkError|Load failed/i.test(String(error?.message || ""))
       ? "network"
       : "request";
@@ -211,6 +219,14 @@ export function submitPaymentApi(payload, accessToken) {
     body: JSON.stringify(payload),
     accessToken,
   });
+}
+
+export function createPaymentIntentApi(plan, accessToken) {
+  return request("/api/payments/intents", { method: "POST", body: JSON.stringify({ plan }), accessToken });
+}
+
+export function getMyPlanApi(accessToken) {
+  return request("/api/me/plan", { accessToken });
 }
 
 export function listMyPaymentsApi(accessToken) {

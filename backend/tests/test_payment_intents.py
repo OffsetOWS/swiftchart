@@ -106,7 +106,7 @@ class PaymentIntentTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):
                 await service.match_transfer(Decimal("9.990347"), T.replace(tzinfo=None))
             with self.assertRaises(ValueError):
-                await service.create_intent(ALICE, "pro_lifetime")
+                await service.create_intent(ALICE, "unsupported_plan")
 
 
 if __name__ == "__main__":

@@ -4,33 +4,34 @@ import {
   paymentAdminAccessApi,
   reviewPaymentApi,
   submitPaymentApi,
+  createPaymentIntentApi,
+  getMyPlanApi,
 } from "./api.js";
 import { PAYMENTS_COMING_SOON_MESSAGE, PAYMENTS_ENABLED } from "./featureFlags.js";
 
 const BASE_PAYMENT = Object.freeze({
   network: "Base",
   token: "USDC",
-  walletAddress: "0xF5b655697DE8E1f053ABD64d303A94DfF7074175",
 });
 
 export const PAYMENT_PLANS = Object.freeze({
-  pro_monthly: Object.freeze({
+  basic_monthly: Object.freeze({
     ...BASE_PAYMENT,
     amount: 9.99,
-    plan: "pro_monthly",
-    label: "Pro Monthly",
+    plan: "basic_monthly",
+    label: "Basic",
     price: "$9.99 USDC",
+    features: ["Telegram signals", "Take-profit alerts", "Web app access"],
   }),
-  pro_lifetime: Object.freeze({
+  pro_monthly: Object.freeze({
     ...BASE_PAYMENT,
-    amount: 99.99,
-    plan: "pro_lifetime",
-    label: "Pro Lifetime",
-    price: "$99.99 USDC",
+    amount: 19.99,
+    plan: "pro_monthly",
+    label: "Pro",
+    price: "$19.99 USDC",
+    features: ["Everything in Basic", "Agent Swift", "New features as they arrive"],
   }),
 });
-
-export const LIFETIME_PAYMENT = PAYMENT_PLANS.pro_lifetime;
 
 function requireAccessToken(accessToken) {
   if (!accessToken) throw new Error("Sign in to continue.");
@@ -48,7 +49,7 @@ function normalizeSubmission(row) {
 
 export async function submitPayment({
   txHash,
-  plan = "pro_lifetime",
+  plan = "basic_monthly",
   accessToken,
   senderWallet = null,
 }) {
@@ -70,8 +71,17 @@ export async function submitPayment({
   return normalizeSubmission(data);
 }
 
-export async function submitLifetimePayment(options) {
-  return submitPayment({ ...options, plan: "pro_lifetime" });
+export async function reservePaymentIntent(plan, accessToken) {
+  if (!PAYMENTS_ENABLED) throw new Error(PAYMENTS_COMING_SOON_MESSAGE);
+  requireAccessToken(accessToken);
+  if (!PAYMENT_PLANS[plan]) throw new Error("Unsupported payment plan.");
+  return createPaymentIntentApi(plan, accessToken);
+}
+
+export async function getPaymentPlan(accessToken) {
+  if (!PAYMENTS_ENABLED) return null;
+  requireAccessToken(accessToken);
+  return getMyPlanApi(accessToken);
 }
 
 export async function listMyPaymentSubmissions(accessToken) {
@@ -99,13 +109,15 @@ export async function reviewPaymentSubmission(
   submissionId,
   status,
   accessToken,
-  rejectionReason = null,
+  { rejectionReason = null, reviewNote = null, beneficiary = null } = {},
 ) {
   if (!PAYMENTS_ENABLED) throw new Error(PAYMENTS_COMING_SOON_MESSAGE);
   requireAccessToken(accessToken);
   const data = await reviewPaymentApi(submissionId, {
     status,
     rejection_reason: rejectionReason,
+    review_note: reviewNote,
+    beneficiary,
   }, accessToken);
   return normalizeSubmission(data);
 }

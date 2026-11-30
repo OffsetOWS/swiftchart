@@ -261,7 +261,7 @@ def test_rpc_provider_url_credentials_are_not_logged(api, caplog):
     assert TX in caplog.text
 
 
-@pytest.mark.parametrize('body', [{'transaction_hash': 'bad'}, {'plan': 'pro_lifetime'},
+@pytest.mark.parametrize('body', [{'transaction_hash': 'bad'}, {'plan': 'unsupported_plan'},
     {'sender_wallet': 'bad'}, {'user_id': BOB}])
 def test_bad_submission_format_is_rejected(api, body):
     assert post(api[0], **body).status_code == 422

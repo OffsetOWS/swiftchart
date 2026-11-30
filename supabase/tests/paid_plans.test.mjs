@@ -161,7 +161,7 @@ describe('Stage 1 paid-plan migration', { concurrency: false }, () => {
   for (const [name, overrides, code] of [
     ['uppercase hash', { transaction_hash: `0x${'A'.repeat(64)}` }, '23514'],
     ['malformed hash', { transaction_hash: '0x123' }, '23514'],
-    ['lifetime plan', { plan: 'pro_lifetime' }, '23514'],
+    ['lifetime plan', { plan: 'unsupported_plan' }, '23514'],
     ['free plan', { plan: 'free' }, '23514'],
     ['invalid payment status', { status: 'approved' }, '23514'],
     ['negative received amount', { received_amount: '-0.000001' }, '23514'],
