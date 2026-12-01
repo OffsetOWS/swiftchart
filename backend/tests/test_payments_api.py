@@ -107,6 +107,8 @@ class FakeServices:
                     if body['p_status'] == 'verified':
                         row['user_id'] = body['p_beneficiary']
             return httpx.Response(200, json=row)
+        if path.endswith('/grant_complimentary_access'):
+            return httpx.Response(200,json={'id':PAYMENT,'status':'granted', 'user_id':body['p_user_id'], 'reviewed_by':body['p_reviewed_by'], 'expires_at': self.profile['subscription_expires_at']})
         if path.endswith('/create_telegram_link_code'):
             return httpx.Response(200, json={'status': self.link_status, 'code': 'a'*32, 'expires_at': self.profile['subscription_expires_at']})
         if path.endswith('/unlink_telegram'):
@@ -519,3 +521,19 @@ def test_telegram_link_unconfigured_and_unauthenticated(api):
     assert client.post('/api/me/telegram/link').status_code==401
     settings.telegram_bot_username=''
     assert client.post('/api/me/telegram/link',headers={'Authorization':'Bearer alice'}).status_code==503
+
+
+def test_complimentary_grant_requires_admin_and_records_actor(api):
+    client,services,_=api
+    body={'user_id':ALICE,'plan':'pro','days':7,'note':'Launch access'}
+    assert client.post('/api/payments/admin/complimentary',json=body,headers={'Authorization':'Bearer alice'}).status_code==403
+    response=client.post('/api/payments/admin/complimentary',json=body,headers={'Authorization':'Bearer admin'})
+    assert response.status_code==200 and response.json()['reviewed_by']==ADMIN
+    payload=[b for r,b in services.calls if r.url.path.endswith('/grant_complimentary_access')][0]
+    assert payload=={'p_user_id':ALICE,'p_plan':'pro','p_days':7,'p_note':'Launch access','p_reviewed_by':ADMIN}
+
+
+@pytest.mark.parametrize('change',[{'note':''},{'note':'   '},{'days':0},{'days':366},{'plan':'lifetime'}])
+def test_complimentary_grant_validates_term_and_note(api,change):
+    client,_,_=api
+    assert client.post('/api/payments/admin/complimentary',json={'user_id':ALICE,'plan':'pro','days':7,'note':'note',**change},headers={'Authorization':'Bearer admin'}).status_code==422

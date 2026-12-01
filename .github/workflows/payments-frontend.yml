@@ -46,6 +46,8 @@ jobs:
         run: node verification/paymentFontScope.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots/font-review"
       - name: Desktop and mobile checkout/admin browser checks
         run: node verification/payments.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots"
+      - name: Hard paywall, expiry and complimentary access browser checks
+        run: node verification/paywall.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots/paywall"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

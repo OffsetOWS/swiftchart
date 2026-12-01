@@ -7,6 +7,9 @@ import Docs from "./pages/Docs.jsx";
 import LaunchFlow from "./pages/LaunchFlow.jsx";
 import PaymentCheckout from "./pages/PaymentCheckout.jsx";
 import AdminPayments from "./pages/AdminPayments.jsx";
+import usePlanAccess from "./lib/usePlanAccess.js";
+import { requiresPaidScreen } from "./lib/accessPolicy.js";
+import PaymentLayout from "./components/PaymentLayout.jsx";
 import { PAYMENTS_ENABLED } from "./lib/featureFlags.js";
 import { paymentRoute } from "./lib/paymentRoutes.js";
 import PairChartScreen from "./pages/ForexPairPage.jsx";
@@ -29,6 +32,7 @@ function safeReturnTo(value, fallback = "/app/home") {
 
 export default function App() {
   const auth = useAuth();
+  const access = usePlanAccess(auth);
   const [path, setPath] = useState(window.location.pathname);
   const [topIdeas, setTopIdeas] = useState([]);
   const [pendingSetups, setPendingSetups] = useState([]);
@@ -45,15 +49,12 @@ export default function App() {
     || /^\/app\/signal\/[^/]+$/.test(path)
     || path === "/app/forex/currency-strength"
     || /^\/app\/forex\/[A-Z0-9]+$/i.test(path);
-  const isPublicReadOnlyAppPage = /^\/app\/(?:home|scan)(?:\/|$)/i.test(path)
-    || /^\/app\/signal\/[^/]+$/i.test(path)
-    || path === "/app/forex/currency-strength"
-    || /^\/app\/forex\/[A-Z0-9]+$/i.test(path);
   const isDisabledCommercePage = commerce.blocked;
   const isAuthPage = ["/auth", "/login", "/signup", "/forgot-password", "/reset-password"].includes(path);
   const isCredentialEntryPage = ["/auth", "/login", "/signup"].includes(path);
   const isDocsPage = path === "/docs" || path.startsWith("/docs/");
-  const isProtectedPage = (isAppPage && !isPublicReadOnlyAppPage) || isMobileAlias || commerce.enabled;
+  const dataScreen = requiresPaidScreen(path);
+  const isProtectedPage = isAppPage || isMobileAlias || isPreviewPage || commerce.enabled;
 
   function navigate(nextPath, { replace = false } = {}) {
     const nextUrl = new URL(nextPath, window.location.origin);
@@ -87,15 +88,24 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (!access.active || !dataScreen) { setTopIdeas([]); setPendingSetups([]); setActiveCryptoTrades([]); return; }
     refreshTopIdeas();
     const timer = window.setInterval(() => refreshTopIdeas({ silent: true }), 60_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [access.active, dataScreen]);
 
   useEffect(() => {
     const syncPath = () => setPath(window.location.pathname);
+    const required = () => navigate('/app/upgrade', { replace: true });
+    const login = () => navigate('/login?returnTo=%2Fapp%2Fupgrade', { replace: true });
+    window.addEventListener('swiftchart:plan-required', required);
+    window.addEventListener('swiftchart:login-required', login);
     window.addEventListener("popstate", syncPath);
-    return () => window.removeEventListener("popstate", syncPath);
+    return () => {
+      window.removeEventListener("popstate", syncPath);
+      window.removeEventListener('swiftchart:plan-required', required);
+      window.removeEventListener('swiftchart:login-required', login);
+    };
   }, []);
 
   useEffect(() => {
@@ -109,8 +119,12 @@ export default function App() {
       return;
     }
     if (isProtectedPage && !auth.isAuthenticated) {
-      const returnTo = `${window.location.pathname}${window.location.search}`;
+      const returnTo = "/app/upgrade";
       navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, { replace: true });
+      return;
+    }
+    if (dataScreen && auth.isAuthenticated && !access.loading && !access.error && !access.active) {
+      navigate('/app/upgrade', { replace: true });
       return;
     }
     if (isCredentialEntryPage && auth.isAuthenticated) {
@@ -131,7 +145,7 @@ export default function App() {
     if (!knownRoute) navigate("/app/home", { replace: true });
   }, [
     auth.loading,
-    auth.isAuthenticated,
+    auth.isAuthenticated, access.active, access.loading, access.error, dataScreen,
     isAppPage,
     isAuthPage,
     isCredentialEntryPage,
@@ -153,7 +167,12 @@ export default function App() {
   if (isProtectedPage && (auth.loading || auth.profileLoading || !auth.isAuthenticated)) {
     return <><AuthLoading /><Analytics /></>;
   }
+  if (dataScreen && auth.isAuthenticated) {
+    if (access.loading || (!access.active && !access.error)) return <AuthLoading />;
+    if (access.error) return <PaymentLayout onNavigate={navigate}><div className="payment-heading"><h1>Access check unavailable</h1><p>{access.error}</p><button className="payment-button" onClick={access.refresh}>Retry access check</button><button className="payment-button" onClick={() => navigate('/app/account')}>Account and support</button></div></PaymentLayout>;
+  }
   if (isDisabledCommercePage || path.startsWith("/analysis/")) return <AuthLoading />;
+  if (commerce.paused) return <PaymentLayout onNavigate={navigate}><div className="payment-heading"><h1>Checkout is temporarily unavailable.</h1><p>Paid access is required. You can manage your account or contact support while checkout is paused.</p><button className="payment-button" onClick={() => navigate('/app/account')}>Account and support</button></div></PaymentLayout>;
   if (commerce.checkout) return <><PaymentCheckout onNavigate={navigate} /><Analytics /></>;
   if (commerce.admin) return <><AdminPayments onNavigate={navigate} /><Analytics /></>;
 
@@ -184,6 +203,7 @@ export default function App() {
     <>
       <main className="app-shell dark-mode app-view mobile-only-app">
         <MobileDemo
+          dataAccess={access.active}
           topIdeas={topIdeas}
           pendingSetups={pendingSetups}
           activeCryptoTrades={activeCryptoTrades}

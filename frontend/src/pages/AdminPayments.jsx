@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
+import { grantComplimentaryApi } from "../lib/api.js";
 import { useAuth } from "../lib/AuthContext.jsx";
 import { isPaymentAdmin, listPendingPayments, PAYMENT_PLANS, reviewPaymentSubmission } from "../lib/payments.js";
 import { formatUsdc6, reviewIdentity, reviewCandidates, validateReview } from "../lib/checkoutMachine.js";
@@ -42,6 +43,35 @@ function PaymentReview({ row, busy, onReview }) {
       <div className="payment-review-actions"><button type="button" className="payment-button" onClick={() => review("rejected")} disabled={busy}>Reject payment</button><button className="payment-button primary" type="submit" disabled={busy || !beneficiary || !reviewNote.trim() || !candidates.includes(beneficiary)}>{busy ? "Saving decision…" : "Approve payment"}</button></div>
     </form>
   </article>;
+}
+
+function ComplimentaryAccess({ auth }) {
+  const [beneficiary, setBeneficiary] = useState("");
+  const [plan, setPlan] = useState("pro");
+  const [days, setDays] = useState(30);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+  async function grant(event) {
+    event.preventDefault(); if (busy || !note.trim() || !beneficiary) return;
+    setBusy(true); setMessage("");
+    try {
+      const result = await grantComplimentaryApi({user_id: beneficiary, plan, days: Number(days), note: note.trim()}, auth.session?.access_token);
+      setMessage(`Access granted until ${paymentDate(result.expires_at)}. Audit record ${result.id}.`);
+      setNote("");
+    } catch (error) { setMessage(error.message || "Access was not granted."); }
+    finally { setBusy(false); }
+  }
+  return <section className="payment-review-card"><h2>Grant complimentary access</h2><p>Every grant records your identity, its term and the required review note.</p>
+    <form className="payment-review-form" onSubmit={grant}>
+      <label htmlFor="comp-user">Beneficiary user ID</label><input id="comp-user" required value={beneficiary} onChange={event => setBeneficiary(event.target.value)} placeholder="Supabase user UUID" />
+      <button className="payment-button" type="button" onClick={() => setBeneficiary(auth.user.id)}>Use my account</button>
+      <label htmlFor="comp-plan">Complimentary plan</label><select id="comp-plan" value={plan} onChange={event => setPlan(event.target.value)}><option value="basic">Basic</option><option value="pro">Pro</option></select>
+      <label htmlFor="comp-days">Days of access</label><input id="comp-days" required type="number" min="1" max="365" value={days} onChange={event => setDays(event.target.value)} />
+      <label htmlFor="comp-note">Grant review note</label><textarea id="comp-note" required maxLength={2000} value={note} onChange={event => setNote(event.target.value)} />
+      <button type="submit" className="payment-button primary" disabled={busy || !beneficiary || !note.trim() || Number(days)<1 || Number(days)>365}>{busy ? "Granting…" : "Grant complimentary access"}</button>
+      {message ? <p role="status">{message}</p> : null}
+    </form></section>;
 }
 
 export default function AdminPayments({ onNavigate }) {
@@ -88,6 +118,7 @@ export default function AdminPayments({ onNavigate }) {
   }
   return <PaymentLayout onNavigate={onNavigate} admin>
     <div className="payment-admin-heading"><div className="payment-heading"><span className="payment-eyebrow">PAYMENT OPERATIONS</span><h1>Review queue.</h1><p>Confirm the evidence. Choose who receives access.</p></div><button className="payment-button" onClick={loadPayments} disabled={loading || Boolean(busyId)}><RefreshCw size={15} /> Refresh</button></div>
+    {allowed === true ? <ComplimentaryAccess auth={auth} /> : null}
     <p className="payment-caption">All times are shown in your local timezone.</p>
     {error ? <div className="payment-notice" role="alert"><p>{error}</p></div> : null}
     {message ? <div className="payment-notice" role="status"><p>{message}</p></div> : null}

@@ -791,3 +791,32 @@ See `docs/payments-stage4-review/README.md` for the font comparison and the full
 pre-review working-tree inventory/branch plan. The independent Agent worker is
 on `codex/agent-background-alerts` with its Pro gate and tests in one commit.
 It is absent from the payments checkout; the conversation engine remains separate.
+
+
+## Paid launch Step 1: hard entitlement boundary
+
+Every data router requires `require_plan('app')`: verified Supabase bearer,
+Basic/Pro, active status and future expiry. Unpaid returns HTTP 402 with
+`{ "code": "plan_required", "checkout_url": ".../app/upgrade" }`. Supabase
+failures return no data. No frontend flag, admin allowlist, IP or preview token
+bypasses the gate. Docs/OpenAPI endpoints are disabled. Paper trades bind the
+verified owner and reject another `user_id`.
+
+Frontend data views wait for `/api/me/plan` before mounting/fetching; unpaid goes
+to checkout and signed-out goes to login with checkout as the return path.
+Every 402 redirects; exact expiry removes access before the daily sweep.
+Account/support remain reachable without market requests. With payments disabled,
+checkout displays a paused page; the hard paywall still applies. Existing shared
+payment auth limits are also consumed by data entitlement checks: size those
+user/IP rate limits accordingly.
+
+The admin API `/api/payments/admin/complimentary` accepts `user_id`, `plan`
+(basic/pro), `days` (1–365) and required `note`. It requires a verified admin,
+records `reviewed_by`, old/new entitlement and grant ID atomically, extends
+same-tier terms, starts fresh on Basic→Pro, and refuses an active Pro downgrade.
+The admin form includes an explicit Use my account action. This is an audited
+grant, not a bypass list.
+
+The updated fifth migration `20261201_telegram_review.sql` includes the grant
+schema/RPC. Review it and replay the same five migrations in order for staging
+and production. App startup applies no SQL. No live database was changed here.

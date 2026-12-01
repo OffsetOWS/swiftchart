@@ -27,9 +27,11 @@ const results = [];
 async function scenario(width, name, run, { disabled = false, plan = "basic", mode = "verified" } = {}) {
   const context = await browser.newContext({ viewport: { width, height: width < 600 ? 844 : 1000 },
     deviceScaleFactor: 1, timezoneId: "Africa/Lagos", locale: "en-GB", reducedMotion: "reduce" });
+  context.setDefaultTimeout(15000);
   const page = await context.newPage();
+  console.log("checking", width, name);
   await page.clock.install();
-  const state = { plan, mode, quotes: 0, submissions: 0, paid: false, reviewCalls: [], paymentCalls: 0, linked: false, linkCalls: 0, unlinkCalls: 0 };
+  const state = { plan, mode, quotes: 0, submissions: 0, paid: false, reviewCalls: [], paymentCalls: 0, linked: false, linkCalls: 0, unlinkCalls: 0, paymentWrites: 0, planCalls: 0 };
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => sessionStorage.setItem("swiftchart.appSplashSeen.v1", "true"));
@@ -38,10 +40,14 @@ async function scenario(width, name, run, { disabled = false, plan = "basic", mo
     const request = route.request();
     const path = new URL(request.url()).pathname;
     const body = request.postDataJSON();
-    const now = await page.evaluate(() => Date.now());
+    let now;
+    try { now = await page.evaluate(() => Date.now()); }
+    catch { await route.abort().catch(() => {}); return; }
     const at = (offset) => new Date(now + offset).toISOString();
     const json = (value, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(value) });
     if (path.startsWith("/api/payments") || path === "/api/me/plan") state.paymentCalls += 1;
+    if (path === '/api/me/plan') state.planCalls += 1;
+    if (path.startsWith('/api/payments') && request.method() !== 'GET') state.paymentWrites += 1;
     if (path === "/api/payments/intents") {
       state.quotes += 1;
       if (state.mode === "pro_conflict" && body.plan === "basic_monthly") return json({ detail: "You're on Pro. Renew Pro to extend it." }, 409);
@@ -278,13 +284,14 @@ try {
     }, { mode: "forbidden" });
 
     await scenario(width, "feature flag off", async ({ page, state, base }) => {
-      for (const path of ["/app/upgrade", "/admin/payments"]) {
-        await page.goto(base + path); await page.waitForURL("**/app/scan");
-        assert.equal(await page.getByRole("heading", { name: "Choose your access." }).count(), 0);
-      }
+      await page.goto(base + '/app/upgrade');
+      await page.getByRole('heading', {name:'Checkout is temporarily unavailable.'}).waitFor();
+      await page.goto(base + '/admin/payments'); await page.waitForURL('**/app/scan');
+      assert.equal(await page.getByRole('heading', {name:'Choose your access.'}).count(),0);
       await page.goto(base + "/app/account"); await page.getByRole("button", { name: "Settings", exact: true }).waitFor();
       assert.equal(await page.getByRole("region", { name: "Your SwiftChart plan" }).count(), 0);
-      assert.equal(state.paymentCalls, 0);
+      assert.equal(state.paymentWrites, 0);
+      assert.ok(state.planCalls > 0);
     }, { disabled: true });
   }
   await scenario(320, "narrow mobile quote", async ({ page, base, shot }) => {

@@ -174,7 +174,8 @@ test("cancelled quotes cannot be paid and never enable copying", async () => {
 });
 
 test("feature flag keeps legacy commerce blocked and enables only checkout and admin", () => {
-  for (const path of ["/app/upgrade", "/admin/payments", "/pricing", "/app/billing", "/subscribe"]) assert.equal(paymentRoute(path, false).blocked, true);
+  for (const path of ["/admin/payments", "/pricing", "/app/billing", "/subscribe"]) assert.equal(paymentRoute(path, false).blocked, true);
+  assert.equal(paymentRoute("/app/upgrade", false).paused, true);
   assert.equal(paymentRoute("/app/upgrade", true).checkout, true); assert.equal(paymentRoute("/admin/payments", true).admin, true);
   assert.equal(paymentRoute("/pricing", true).blocked, true); assert.equal(paymentRoute("/app/account", false).blocked, false);
 });

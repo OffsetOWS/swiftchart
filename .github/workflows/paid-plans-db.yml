@@ -4,7 +4,7 @@ on:
   pull_request:
     paths:
       - 'supabase/**'
-      - 'backend/app/services/payment*.py'
+      - 'backend/**'
       - 'backend/app/services/telegram*.py'
       - 'bot/**'
       - 'trading_agent_bot/**'
@@ -20,7 +20,7 @@ on:
     branches: [main, master, 'feat/payments']
     paths:
       - 'supabase/**'
-      - 'backend/app/services/payment*.py'
+      - 'backend/**'
       - 'backend/app/services/telegram*.py'
       - 'bot/**'
       - 'trading_agent_bot/**'
@@ -67,9 +67,9 @@ jobs:
       - name: Test Telegram linking, entitlements and reminder claims
         run: node supabase/tests/telegram_access.test.mjs "$RUNNER_TEMP/payments-db/node_modules/@electric-sql/pglite/dist/index.js"
       - name: Install payment test dependencies
-        run: python -m pip install -r backend/requirements-payments-test.txt
+        run: python -m pip install -r backend/requirements.txt -r backend/requirements-payments-test.txt
       - name: Test payment API, quoting and atomic Postgres settlement
         env:
           PYTHONPATH: backend:.
           SWIFTCHART_TEST_PGLITE: '${{ runner.temp }}/payments-db/node_modules/@electric-sql/pglite/dist/index.js'
-        run: python -m pytest backend/tests/test_payments_api.py backend/tests/test_payment_intents.py backend/tests/test_telegram_access.py -q
+        run: python -m pytest backend/tests -q

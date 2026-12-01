@@ -1349,6 +1349,7 @@ export default function MobileDemo({
   pendingSetups = [],
   activeCryptoTrades = [],
   initialConfigLoading = false,
+  dataAccess = false,
   initialTab = "",
   onRefreshCrypto,
   onNavigate,
@@ -1447,16 +1448,16 @@ export default function MobileDemo({
 
   useEffect(() => {
     const requestedDetail = new URLSearchParams(window.location.search).get("detail");
-    if (!requestedDetail || selectedSignal) return;
+    if (!dataAccess || !requestedDetail || selectedSignal) return;
     const matchedSignal = [...signals, ...forexSignals].find(
       (signal) => String(signal.id || "").toLowerCase() === requestedDetail.toLowerCase()
         || signal.symbol.toLowerCase() === requestedDetail.toLowerCase(),
     );
     if (matchedSignal) setSelectedSignal(matchedSignal);
-  }, [forexSignals, selectedSignal, signals]);
+  }, [dataAccess, forexSignals, selectedSignal, signals]);
 
   useEffect(() => {
-    if (!selectedSignal || selectedSignal.isHistory || selectedSignal.market !== MARKET_TYPES.forex || !selectedSignal.id) return undefined;
+    if (!dataAccess || !selectedSignal || selectedSignal.isHistory || selectedSignal.market !== MARKET_TYPES.forex || !selectedSignal.id) return undefined;
     let cancelled = false;
     const refreshPersistedSignal = () => {
       getForexSignal(selectedSignal.id)
@@ -1473,7 +1474,7 @@ export default function MobileDemo({
       cancelled = true;
       window.clearInterval(timer);
     };
-  }, [selectedSignal?.id, selectedSignal?.market]);
+  }, [dataAccess, selectedSignal?.id, selectedSignal?.market]);
 
   useEffect(() => {
     setMarketPreferenceReady(true);
@@ -1521,14 +1522,14 @@ export default function MobileDemo({
   }, [accountView, tab]);
 
   useEffect(() => {
-    if (!auth.user?.id) {
+    if (!dataAccess || !auth.user?.id) {
       setPaperTrades([]);
       return;
     }
     listPaperTrades(auth.user.id, auth.session?.access_token)
       .then(setPaperTrades)
       .catch(() => setPaperTrades([]));
-  }, [auth.session?.access_token, auth.user?.id]);
+  }, [dataAccess, auth.session?.access_token, auth.user?.id]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -1559,7 +1560,7 @@ export default function MobileDemo({
   }, [notificationsOpen]);
 
   useEffect(() => {
-    if (activeMarket !== MARKET_TYPES.forex) return;
+    if (!dataAccess || activeMarket !== MARKET_TYPES.forex) return;
     let cancelled = false;
     const loadForex = async () => {
       setForexLoading(true);
@@ -1636,11 +1637,11 @@ export default function MobileDemo({
       cancelled = true;
       window.clearInterval(refreshTimer);
     };
-  }, [activeMarket, forexReloadVersion]);
+  }, [dataAccess, activeMarket, forexReloadVersion]);
 
   useEffect(() => {
     const signalMatch = window.location.pathname.match(/^\/app\/signal\/([^/]+)$/i);
-    if (!signalMatch) return;
+    if (!dataAccess || !signalMatch) return;
     let cancelled = false;
     const signalId = decodeURIComponent(signalMatch[1]);
     setActiveMarketState(MARKET_TYPES.forex);
@@ -1770,6 +1771,7 @@ export default function MobileDemo({
   }
 
   function selectTab(nextTab) {
+    if (nextTab !== 'account' && !dataAccess) { onNavigate?.('/app/upgrade'); return; }
     if (!auth.isAuthenticated && (nextTab === "history" || nextTab === "account")) {
       const nextUrl = new URL(window.location.href);
       nextUrl.pathname = `/app/${nextTab}`;
@@ -1789,7 +1791,8 @@ export default function MobileDemo({
     } else {
       nextUrl.searchParams.set("tab", nextTab);
     }
-    window.history.replaceState({}, "", `${nextUrl.pathname}${nextUrl.search}`);
+    if (onNavigate) onNavigate(`${nextUrl.pathname}${nextUrl.search}`);
+    else window.history.replaceState({}, "", `${nextUrl.pathname}${nextUrl.search}`);
   }
 
   function navigateAccountView(nextView, { replace = false } = {}) {
@@ -1822,6 +1825,7 @@ export default function MobileDemo({
   }
 
   function openNotifications() {
+    if (!dataAccess) { onNavigate?.('/app/upgrade'); return; }
     if (notificationsOpen) {
       closeNotifications();
       return;
@@ -1888,7 +1892,7 @@ export default function MobileDemo({
             notificationPriority={notificationCenter.priorityIndicator}
             notificationsOpen={notificationsOpen}
           />
-          {notificationsOpen ? (
+          {notificationsOpen && dataAccess ? (
             <div
               className="notification-popover-layer"
               onPointerDown={(event) => {
@@ -1915,7 +1919,7 @@ export default function MobileDemo({
               </aside>
             </div>
           ) : null}
-          {selectedSignal ? (
+          {selectedSignal && dataAccess ? (
             <TradeAnalysis
               signal={selectedSignal}
               onClose={closeTradeAnalysis}

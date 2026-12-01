@@ -273,3 +273,25 @@ async def create_telegram_link(ctx: PaymentContext = Depends(payment_context)):
 async def unlink_telegram(ctx: PaymentContext = Depends(payment_context)):
     await ctx.store.rpc('unlink_telegram', {'p_user_id': ctx.user_id})
     return {'telegram_linked': False}
+
+
+class ComplimentaryGrant(BaseModel):
+    model_config = ConfigDict(extra='forbid', str_strip_whitespace=True)
+    user_id: UUID
+    plan: Literal['basic', 'pro']
+    days: int = Field(ge=1, le=365)
+    note: str = Field(min_length=1, max_length=2000)
+
+
+@router.post('/payments/admin/complimentary')
+async def grant_complimentary(body: ComplimentaryGrant, ctx: PaymentContext = Depends(payment_context)):
+    require_admin(ctx)
+    result = await ctx.store.rpc('grant_complimentary_access', {
+        'p_user_id': str(body.user_id), 'p_plan': body.plan, 'p_days': body.days,
+        'p_note': body.note, 'p_reviewed_by': ctx.user_id})
+    if result.get('status') != 'granted':
+        raise HTTPException(409, {'no_profile': 'Beneficiary has no profile.',
+            'active_pro': 'Cannot downgrade active Pro access.'}.get(result.get('status'), 'Access was not granted.'))
+    logger.info('complimentary_access_granted beneficiary=%s reviewed_by=%s plan=%s days=%s grant_id=%s',
+        body.user_id, ctx.user_id, body.plan, body.days, result['id'])
+    return result

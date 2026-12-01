@@ -1,3 +1,4 @@
+import { supabase } from "./supabase.js";
 const configuredApiBase = import.meta.env.VITE_API_BASE || "";
 const isLocalApiBase = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?/i.test(configuredApiBase);
 const API_BASE = configuredApiBase && (!isLocalApiBase || import.meta.env.DEV)
@@ -38,9 +39,11 @@ function friendlyErrorMessage(message) {
 async function request(path, options = {}) {
   const paymentRequest = /^\/api\/(?:payments(?:\/|$)|me\/plan(?:\/|$))/.test(path);
   const { accessToken, ...fetchOptions } = options;
+  const sessionToken = accessToken || (supabase ? (await supabase.auth.getSession()).data.session?.access_token : null)
+    || (import.meta.env.DEV && import.meta.env.VITE_DEV_AUTH_BYPASS === 'true' ? 'swiftchart-local-preview' : null);
   const headers = { "Content-Type": "application/json", ...(fetchOptions.headers || {}) };
-  if (accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
+  if (sessionToken) {
+    headers.Authorization = `Bearer ${sessionToken}`;
   }
   try {
     const response = await fetch(`${API_BASE}${path}`, {
@@ -48,6 +51,8 @@ async function request(path, options = {}) {
       headers,
     });
     if (!response.ok) {
+      if (response.status === 402) window.dispatchEvent(new CustomEvent('swiftchart:plan-required'));
+      if (response.status === 401 && !paymentRequest) window.dispatchEvent(new CustomEvent('swiftchart:login-required'));
       const detail = await response.text().then((text) => {
         if (!text) return response.statusText;
         try {
@@ -70,7 +75,11 @@ async function request(path, options = {}) {
           : "request";
       throw requestError;
     }
-    return response.json();
+    const data = await response.json();
+    if ((path === '/api/payments/submissions' && data.status === 'verified') || path === '/api/payments/admin/complimentary') {
+      window.dispatchEvent(new CustomEvent('swiftchart:access-changed'));
+    }
+    return data;
   } catch (error) {
     if (error?.status) throw error;
     const requestError = new Error(paymentRequest && /Failed to fetch|NetworkError|Load failed/i.test(String(error?.message || ""))
@@ -256,4 +265,9 @@ export function createTelegramLinkApi(accessToken) {
 
 export function unlinkTelegramApi(accessToken) {
   return request("/api/me/telegram", { method: "DELETE", accessToken });
+}
+
+
+export function grantComplimentaryApi(payload, accessToken) {
+  return request('/api/payments/admin/complimentary', { method: 'POST', accessToken, body: JSON.stringify(payload) });
 }

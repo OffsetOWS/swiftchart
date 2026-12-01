@@ -138,3 +138,32 @@ test('recent expiry still gets exactly one notice',()=>tx(async()=>{
  assert.equal(rows.length,1);assert.equal(rows[0].kind,'expired');
  assert.equal((await db.query('select * from public.claim_subscription_notifications()')).rows.length,0);
 }));
+
+
+test('complimentary grant records reviewer/note and activates chosen owner',()=>tx(async()=>{
+ const grant=await rpc('grant_complimentary_access',[alice,'pro',7,'Launch review',bob]);
+ assert.equal(grant.status,'granted');assert.equal(grant.user_id,alice);assert.equal(grant.reviewed_by,bob);
+ assert.equal(await scalar("select subscription_expires_at=now()+interval '7 days' from public.profiles where id=$1",[alice]),true);
+ assert.equal(await scalar('select reviewed_by from public.complimentary_access_grants where id=$1',[grant.id]),bob);
+ assert.equal(await scalar('select note from public.complimentary_access_grants where id=$1',[grant.id]),'Launch review');
+}));
+for(const [plan,days,note,reviewer]of [['pro',7,'',bob],['pro',0,'note',bob],['pro',366,'note',bob],['pro',7,'note',null],['lifetime',7,'note',bob]])
+ test(`invalid complimentary grant ${plan}/${days}/${note}/${reviewer} fails`,()=>tx(async()=>{
+ await assert.rejects(()=>rpc('grant_complimentary_access',[alice,plan,days,note,reviewer]),/required/);
+}));
+test('complimentary access cannot downgrade active Pro',()=>tx(async()=>{
+ await profile(alice,'pro');
+ assert.equal((await rpc('grant_complimentary_access',[alice,'basic',7,'note',bob])).status,'active_pro');
+ assert.equal(await scalar('select count(*)::int from public.complimentary_access_grants'),0);
+}));
+test('same tier complimentary renewal extends its expiry; upgrade starts fresh',()=>tx(async()=>{
+ await profile(alice,'basic');
+ await rpc('grant_complimentary_access',[alice,'basic',7,'Renew',bob]);
+ assert.equal(await scalar("select subscription_expires_at=now()+interval '17 days' from public.profiles where id=$1",[alice]),true);
+ await rpc('grant_complimentary_access',[alice,'pro',7,'Upgrade',bob]);
+ assert.equal(await scalar("select subscription_expires_at=now()+interval '7 days' from public.profiles where id=$1",[alice]),true);
+}));
+test('authenticated user cannot self-grant complimentary access',()=>tx(async()=>{
+ await db.exec('set local role authenticated');
+ await assert.rejects(()=>rpc('grant_complimentary_access',[alice,'pro',7,'note',alice]),/permission denied/);
+}));

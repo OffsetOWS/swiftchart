@@ -1,0 +1,115 @@
+{
+  "mocked": true,
+  "results": [
+    {
+      "name": "unpaid blocked on every data screen",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "expiry gap blocks every data screen",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "account support remain reachable and nav cannot bypass paywall",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "basic can enter Home and Scan",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "pro can enter Home and Scan",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "any 402 redirects even with cached active plan",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "web access disappears at exact expiry",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "Supabase outage never renders data",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "flag off keeps paywall and recovery page",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "admin complimentary form validates and audits",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "signed out data screen goes to login with checkout return",
+      "width": 1440,
+      "passed": true
+    },
+    {
+      "name": "unpaid blocked on every data screen",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "expiry gap blocks every data screen",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "account support remain reachable and nav cannot bypass paywall",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "basic can enter Home and Scan",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "pro can enter Home and Scan",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "any 402 redirects even with cached active plan",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "web access disappears at exact expiry",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "Supabase outage never renders data",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "flag off keeps paywall and recovery page",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "admin complimentary form validates and audits",
+      "width": 390,
+      "passed": true
+    },
+    {
+      "name": "signed out data screen goes to login with checkout return",
+      "width": 390,
+      "passed": true
+    }
+  ]
+}

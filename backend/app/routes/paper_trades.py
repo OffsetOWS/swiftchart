@@ -1,7 +1,7 @@
 import sqlite3
 import json
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 
 from app.models.schemas import PaperTrade, PaperTradeCreate
 from app.forex.storage import ensure_forex_schema
@@ -132,11 +132,21 @@ def _payload_user_id(payload: PaperTradeCreate) -> str:
     return "anonymous"
 
 
+def _paid_owner(request: Request, supplied: str | None = None) -> str:
+    owner = getattr(request.state, 'paid_user_id', None)
+    if not owner:
+        raise HTTPException(401, 'A verified paid session is required.')
+    if supplied and supplied != owner:
+        raise HTTPException(403, 'Paper trades belong to the authenticated user.')
+    return owner
+
+
 @router.post("/paper-trade", response_model=PaperTrade)
-async def create_paper_trade(payload: PaperTradeCreate):
+async def create_paper_trade(payload: PaperTradeCreate, request: Request):
     if not payload.signal_id or not payload.symbol or not payload.entry_price or not payload.stop_loss:
         raise HTTPException(status_code=422, detail="Missing required trade data.")
-    user_id = _payload_user_id(payload)
+    supplied = _payload_user_id(payload)
+    user_id = _paid_owner(request, None if supplied == "anonymous" else supplied)
     with get_connection() as connection:
         existing = connection.execute(
             "SELECT * FROM paper_trades WHERE user_id = ? AND signal_id = ?",
@@ -187,7 +197,8 @@ async def create_paper_trade(payload: PaperTradeCreate):
 
 
 @router.get("/paper-trades", response_model=list[PaperTrade])
-async def list_paper_trades(user_id: str | None = Query(default=None)):
+async def list_paper_trades(request: Request, user_id: str | None = Query(default=None)):
+    user_id = _paid_owner(request, user_id)
     ensure_forex_schema()
     with get_connection() as connection:
         if user_id:
@@ -202,7 +213,8 @@ async def list_paper_trades(user_id: str | None = Query(default=None)):
 
 
 @router.get("/paper-trades/{trade_id}", response_model=PaperTrade)
-async def get_paper_trade(trade_id: int, user_id: str | None = Query(default=None)):
+async def get_paper_trade(trade_id: int, request: Request, user_id: str | None = Query(default=None)):
+    user_id = _paid_owner(request, user_id)
     ensure_forex_schema()
     with get_connection() as connection:
         if user_id:
@@ -219,7 +231,8 @@ async def get_paper_trade(trade_id: int, user_id: str | None = Query(default=Non
 
 
 @router.patch("/paper-trades/{trade_id}", response_model=PaperTrade)
-async def update_paper_trade_status(trade_id: int, payload: dict, user_id: str | None = Query(default=None)):
+async def update_paper_trade_status(trade_id: int, payload: dict, request: Request, user_id: str | None = Query(default=None)):
+    user_id = _paid_owner(request, user_id)
     allowed_status = {"taken", "open", "tp_hit", "sl_hit", "closed"}
     allowed_result = {"open", "win", "loss", "closed"}
     status = str(payload.get("status") or "").lower()
