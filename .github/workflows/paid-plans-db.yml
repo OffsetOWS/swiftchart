@@ -39,7 +39,7 @@ permissions:
 
 jobs:
   migration:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -52,7 +52,7 @@ jobs:
         run: node supabase/tests/paid_plans.test.mjs "$RUNNER_TEMP/payments-db/node_modules/@electric-sql/pglite/dist/index.js"
 
   intent-service:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -66,9 +66,9 @@ jobs:
         run: npm install --prefix "$RUNNER_TEMP/payments-db" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
       - name: Test Telegram linking, entitlements and reminder claims
         run: node supabase/tests/telegram_access.test.mjs "$RUNNER_TEMP/payments-db/node_modules/@electric-sql/pglite/dist/index.js"
-      - name: Install payment test dependencies
+      - name: Install backend and bot test dependencies
         run: python -m pip install -r backend/requirements.txt -r backend/requirements-payments-test.txt
-      - name: Test payment API, quoting and atomic Postgres settlement
+      - name: Test all backend and bot routes, gates and settlement
         env:
           PYTHONPATH: backend:.
           SWIFTCHART_TEST_PGLITE: '${{ runner.temp }}/payments-db/node_modules/@electric-sql/pglite/dist/index.js'
