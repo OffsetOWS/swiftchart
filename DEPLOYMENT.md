@@ -921,6 +921,10 @@ reviewed recovery. A message already read cannot be reliably rolled back.
 
 Production is unchanged. New plans: **Basic $9.99 / Pro $19.99, each 30 days**,
 plus the exact six-decimal quote suffix. No lifetime or discounted test plan.
+Current user-approved scope is web, data API and Telegram Signals. **Agent Swift
+is excluded**: do not configure, start, restart, deploy or make model calls for it.
+Its separate staging bot stays inactive. Earlier Agent reference material below
+is retained for a future, separately authorized release, not this launch.
 Staging project, HTTPS origins, receiving wallet, date and release SHA must be
 verified before remote changes; placeholders are not deployment configuration.
 
@@ -939,16 +943,16 @@ Keep a private release record outside Git: SHA, app/API/showcase domains,
 staging/production project refs, wallet, bot usernames, admin UUIDs, proxy hosts,
 backup IDs/checksum, previous process/deployment IDs and migration checksums.
 Record secret references only. Environment/password files must be mode 600.
-API and both bots share one Supabase project per environment; staging must not
+API and Signals share one Supabase project per environment; staging must not
 use production bot tokens, database, SQLite/state files or environment symlinks.
 
 | Variable | Where / explicit value |
 | --- | --- |
-| `SUPABASE_URL` | API + both bots: environment's HTTPS project URL |
+| `SUPABASE_URL` | API + Signals: environment's HTTPS project URL |
 | `SUPABASE_ANON_KEY` | API: same project's public anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | API + both bots: private service role; never Vite |
+| `SUPABASE_SERVICE_ROLE_KEY` | API + Signals: private service role; never Vite |
 | `ADMIN_USER_IDS` | API/announcement: verified Auth UUIDs, comma separated; administration only, never entitlement bypass |
-| `ADMIN_TELEGRAM_CHAT_ID` | API/signals/Agent: admin chat that started sending bot |
+| `ADMIN_TELEGRAM_CHAT_ID` | API/Signals: admin chat that started sending bot |
 | `BASE_RPC_URL` | API: Base mainnet RPC; verify `eth_chainId=0x2105` |
 | `BASE_USDC_ADDRESS` | API: native Base USDC constant in `backend/app/services/payment_config.py` (exact address in EIP-681 section above) |
 | `PAYMENT_WALLET` | API: owner-confirmed Base receiving address |
@@ -956,19 +960,17 @@ use production bot tokens, database, SQLite/state files or environment symlinks.
 | `PAYMENTS_USER_RATE_LIMIT_PER_MINUTE` | API: initially 60; includes data entitlement calls |
 | `PAYMENTS_IP_RATE_LIMIT_PER_MINUTE` | API: initially 120; verify real IPs first |
 | `PAYMENTS_REQUEST_TIMEOUT_SECONDS` | API: initially 10 |
-| `APP_BASE_URL` | API + both bots: exact environment HTTPS app origin |
+| `APP_BASE_URL` | API + Signals: exact environment HTTPS app origin |
 | `FRONTEND_ORIGINS` | API: exact comma-separated app origins, no credentialed wildcard |
 | `API_ORIGIN` | Vercel: verified HTTPS API domain origin, required in production; no IP/path |
 | `VERCEL_TRUSTED_PROXY_CIDRS` | Nginx: verified rewrite egress host /32 or /128 only |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_BOT_USERNAME` | Signals: environment-specific token/username; API needs username for links |
 | `TELEGRAM_DELIVERY_MODE` | Signals: `polling` |
-| `TRADING_AGENT_TELEGRAM_BOT_TOKEN` | Agent: separate environment-specific token |
-| `TRADING_AGENT_TELEGRAM_DELIVERY_MODE` | Agent: `polling` |
 | `BOT_STATE_PATH` | Signals: persistent private alert-dedupe path; JSON membership grants no access |
-| `TMPDIR` | Signals/Agent: same private persistent host directory for admin-alert throttle |
+| `TMPDIR` | Signals: same private persistent host directory for admin-alert throttle |
 | `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Frontend: matching public project URL/anon key only |
 | `VITE_API_BASE` | Frontend: empty for validated rewrite, or HTTPS API origin with exact CORS |
-| `VITE_PAYMENTS_ENABLED` | Default `false`; staging `true`; production `true` only after backend/bots |
+| `VITE_PAYMENTS_ENABLED` | Default `false`; staging `true`; production `true` only after API/Signals |
 | `VITE_DEV_AUTH_BYPASS` | All deployed builds: `false` |
 | `VITE_SUPPORT_URL` | Frontend: approved Telegram HTTPS or mailto; blank hides contact |
 | `VITE_TELEGRAM_BOT_URL` | Frontend: environment's signals bot HTTPS link |
@@ -977,7 +979,8 @@ use production bot tokens, database, SQLite/state files or environment symlinks.
 
 Retain existing market/provider/risk settings unchanged: `DATABASE_URL`, OANDA,
 Hyperliquid, Variational, CMC and all existing strategy and execution settings.
-Do not restart the unrelated executor. Agent additionally retains validated
+Do not restart the unrelated executor or Agent Swift. For a future separately
+authorized Agent release only, retain validated
 `TRADING_AGENT_AWS_REGION`, `TRADING_AGENT_BEDROCK_MODEL_ID`,
 `TRADING_AGENT_BEDROCK_ENDPOINT_URL`, role credentials or `AWS_PROFILE`
 (temporary `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` only
@@ -1040,15 +1043,14 @@ Each file is transactional. Record checksums and successes; smoke RPC/RLS as
 anon/authenticated/service roles, audited grants and both sweep RPCs. On failure
 stop; discard/restore disposable staging only, retaining real payment evidence.
 
-Run three separate supervised processes from pinned release with exported
-staging config and Python 3.12 isolated venvs (Hermes supports 3.11–3.13): install
-`backend/requirements.txt`, `bot/requirements.txt`,
-`trading_agent_bot/requirements.txt` into their respective venvs. Commands:
+Run two separate supervised processes from the pinned release with exported
+staging config and Python 3.12 isolated venvs: install
+`backend/requirements.txt` and `bot/requirements.txt` into their respective venvs.
+Commands:
 
 ```bash
 backend/.venv/bin/uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
 bot/.venv/bin/python -m bot.main
-trading_agent_bot/.venv/bin/python -m trading_agent_bot.main
 ```
 
 One replica per token. Check empty webhooks and no other consumers. Manual
@@ -1061,22 +1063,22 @@ HTTP/DB evidence for each item, without tokens/private chat IDs:
 
 1. Both unpaid: every data route 402 with plan_required/checkout_url; every data
    screen redirects; signed-out login→checkout. Account/support reachable. No
-   Signals/Agent. Supabase outage yields no data/delivery.
-2. Payer reserves **Pro $19.99 plus exact suffix**. Check quote window, wallet,
+   Signals. Supabase outage yields no data/delivery.
+2. Payer reserves a **new-plan Basic $9.99 or Pro $19.99 plus exact suffix**. Check quote window, wallet,
    Base 8453 / native USDC. User makes a real self-custody mainnet transfer with ETH
    gas; do not round/reuse an expired quote. Save transaction hash/block time.
    Submit/retry 10s through confirmations; verified payment, paid intent and owner
    profile update once atomically. Resubmit as both users; only intent owner gets
-   Pro and repeated hash does not extend expiry. No mock receipt or discounted
+   the selected plan and repeated hash does not extend expiry. No mock receipt or discounted
    price can satisfy this step.
 3. Link payer Telegram; connected reply / account loaded desktop+mobile screenshots;
-   normal paid signal delivery and actual Pro Agent response. Observer gets only
+   normal paid signal delivery. Observer gets only
    short checkout reply. Test code reuse/expiry/chat conflict without stealing links.
-4. Active Basic gets signals and no Agent (separate audited staging-only Basic
+4. Active Basic gets signals (a separate audited staging-only Basic
    grant is acceptable for this check). Basic→Pro shows fresh 30-day warning;
    active Pro→Basic returns 409.
 5. Force **only staging payer** expiry past while status remains active. Before
-   sweep: API402, web redirect, no Signals / no Agent. Then service-role
+   sweep: API402, web redirect, no Signals. Then service-role
    `sweep_expired_subscriptions` and `sweep_expired_payment_intents`; expired
    status and one notice per term; rerun no duplicate, old expiry no notice.
    Keep private SQL/actor/time record.
@@ -1140,11 +1142,10 @@ from time, successful tests or the instruction to use the new plans.
    `nginx -t` then reload. API stays loopback/firewalled. Smoke two real IPs and
    spoof rejection. Rollback restore prior config only with gate/maintenance
    retained; never weaken trust to pass smoke.
-5. Deploy pinned API, then restart signals **and Agent** under inventoried actual
+5. Deploy pinned API, then restart Signals under inventoried actual
    supervisors. Stop all old token consumers first. PM2 existing names can use
    `pm2 restart swiftchart-api swiftchart-bot --update-env` after installing pinned
-   release/env at their paths. Restart existing Agent supervisor separately;
-   `ecosystem.config.js` does not include it. Do not restart executor. Check health,
+   release/env at their paths. Leave Agent and executor supervisors untouched. Check health,
    startup IP-source log, empty webhooks / one poller, unpaid 401/402. Only then manually
    generate routing config above in a release copy and deploy frontend from this SHA
    with payments `true` / bypass `false` / production origins.
@@ -1154,9 +1155,9 @@ from time, successful tests or the instruction to use the new plans.
 6. Via `/app/admin/payments` authenticated verified admin, grant user's approved
    account complimentary Pro for the approved duration with required launch note.
    Confirm grant reviewed_by and future expiry. No unlogged direct profile write.
-   Smoke user's web/API/linkedTelegram/Agent. If wrong beneficiary/duration stop,
+   Smoke user's web/API/linkedTelegram. If wrong beneficiary/duration stop,
    preserve audit ID and request reviewed audited correction; never delete audit.
-7. New unpaid account blocked on every data screen/API/Signals/Agent; granted user
+7. New unpaid account blocked on every data screen/API/Signals; granted user
    works. One real **new-plan exact quote** USDC/Base payment activates fresh payer,
    correct owner/expiry/idempotency/linking. Record hash and phone checks. On any
    failure pause checkout, retain hard gate/maintenance, stop affected delivery and
@@ -1202,9 +1203,10 @@ can only expire the caller's own already-ended term. It cannot grant or extend
 access. Existing profile-owner policy init-plan warnings concern performance,
 not extra access; retain those policy semantics during launch.
 
-Backend/auth/browser/real-payment and real Signals/Agent rehearsal remains
-pending staging runtime configuration and separate staging bot tokens. Keep
-production and announcement approval gates closed until that chain passes.
+Backend/auth/browser and Signals runtime rehearsal results follow below.
+Real payment verification and phone wallet handoffs remain unverified. Keep
+production and announcement approval gates closed; simulation is not evidence
+that an on-chain transfer succeeded. Agent is excluded by user instruction.
 
 
 Staging uses a modern Supabase `sb_secret_` backend key in the existing
@@ -1219,7 +1221,8 @@ SwiftChart worktrees, the VPS or Vercel preview settings. With explicit user
 permission, two new bots were created: `SwiftChartStagingSignalsBot` and
 `SwiftChartStagingAgentBot`. Both tokens were verified with read-only getMe and
 stored in private mode600 files outside Git. These are separate from production;
-no production webhook or poller was changed.
+no production webhook or poller was changed. The Agent bot was never started and
+is outside the remaining rehearsal and launch scope.
 
 For the current rehearsal only, an isolated local backend may use a temporary
 [Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
@@ -1228,3 +1231,42 @@ CORS. Record its generated hostname; it changes when restarted and is not a
 production endpoint. Stop the tunnel to remove public staging access. Base's
 public `https://mainnet.base.org` RPC is acceptable for this small rehearsal;
 production requires a configured dedicated provider with adequate rate limits.
+
+### Simulated runtime rehearsal — December 1, 2026
+
+Runtime code was pinned to `150868153df1a22fb8ba8e460617bc8b38288a37` with both
+GitHub workflows green. The user chose to simulate access instead of making the
+real transfer. The unused Basic quote was cancelled. The staging admin created
+an audited 30-day complimentary Basic grant with a required note explicitly
+stating that no payment was made or verified. No fake transaction hash, verified
+payment, or paid intent was created.
+
+Verified against the separate staging Supabase project, real Auth sessions and
+the approved temporary HTTPS tunnel, without auth bypass or mocked HTTP:
+
+- All 37 data routes denied an unpaid account with 402 and a signed-out caller
+  with 401; forged forwarding headers did not bypass the trusted client IP.
+- Desktop and mobile browser checks redirected all nine data screens for the
+  unpaid account, while account and support stayed reachable.
+- The complimentary Basic account accessed market data. Paper-trade ownership
+  held, and an unpaid admin remained subject to the market-data paywall.
+- The actual Signals `/start` handler consumed the account's one-time link and
+  replied with Basic and its expiry. A clearly labeled delivery test passed the
+  real paid send gate and arrived in that linked staging chat. It was a transport
+  test, not a new strategy signal or trade recommendation.
+- Forced expiry denied all 37 data routes and prevented a Signals send at the
+  live send boundary before the daily sweep. Home and Scan redirected to checkout.
+  Two private test-harness route-field/method errors were corrected after restoring
+  the staging fixture; the final route walk passed. No product fix was required.
+- The daily job swept subscriptions/intents, sent one expiry notice, and sent
+  zero on its second run. The staging payer remains expired with Telegram linked.
+  Loaded account screenshots were captured at desktop and 390px mobile widths.
+
+Private evidence, test sessions and screenshot files stay outside Git. No legacy
+subscriber announcement was sent and no production database, service or frontend
+was changed. This is a **partial simulated rehearsal**, not completion of the
+real-payment launch gate. Still required: a real new-plan native-USDC/Base transfer
+through confirmation/settlement, and MetaMask/Coinbase Wallet handoffs on a real
+phone. Permanent production HTTPS API/proxy configuration and approval steps 6/7
+remain pending. Do not enable the showcase checkout before production checkout
+has actually passed its smoke test.
