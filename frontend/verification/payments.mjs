@@ -102,7 +102,15 @@ async function scenario(width, name, run, { disabled = false, plan = "basic", mo
   const shot = async (step) => {
     // The account shell has its own splash timer; advance it before capture.
     if (step.startsWith("account")) await page.clock.fastForward(2500);
-    await page.evaluate(() => document.fonts.ready);
+    // Compact account rows may not use the mono face until details open.
+    // Request both assets explicitly so readiness checks do not depend on copy.
+    await page.evaluate(async () => {
+      await Promise.all([
+        document.fonts.load('400 14px "SwiftChart Payment Sans"'),
+        document.fonts.load('400 14px "SwiftChart Payment Mono"'),
+      ]);
+      await document.fonts.ready;
+    });
     assert.equal(await page.evaluate(() => document.fonts.check('400 14px "SwiftChart Payment Sans"')),true);
     assert.equal(await page.evaluate(() => document.fonts.check('400 14px "SwiftChart Payment Mono"')),true);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Horizontal overflow: ${name}/${width}/${step}`);
