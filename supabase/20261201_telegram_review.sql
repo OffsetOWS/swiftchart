@@ -69,5 +69,9 @@ end $$;
 revoke all on function public.grant_complimentary_access(uuid,text,integer,text,uuid) from public,anon,authenticated;
 grant execute on function public.grant_complimentary_access(uuid,text,integer,text,uuid) to service_role;
 
+-- The existing profiles bootstrap predates the paid-plan migration. Pin its
+-- invoker trigger lookup path as well as the security-definer payment RPCs.
+alter function public.set_profile_updated_at() set search_path = '';
+
 notify pgrst,'reload schema';
 commit;

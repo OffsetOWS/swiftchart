@@ -1173,3 +1173,35 @@ Rollback revert config commit and redeploy prior showcase; paid gates retained.
 
 Final report separates actually live services from local/staging evidence, with
 URLs/CI, test counts, sanitized payment/screenshots and remaining phone checks.
+
+
+## Staging database rehearsal — December 1, 2026
+
+Separate project: `swiftchart-staging`, ref `eshcdicbwisiisfvsgrh`, Ireland.
+The existing production project `yuaofhmhsiqitkqxyjcw` was not changed. Initialized
+`profiles.sql` once, then applied all five paid migrations in the documented order
+from release `716030d8`. All eight public tables have RLS; privileged payment/link/
+reminder/grant RPCs deny anon and authenticated execution and allow service_role.
+
+`supabase/tests/staging_smoke.sql` runs synthetic database-only checks against an
+isolated staging database, rolling back its fixture users/payments/quotes/grants/
+notices. It is not a migration and is never a production command. All 11 checks
+passed on managed Postgres 17: quote uniqueness/cooldown, block-time settlement,
+intent-owner credit, resubmission/claimants, manual beneficiaries/reviewers,
+Basic/Pro/expired/unlinked gates, link reuse/expiry/conflict and once-per-term
+notices. Confirmed zero fixture rows remained afterwards. No Telegram sends or
+real Base transfers were involved; this does **not** complete the end-to-end test.
+
+The live advisor found the bootstrap timestamp trigger's mutable search path.
+The fifth migration now pins it; replay only that idempotent fifth file on this
+already-initialized staging project after CI, then rerun the checks. Fresh staging
+and production still apply the same five final files in order. The advisor's
+remaining authenticated SECURITY DEFINER warning for
+`refresh_my_subscription_status()` is intentional: it has no user-ID input and
+can only expire the caller's own already-ended term. It cannot grant or extend
+access. Existing profile-owner policy init-plan warnings concern performance,
+not extra access; retain those policy semantics during launch.
+
+Backend/auth/browser/real-payment and real Signals/Agent rehearsal remains
+pending staging runtime configuration and separate staging bot tokens. Keep
+production and announcement approval gates closed until that chain passes.

@@ -2,10 +2,10 @@ name: Payments website
 
 on:
   pull_request:
-    paths: ['frontend/**', 'config/**', 'vercel.json', 'scripts/generate_vercel_config.mjs', '.github/workflows/payments-frontend.yml']
+    paths: ['frontend/**', 'supabase/**', 'config/**', 'vercel.json', 'scripts/generate_vercel_config.mjs', '.github/workflows/payments-frontend.yml']
   push:
     branches: [main, master, 'feat/payments']
-    paths: ['frontend/**', 'config/**', 'vercel.json', 'scripts/generate_vercel_config.mjs', '.github/workflows/payments-frontend.yml']
+    paths: ['frontend/**', 'supabase/**', 'config/**', 'vercel.json', 'scripts/generate_vercel_config.mjs', '.github/workflows/payments-frontend.yml']
   workflow_dispatch:
 
 permissions:
