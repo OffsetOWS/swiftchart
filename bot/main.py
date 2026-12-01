@@ -31,10 +31,12 @@ from bot.alerts import alert_loop, forex_alert_loop  # noqa: E402
 from app.services.telegram_dispatch import install_legacy_recipient_adapter
 from app.services.telegram_subscriptions import daily_subscription_loop
 from app.utils.database import init_db  # noqa: E402
+from app.services.telegram_runtime import ensure_polling, polling_startup
 from app.utils.secure_logging import install_secure_logging  # noqa: E402
 
 
 async def post_init(application: Application) -> None:
+    await polling_startup(application, "signals")
     install_legacy_recipient_adapter()
     application.bot_data["subscription_worker"] = asyncio.create_task(daily_subscription_loop(application.bot))
     await application.bot.set_my_commands(
@@ -66,6 +68,7 @@ def build_application() -> Application:
     load_dotenv(ROOT / ".env")
     load_dotenv(ROOT / "bot" / ".env")
     init_db()
+    ensure_polling("signals")
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     if not token:
         raise RuntimeError("TELEGRAM_BOT_TOKEN is required.")
@@ -95,7 +98,7 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     asyncio.set_event_loop(asyncio.new_event_loop())
     application = build_application()
-    application.run_polling(allowed_updates=["message", "callback_query"], drop_pending_updates=True)
+    application.run_polling(allowed_updates=["message", "callback_query"], drop_pending_updates=False)
 
 
 if __name__ == "__main__":

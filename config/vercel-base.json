@@ -1,5 +1,4 @@
 {
-  "version": 2,
   "framework": "vite",
   "installCommand": "cd frontend && npm install",
   "buildCommand": "cd frontend && npm run build",
@@ -42,20 +41,6 @@
       ],
       "destination": "https://swiftchart.xyz/:path*",
       "permanent": true
-    }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/(.*)",
-      "destination": "http://13.140.179.82/api/$1"
-    },
-    {
-      "source": "/health",
-      "destination": "http://13.140.179.82/health"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html"
     }
   ]
 }

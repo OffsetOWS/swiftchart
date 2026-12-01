@@ -820,3 +820,51 @@ grant, not a bypass list.
 The updated fifth migration `20261201_telegram_review.sql` includes the grant
 schema/RPC. Review it and replay the same five migrations in order for staging
 and production. App startup applies no SQL. No live database was changed here.
+
+
+## Paid launch Step 2: HTTPS, bot mode, and proxy trust
+
+The raw-IP `vercel.json` was replaced with `vercel.mjs` plus
+`config/vercel-base.json`. Set **API_ORIGIN** to the actual HTTPS API domain
+origin (no path, credentials or IP literal). Production configuration fails
+without it. Vercel's [programmatic configuration](https://vercel.com/docs/project-configuration/vercel-ts)
+supports this build-time environment lookup; static JSON does not interpolate
+it. Preview builds without an origin have no external API rewrite and expose
+no unpaid data; configure the staging origin before rehearsal. `VITE_API_BASE`
+can remain empty for the same-origin rewrite or use the explicit HTTPS origin
+for direct browser/API requests. Direct mode requires the exact frontend origin
+in `FRONTEND_ORIGINS`, not `*` with credentials.
+
+Both bots now support **polling only**. Set `TELEGRAM_DELIVERY_MODE=polling` and
+`TRADING_AGENT_TELEGRAM_DELIVERY_MODE=polling`. The old `bot.webhook` entry fails
+startup deliberately; remove/stop its Render/VPS/container service before
+starting the poller. Each post-init clears and verifies the webhook before
+workers start, preserves pending updates, and logs its mode. Run exactly one
+replica per token. Use separate staging bot tokens; never rehearse against a
+production poller token. Existing webhook URL settings no longer select a mode.
+The [PTB startup lifecycle](https://docs.python-telegram-bot.org/en/v21.10/telegram.ext.application.html)
+requires this setup before polling. Roll back by stopping the new poller before
+starting a prior bot version; do not run a webhook and poller simultaneously.
+
+Nginx accepts client IP metadata only from verified project proxy host addresses
+listed in **VERCEL_TRUSTED_PROXY_CIDRS** (`/32` IPv4 or `/128` IPv6). Do not guess
+ranges from DNS/ASNs or trust all of Vercel/the internet. Obtain and verify the
+actual rewrite egress addresses for this deployment before enabling the rewrite
+path; static IP options for builds/functions do not by themselves prove rewrite
+egress. If they cannot be established, stop that rollout and resolve routing
+before launch. The generator fails on missing/broad/private/wildcard trust:
+
+```bash
+backend/.venv/bin/python scripts/render_proxy_trust.py --require-vercel --output /etc/nginx/swiftchart/vercel-realip.conf
+```
+
+Nginx includes that file, uses `real_ip_header X-Vercel-Forwarded-For` and
+`real_ip_recursive off`, then **replaces** downstream X-Forwarded-For with
+`$remote_addr`. Untrusted direct callers' supplied headers are ignored. Keep
+Uvicorn bound to `127.0.0.1:8000` with
+`--proxy-headers --forwarded-allow-ips=127.0.0.1`; only Nginx may reach it.
+The Python limiter now reads only the normalized ASGI peer. See
+[Vercel headers](https://vercel.com/docs/headers/request-headers) and
+[Uvicorn trusted-proxy settings](https://uvicorn.dev/settings/).
+Back up the existing include/vhost before replacing it, run `nginx -t`, and
+restore both immediately if validation/reload fails. Do not expose port 8000.

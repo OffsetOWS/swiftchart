@@ -5,7 +5,7 @@ import test from "node:test";
 const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
 const mobileApp = readFileSync(new URL("../components/MobileDemo.jsx", import.meta.url), "utf8");
 const deployScript = readFileSync(new URL("../../../scripts/deploy_frontend.sh", import.meta.url), "utf8");
-const vercelConfig = JSON.parse(readFileSync(new URL("../../../vercel.json", import.meta.url), "utf8"));
+const vercelConfig = JSON.parse(readFileSync(new URL("../../../config/vercel-base.json", import.meta.url), "utf8"));
 
 test("the active application has no legacy desktop view", () => {
   assert.match(app, /import MobileDemo/);
