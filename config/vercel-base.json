@@ -42,5 +42,10 @@
       "destination": "https://swiftchart.xyz/:path*",
       "permanent": true
     }
-  ]
+  ],
+  "git": {
+    "deploymentEnabled": {
+      "feat/payments": false
+    }
+  }
 }

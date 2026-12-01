@@ -1,0 +1,3837 @@
+{
+  "mocked": true,
+  "before": "c118386f global font registration reconstructed on same app source",
+  "after": "scoped payment aliases; original global tokens",
+  "results": [
+    {
+      "screen": "home",
+      "path": "/app/home",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Summary",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "--",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is tracking the live crypto market.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for confirmation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Regime",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for a confirmed directional edge. Weak mid",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Latest opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Active Telegram trades stay listed above while Swi",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan again",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Summary",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "--",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is tracking the live crypto market.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for confirmation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Regime",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for a confirmed directional edge. Weak mid",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Latest opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Active Telegram trades stay listed above while Swi",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan again",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "home-forex",
+      "path": "/app/home?market=forex",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex Market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Live Forex sessions ranked against current market ",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Live session",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Next: Tokyo in 10h",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "14:00 UTC",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Currency Strength",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "View all",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Top pair opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Not enough complete cross data for pair opportunit",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "/ major crosses available",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No persisted Forex setup currently meets the scann",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex Market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Live Forex sessions ranked against current market ",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Live session",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Next: Tokyo in 10h",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "14:00 UTC",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Currency Strength",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "View all",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Top pair opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Not enough complete cross data for pair opportunit",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "/ major crosses available",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No persisted Forex setup currently meets the scann",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "scan",
+      "path": "/app/scan",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Find clean setups",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Search one coin or rank the market in seconds.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan Market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Score range",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Timeframe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Exchange",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan results",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No matching setup is currently ranked.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Find clean setups",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Search one coin or rank the market in seconds.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan Market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Score range",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Timeframe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Exchange",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan results",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No matching setup is currently ranked.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "scan-forex",
+      "path": "/app/scan?market=forex",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Check the market now",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Run the same qualified strategy used by SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Search",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Timeframe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Stored Forex signals",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No signals are available for 1H. Select another ti",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Check the market now",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Run the same qualified strategy used by SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Search",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Timeframe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Stored Forex signals",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No signals are available for 1H. Select another ti",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "history",
+      "path": "/app/history",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Total R",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "0 tracked ideas · market filter active",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "all",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "all",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "open",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "tp1",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "tp2",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "sl",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "expired",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Trade timeline",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History filter",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No crypto historical signals match the selected ou",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Total R",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "0 tracked ideas · market filter active",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "all",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "all",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "open",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "tp1",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "tp2",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "sl",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "expired",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Trade timeline",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History filter",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No crypto historical signals match the selected ou",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "account-shell",
+      "path": "/app/account",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Profile",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "creator@swiftchart.local",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Settings",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Support",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Log out",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Profile",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "creator@swiftchart.local",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Settings",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Support",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Log out",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "notifications",
+      "path": "/app/notifications",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Notifications",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "0 unread",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Mark all read",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No notifications yet",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "We'll notify you when high-quality trading opportu",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Refresh",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Summary",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "--",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is tracking the live crypto market.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for confirmation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Regime",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for a confirmed directional edge. Weak mid",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Latest opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Active Telegram trades stay listed above while Swi",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan again",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Notifications",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "0 unread",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Mark all read",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No notifications yet",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "We'll notify you when high-quality trading opportu",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Refresh",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Summary",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "--",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is tracking the live crypto market.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for confirmation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Regime",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for a confirmed directional edge. Weak mid",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Latest opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Active Telegram trades stay listed above while Swi",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan again",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "signal-detail",
+      "path": "/app/signal/audit-missing-signal",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "UN · NO",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex Trade Analysis",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Session-qualified setup · updated now",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Direction",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Timeframe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "R/R",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Trade plan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Updated: -",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Stop loss",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Entry zone",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Current",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "TP1",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Reasoning",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "UNKNOWN is ranked as a wait setup on 1H because pe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Close",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Take Trade",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "UN · NO",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex Trade Analysis",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Session-qualified setup · updated now",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Direction",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Timeframe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "R/R",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Trade plan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Updated: -",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Stop loss",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Entry zone",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Current",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "TP1",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Reasoning",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "UNKNOWN is ranked as a wait setup on 1H because pe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Close",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Take Trade",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "forex-pair",
+      "path": "/app/forex/EURUSD",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "EURUSD",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Forex pair",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "+0.00%",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "4H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1D",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Swift TA",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Confirmation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": ">—",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Target 1",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "—",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Target 2",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "—",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Invalidation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "<—",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "EURUSD",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Forex pair",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "+0.00%",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "4H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1D",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Swift TA",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Confirmation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": ">—",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Target 1",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "—",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Target 2",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "—",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Invalidation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "<—",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "currency-strength",
+      "path": "/app/forex/currency-strength",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "OANDA · LIVE · informational",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Currency Strength",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Relative price-change strength across all 28 major",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "4H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "24H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "ranking",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Top pair opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Not enough complete cross data for pair opportunit",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "OANDA · LIVE · informational",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Currency Strength",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Relative price-change strength across all 28 major",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "4H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "24H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "ranking",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Top pair opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Not enough complete cross data for pair opportunit",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "settings",
+      "path": "/app/account?view=settings",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Settings",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Settings",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "support",
+      "path": "/app/account?view=support",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Support",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Support",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "settings-profile",
+      "path": "/app/account?view=settings-profile",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Profile",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Replace",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Username",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Email address",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Security",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Save Changes",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Danger Zone",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Profile",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Replace",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Username",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Email address",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Security",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Save Changes",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Danger Zone",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "settings-notifications",
+      "path": "/app/account?view=settings-notifications",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Notifications",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Trade Alerts",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Alerts",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "App Alerts",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Delivery Preferences",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Notifications",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Trade Alerts",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Alerts",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "App Alerts",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Delivery Preferences",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "settings-trading",
+      "path": "/app/account?view=settings-trading",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Trading Preferences",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Default Market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Default Timeframe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "4H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1D",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan Defaults",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Result Display",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Reset to Defaults",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Trading Preferences",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Default Market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Default Timeframe",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "4H",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "1D",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan Defaults",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Result Display",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Reset to Defaults",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "settings-appearance",
+      "path": "/app/account?view=settings-appearance",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Appearance",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Theme",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Dark",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Light",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Display",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Appearance",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Theme",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Dark",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Light",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Display",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "settings-security",
+      "path": "/app/account?view=settings-security",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Privacy & Security",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Security",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Active Devices",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Data Controls",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Legal",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Privacy & Security",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Security",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Active Devices",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Data Controls",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Legal",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "settings-info",
+      "path": "/app/account?view=settings-info",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "App Information",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "About SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "SwiftChart is a market-analysis and decision-suppo",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "App Information",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "About SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "SwiftChart is a market-analysis and decision-suppo",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "support-help",
+      "path": "/app/account?view=support-help",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Help Center",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Help Center",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "support-contact",
+      "path": "/app/account?view=support-contact",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Contact Support",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Name",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Email",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Subject",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Message",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Send Message",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Contact Support",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Name",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Email",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Subject",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Message",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Send Message",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "support-bug",
+      "path": "/app/account?view=support-bug",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Report a Bug",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Short title",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "What happened?",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Steps to reproduce",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Safe diagnostics",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Submit Bug Report",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Report a Bug",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Short title",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "What happened?",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Steps to reproduce",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Safe diagnostics",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Submit Bug Report",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "support-feature",
+      "path": "/app/account?view=support-feature",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Request a Feature",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Feature title",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Problem it solves",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Suggested behavior",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Additional details",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Submit Request",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Request a Feature",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Feature title",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Problem it solves",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Suggested behavior",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Additional details",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Submit Request",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "support-telegram",
+      "path": "/app/account?view=support-telegram",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Telegram Community",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart on Telegram",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Open the configured SwiftChart community or bot fo",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No Telegram URL is configured.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "SwiftChart staff will never request passwords, see",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Telegram Community",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart on Telegram",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Open the configured SwiftChart community or bot fo",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "No Telegram URL is configured.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "SwiftChart staff will never request passwords, see",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "support-docs",
+      "path": "/app/account?view=support-docs",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Documentation",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "How SwiftChart works",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart filters market data, ranks valid struct",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan scores",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Scores combine trend structure, momentum, liquidit",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "High Conviction",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "A score of 90-100 indicates unusually strong align",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market bias and regime",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Bias describes directional pressure. Regime descri",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Long and Short",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Long setups look for upside continuation or revers",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Risk-to-reward",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Potential reward divided by planned risk. It descr",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto scanning",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Ranks supported crypto markets using current marke",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex scanning",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Adds session timing, spread, pair behavior, and ne",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Documentation",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "How SwiftChart works",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart filters market data, ranks valid struct",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan scores",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Scores combine trend structure, momentum, liquidit",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "High Conviction",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "A score of 90-100 indicates unusually strong align",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market bias and regime",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Bias describes directional pressure. Regime descri",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Long and Short",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Long setups look for upside continuation or revers",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Risk-to-reward",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Potential reward divided by planned risk. It descr",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto scanning",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Ranks supported crypto markets using current marke",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex scanning",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Adds session timing, spread, pair behavior, and ne",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "support-legal",
+      "path": "/app/account?view=support-legal",
+      "before": [
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Legal & Risk",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Trading disclaimer",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart provides analysis and decision-support ",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Trading involves risk. Users are responsible for t",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Legal & Risk",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Trading disclaimer",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart provides analysis and decision-support ",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Trading involves risk. Users are responsible for t",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "docs",
+      "path": "/docs",
+      "before": [
+        "IBM Plex Mono",
+        "IBM Plex Mono Medium",
+        "Inter",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS",
+        "Courier"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "Docs",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Introduction",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "How It Works",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Advanced",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "/",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "/",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Introduction",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "A practical overview of SwiftChart's market-struct",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "What is SwiftChart?",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is a market-structure assistant for tra",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "The goal is not to predict every candle. The goal ",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Core idea",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart separates market context from trade exe",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "What it watches",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "What it is not",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is not a guaranteed profit system. It i",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "On this page",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ],
+        "after": [
+          {
+            "text": "Docs",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Introduction",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "How It Works",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Advanced",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "/",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "/",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Introduction",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "A practical overview of SwiftChart's market-struct",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "What is SwiftChart?",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is a market-structure assistant for tra",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "The goal is not to predict every candle. The goal ",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Core idea",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart separates market context from trade exe",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "What it watches",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "What it is not",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is not a guaranteed profit system. It i",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "On this page",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "preview",
+      "path": "/preview",
+      "before": [
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Summary",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "--",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is tracking the live crypto market.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for confirmation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Regime",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for a confirmed directional edge. Weak mid",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Latest opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Active Telegram trades stay listed above while Swi",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan again",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Crypto",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Forex",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Summary",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "--",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "SwiftChart is tracking the live crypto market.",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for confirmation",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market Regime",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Waiting for a confirmed directional edge. Weak mid",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Latest opportunities",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan market",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Market scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Active Telegram trades stay listed above while Swi",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan again",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Home",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Scan",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "History",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          },
+          {
+            "text": "Account",
+            "family": "Inter, ui-sans-serif, system-ui, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "launch",
+      "path": "/launch",
+      "before": [
+        "IBM Plex Mono",
+        "IBM Plex Mono Medium",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS",
+        "Courier"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "SwiftChart",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Initializing SwiftChart",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Live Bias",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Bearish",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Structure break confirmed. Long setups require rec",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Confidence",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Market Structure",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Lower high / lower low detected",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Recent Signals",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Signal history",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "BTCUSDT",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "ETHUSDT",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "SOLUSDT",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Watchlist soon",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Telegram alerts soon",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "SwiftChart account",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Unlock Full Access",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Sign in to access live market bias, signal history",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Configure Supabase to sign in",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ],
+        "after": [
+          {
+            "text": "SwiftChart",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Initializing SwiftChart",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Live Bias",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Bearish",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Structure break confirmed. Long setups require rec",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Confidence",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Market Structure",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Lower high / lower low detected",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Recent Signals",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Signal history",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "BTCUSDT",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "ETHUSDT",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "SOLUSDT",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Watchlist soon",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Telegram alerts soon",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "SwiftChart account",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Unlock Full Access",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Sign in to access live market bias, signal history",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Configure Supabase to sign in",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "login",
+      "path": "/login",
+      "before": [
+        "IBM Plex Mono",
+        "IBM Plex Mono Medium",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS",
+        "Courier"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "Welcome back",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Sign in to continue to SwiftChart",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Email",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Sign In",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Supabase is not configured yet. Add VITE_SUPABASE_",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "or continue with",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Continue with Google",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ],
+        "after": [
+          {
+            "text": "Welcome back",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Sign in to continue to SwiftChart",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Email",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Sign In",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Supabase is not configured yet. Add VITE_SUPABASE_",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "or continue with",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Continue with Google",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "signup",
+      "path": "/signup",
+      "before": [
+        "IBM Plex Mono",
+        "IBM Plex Mono Medium",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS",
+        "Courier"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "Create your account",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Start using SwiftChart across Crypto and Forex",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Username",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Email",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Confirm password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Create Account",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Supabase is not configured yet. Add VITE_SUPABASE_",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "or continue with",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Continue with Google",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ],
+        "after": [
+          {
+            "text": "Create your account",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Start using SwiftChart across Crypto and Forex",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Username",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Email",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Confirm password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Create Account",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Supabase is not configured yet. Add VITE_SUPABASE_",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "or continue with",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Continue with Google",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "forgot-password",
+      "path": "/forgot-password",
+      "before": [
+        "IBM Plex Mono",
+        "IBM Plex Mono Medium",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS",
+        "Courier"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "Reset your password",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "We will email you a secure reset link",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Email",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Send Reset Link",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Supabase is not configured yet. Add VITE_SUPABASE_",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ],
+        "after": [
+          {
+            "text": "Reset your password",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "We will email you a secure reset link",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Email",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Send Reset Link",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Supabase is not configured yet. Add VITE_SUPABASE_",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ]
+      }
+    },
+    {
+      "screen": "reset-password",
+      "path": "/reset-password",
+      "before": [
+        "IBM Plex Mono",
+        "IBM Plex Mono Medium",
+        "Inter SemiBold"
+      ],
+      "after": [
+        ".SF NS",
+        "Courier"
+      ],
+      "affected": true,
+      "samples": {
+        "before": [
+          {
+            "text": "Choose a new password",
+            "family": "Inter, -apple-system, \"system-ui\", \"SF Pro Display\", \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Set a new password for your SwiftChart account",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "New password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Confirm password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Update Password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Supabase is not configured yet. Add VITE_SUPABASE_",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ],
+        "after": [
+          {
+            "text": "Choose a new password",
+            "family": "-apple-system, \"system-ui\", \"SF Pro Display\", Inter, \"Helvetica Neue\", Arial, sans-serif"
+          },
+          {
+            "text": "Set a new password for your SwiftChart account",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "New password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Confirm password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Update Password",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          },
+          {
+            "text": "Supabase is not configured yet. Add VITE_SUPABASE_",
+            "family": "\"IBM Plex Mono\", \"Space Mono\", \"JetBrains Mono\", SFMono-Regular, ui-monospace, monospace"
+          }
+        ]
+      }
+    }
+  ]
+}

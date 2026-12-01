@@ -2,6 +2,10 @@
 
 This guide replaces the old Render bot workflow with a Contabo Ubuntu VPS workflow.
 
+**Paid launch:** follow the ordered [runbook](#ordered-paid-launch-runbook) below;
+it supersedes earlier examples. Do not run legacy `deploy.sh` for this launch: it
+pulls an unpinned branch and restarts unrelated execution services.
+
 ## Paid plans database: Stage 1
 
 Billing state belongs in Supabase/Postgres, outside the shared SQLite database
@@ -902,3 +906,260 @@ are never blindly retried. Keep the ledger on persistent private storage. Do not
 restore an older ledger to retry: that can duplicate messages. On failure, stop,
 retain its delivery evidence, report partial/unknown delivery, and ask for a
 reviewed recovery. A message already read cannot be reliably rolled back.
+
+
+## Ordered paid launch runbook
+
+Production is unchanged. New plans: **Basic $9.99 / Pro $19.99, each 30 days**,
+plus the exact six-decimal quote suffix. No lifetime or discounted test plan.
+Staging project, HTTPS origins, receiving wallet, date and release SHA must be
+verified before remote changes; placeholders are not deployment configuration.
+
+### Release and environment manifest
+
+Use the exact green `feat/payments` SHA. Automatic Vercel deployment is disabled
+for this branch: push runs CI only. Manual staging is Step 5; manual production
+is Step 7 after explicit approval. Preserve the independent dirty checkout and
+all 26 analysis-output deletions. The background-alert worker on
+`codex/agent-background-alerts` is not included; never deploy it without its Pro
+gate and tests. Do not overwrite newer deployed strategy/scanner/Forex/signal
+code with the older baseline in this branch. Compare deployed source first;
+stop and resolve a reviewed integration if the baselines differ.
+
+Keep a private release record outside Git: SHA, app/API/showcase domains,
+staging/production project refs, wallet, bot usernames, admin UUIDs, proxy hosts,
+backup IDs/checksum, previous process/deployment IDs and migration checksums.
+Record secret references only. Environment/password files must be mode 600.
+API and both bots share one Supabase project per environment; staging must not
+use production bot tokens, database, SQLite/state files or environment symlinks.
+
+| Variable | Where / explicit value |
+| --- | --- |
+| `SUPABASE_URL` | API + both bots: environment's HTTPS project URL |
+| `SUPABASE_ANON_KEY` | API: same project's public anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | API + both bots: private service role; never Vite |
+| `ADMIN_USER_IDS` | API/announcement: verified Auth UUIDs, comma separated; administration only, never entitlement bypass |
+| `ADMIN_TELEGRAM_CHAT_ID` | API/signals/Agent: admin chat that started sending bot |
+| `BASE_RPC_URL` | API: Base mainnet RPC; verify `eth_chainId=0x2105` |
+| `BASE_USDC_ADDRESS` | API: native Base USDC constant in `backend/app/services/payment_config.py` (exact address in EIP-681 section above) |
+| `PAYMENT_WALLET` | API: owner-confirmed Base receiving address |
+| `BASE_MIN_CONFIRMATIONS` | API: explicit positive integer, initially 3 |
+| `PAYMENTS_USER_RATE_LIMIT_PER_MINUTE` | API: initially 60; includes data entitlement calls |
+| `PAYMENTS_IP_RATE_LIMIT_PER_MINUTE` | API: initially 120; verify real IPs first |
+| `PAYMENTS_REQUEST_TIMEOUT_SECONDS` | API: initially 10 |
+| `APP_BASE_URL` | API + both bots: exact environment HTTPS app origin |
+| `FRONTEND_ORIGINS` | API: exact comma-separated app origins, no credentialed wildcard |
+| `API_ORIGIN` | Vercel: verified HTTPS API domain origin, required in production; no IP/path |
+| `VERCEL_TRUSTED_PROXY_CIDRS` | Nginx: verified rewrite egress host /32 or /128 only |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_BOT_USERNAME` | Signals: environment-specific token/username; API needs username for links |
+| `TELEGRAM_DELIVERY_MODE` | Signals: `polling` |
+| `TRADING_AGENT_TELEGRAM_BOT_TOKEN` | Agent: separate environment-specific token |
+| `TRADING_AGENT_TELEGRAM_DELIVERY_MODE` | Agent: `polling` |
+| `BOT_STATE_PATH` | Signals: persistent private alert-dedupe path; JSON membership grants no access |
+| `TMPDIR` | Signals/Agent: same private persistent host directory for admin-alert throttle |
+| `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` | Frontend: matching public project URL/anon key only |
+| `VITE_API_BASE` | Frontend: empty for validated rewrite, or HTTPS API origin with exact CORS |
+| `VITE_PAYMENTS_ENABLED` | Default `false`; staging `true`; production `true` only after backend/bots |
+| `VITE_DEV_AUTH_BYPASS` | All deployed builds: `false` |
+| `VITE_SUPPORT_URL` | Frontend: approved Telegram HTTPS or mailto; blank hides contact |
+| `VITE_TELEGRAM_BOT_URL` | Frontend: environment's signals bot HTTPS link |
+| `VITE_PRODUCTION_APP_URL` / `VITE_PUBLIC_SITE_URL` | Frontend: verified app/showcase HTTPS origins |
+| `ADMIN_ACCESS_TOKEN` | Announcement only: short-lived verified admin session, read privately before approved send; unset after |
+
+Retain existing market/provider/risk settings unchanged: `DATABASE_URL`, OANDA,
+Hyperliquid, Variational, CMC and all existing strategy and execution settings.
+Do not restart the unrelated executor. Agent additionally retains validated
+`TRADING_AGENT_AWS_REGION`, `TRADING_AGENT_BEDROCK_MODEL_ID`,
+`TRADING_AGENT_BEDROCK_ENDPOINT_URL`, role credentials or `AWS_PROFILE`
+(temporary `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_SESSION_TOKEN` only
+when necessary), `HERMES_AGENT_PATH` if installed from source,
+`TRADING_AGENT_HERMES_HOME`, `TRADING_AGENT_STATE_PATH`, `TRADING_AGENT_LOG_PATH`;
+optional `XAI_API_KEY`, `XAI_API_BASE_URL`, `TRADING_AGENT_GROK_MODEL`,
+`TRADING_AGENT_GROK_TIMEOUT_SECONDS`; existing `TRADING_AGENT_MAX_HISTORY_MESSAGES`,
+`TRADING_AGENT_MAX_TOOL_ITERATIONS`, `TRADING_AGENT_MAX_RESPONSE_TOKENS`,
+`TRADING_AGENT_TOOL_TIMEOUT_SECONDS`, `TRADING_AGENT_HERMES_TIMEOUT_SECONDS`,
+`TRADING_AGENT_CACHE_TTL_SECONDS`, `TRADING_AGENT_RELEVANT_HISTORY_MESSAGES`,
+`TRADING_AGENT_ZONE_NEAR_PERCENT`. Confirm selected Region in AWS Settings or
+`~/.aws/config` and load the applicable AWS skill before AWS/model operations;
+do not copy example or cross-Region model settings blindly. Old Agent allowlists
+cannot grant paid access.
+
+Preflight smoke: project IDs, bot identities, TLS/DNS, native USDC, chain, wallet
+and actual proxy hops match manifest; no service keys in browser assets. Two real
+Vercel clients must produce distinct normalized IPs; direct forged headers must
+not affect the peer. Unproven rewrite egress means stop, never trust broad ranges.
+Rollback: no writes yet; correct private config and repeat the preflight.
+
+### Steps1–4: code, security, dry run and CI
+
+1. Run full backend/bot tests, three DB suites, frontend tests, both flag builds,
+   checkout/paywall/font/login desktop/mobile browser suites. Save outputs/SHA.
+2. Verify HTTPS domain config, private/no-store data responses, only real proxy
+   hops, polling-only startup, route-walk coverage and exact expiry fail closed.
+3. Dry-run legacy subscribers only. Receipt currently 31, exact message
+   `SwiftChart is moving to paid plans  <TBA>.`, sent 0. Identities stay private.
+4. Normal non-force push `feat/payments`; wait for **Paid plans database** and
+   **Payments website**, every job green on that exact SHA. No automatic deploy.
+
+Smoke: green workflow URLs/artifacts, no private audience/secrets tracked,
+unrelated checkout untouched. On code/CI failure stop this step, fix in a new
+commit and rerun; do not advance to staging while red. Production has no changes
+to roll back. Keep screenshot labels explicit: mocked local evidence is not a
+real payment or Telegram delivery.
+
+### Step 5: staging rehearsal
+
+Create/use a separate staging Supabase project. Configure private PostgreSQL
+service entries `swiftchart-staging` and later `swiftchart-production`, verified
+TLS and private password file. Use `PGSERVICE`; never passwords in arguments.
+On a fresh staging project only, initialize existing `supabase/profiles.sql`
+once before paid migrations. This bootstrap is not a sixth paid migration.
+Do not replay non-rerunnable bootstrap policies on an existing production DB.
+
+Apply as privileged project postgres, exact order, stopping on the first error:
+
+```bash
+export PGSERVICE=swiftchart-staging
+psql -X -v ON_ERROR_STOP=1 -f supabase/20261130_paid_plans.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/20261130_payment_api.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/20261130_payment_review.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/20261201_telegram_access.sql
+psql -X -v ON_ERROR_STOP=1 -f supabase/20261201_telegram_review.sql
+```
+
+Each file is transactional. Record checksums and successes; smoke RPC/RLS as
+anon/authenticated/service roles, audited grants and both sweep RPCs. On failure
+stop; discard/restore disposable staging only, retaining real payment evidence.
+
+Run three separate supervised processes from pinned release with exported
+staging config and Python 3.12 isolated venvs (Hermes supports 3.11–3.13): install
+`backend/requirements.txt`, `bot/requirements.txt`,
+`trading_agent_bot/requirements.txt` into their respective venvs. Commands:
+
+```bash
+backend/.venv/bin/uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1
+bot/.venv/bin/python -m bot.main
+trading_agent_bot/.venv/bin/python -m trading_agent_bot.main
+```
+
+One replica per token. Check empty webhooks and no other consumers. Manual
+staging frontend deployment uses this SHA, staging HTTPS origins, bypass `false`,
+payments `true`. Rollback failed startup: stop staging processes, retain sanitized
+logs, restore staging configuration; never restart a production bot for rehearsal.
+
+Use fresh unpaid payer/observer users and separate admin. Record screenshot and
+HTTP/DB evidence for each item, without tokens/private chat IDs:
+
+1. Both unpaid: every data route 402 with plan_required/checkout_url; every data
+   screen redirects; signed-out login→checkout. Account/support reachable. No
+   Signals/Agent. Supabase outage yields no data/delivery.
+2. Payer reserves **Pro $19.99 plus exact suffix**. Check quote window, wallet,
+   Base 8453 / native USDC. User makes a real self-custody mainnet transfer with ETH
+   gas; do not round/reuse an expired quote. Save transaction hash/block time.
+   Submit/retry 10s through confirmations; verified payment, paid intent and owner
+   profile update once atomically. Resubmit as both users; only intent owner gets
+   Pro and repeated hash does not extend expiry. No mock receipt or discounted
+   price can satisfy this step.
+3. Link payer Telegram; connected reply / account loaded desktop+mobile screenshots;
+   normal paid signal delivery and actual Pro Agent response. Observer gets only
+   short checkout reply. Test code reuse/expiry/chat conflict without stealing links.
+4. Active Basic gets signals and no Agent (separate audited staging-only Basic
+   grant is acceptable for this check). Basic→Pro shows fresh 30-day warning;
+   active Pro→Basic returns 409.
+5. Force **only staging payer** expiry past while status remains active. Before
+   sweep: API402, web redirect, no Signals / no Agent. Then service-role
+   `sweep_expired_subscriptions` and `sweep_expired_payment_intents`; expired
+   status and one notice per term; rerun no duplicate, old expiry no notice.
+   Keep private SQL/actor/time record.
+6. On real phones test **MetaMask and Coinbase Wallet** QR/Open in wallet:
+   chain 8453, nativeUSDC, recipient and exact integer micro-amount, plus copy
+   fallback. Record device/results; browser automation cannot certify handoff.
+   Opening the URI does not require another payment.
+
+Report staging URLs, sanitized hash/intent/window, paid/unpaid/expired matrix,
+bot modes and screenshots. Any failure: stop rehearsal, stop affected staging
+processes, restore staging-only config/entitlement, keep payment evidence and
+report. Confirmed transfers cannot be automatically rolled back; a refund needs
+separate explicit instruction. Do not advance to Step 6 until staging passes.
+
+### Step 6: APPROVAL — announce
+
+Recount frozen audience; show count and exact dated text, then wait for user's
+**yes** (recommended 2–3 days prelaunch). `<TBA>` cannot be sent. Use the admin
+command above with approval reference/private persistent ledger only afterwards.
+Smoke acknowledgements/claims; stop on first failure. Rollback: stop sending,
+preserve ledger and partial/unknown delivery; read messages cannot reliably be
+undone. No duplicate retry or follow-up message without reviewed instruction.
+
+### Step 7: APPROVAL — production
+
+First show actual release SHA, domains/project, five migration checksums, backup
+path, process names/downtime, user's beneficiary UUID/complimentary Pro days and
+all rollbacks. Wait for **yes**. Staging must already pass. Do not infer approval
+from time, successful tests or the instruction to use the new plans.
+
+1. Maintain public data behind maintenance during replacement of the old free
+   API; pause signal senders during cutover. Inventory all Render/webhook/PM2/
+   container consumers, prior release IDs/env/Nginx backups. Compare protected
+   strategy/scanner/Forex/signal source before replacing files; stop if different.
+   Back up full production DB (auth/public, permissions) using provider restorable
+   backup plus privileged dump. Set real private off-repo `BACKUP_DIR` first:
+
+   ```bash
+   umask 077
+   export PGSERVICE=swiftchart-production
+   pg_dump --format=custom --file="$BACKUP_DIR/swiftchart-pre-paid.dump"
+   pg_dumpall --roles-only --file="$BACKUP_DIR/swiftchart-roles.sql"
+   test -s "$BACKUP_DIR/swiftchart-pre-paid.dump"
+   pg_restore --list "$BACKUP_DIR/swiftchart-pre-paid.dump" > "$BACKUP_DIR/contents.txt"
+   sha256sum "$BACKUP_DIR/swiftchart-pre-paid.dump" > "$BACKUP_DIR/SHA256SUMS"
+   ```
+
+   Confirm provider backup ID, size/checksum and **isolated restore**. Missing
+   auth/roles permissions or failed restore means stop and obtain full backup.
+   Smoke backup exists/restores. Rollback no migration yet; retain maintenance.
+2. Exact old-data check:
+   `select subscription_status, count(*) from public.profiles group by 1;`
+   Stop on anything outside free/active/expired, including null. Record aggregate
+   counts only; never silently remap. Rollback no mutation; report invalid status.
+3. Apply five files above with same checksums/order/ON_ERROR_STOP, now production
+   PGSERVICE. Verify RLS/RPC/schema reload. On failure file transaction rolls back;
+   stop, retain maintenance and prefer reviewed forward fix. Never drop billing
+   records. Full restore only offline after reconciling post-backup payments.
+4. Set **all manifest env values** in production, frontend flagfalse until ready.
+   Back up Nginx include/vhost, generate exact proxy trust, verify HTTPS/TLS,
+   `nginx -t` then reload. API stays loopback/firewalled. Smoke two real IPs and
+   spoof rejection. Rollback restore prior config only with gate/maintenance
+   retained; never weaken trust to pass smoke.
+5. Deploy pinned API, then restart signals **and Agent** under inventoried actual
+   supervisors. Stop all old token consumers first. PM2 existing names can use
+   `pm2 restart swiftchart-api swiftchart-bot --update-env` after installing pinned
+   release/env at their paths. Restart existing Agent supervisor separately;
+   `ecosystem.config.js` does not include it. Do not restart executor. Check health,
+   startup IP-source log, empty webhooks / one poller, unpaid 401/402. Only then manually
+   deploy frontend from this SHA with payments `true`/bypass `false`/production origins.
+   Smoke login→checkout and loaded account/support. Rollback paused checkout
+   **retaining hard gate**, stop unhealthy bot delivery, retain paid API or
+   maintenance. Never restore free data or ungated JSON delivery.
+6. Via `/app/admin/payments` authenticated verified admin, grant user's approved
+   account complimentary Pro for the approved duration with required launch note.
+   Confirm grant reviewed_by and future expiry. No unlogged direct profile write.
+   Smoke user's web/API/linkedTelegram/Agent. If wrong beneficiary/duration stop,
+   preserve audit ID and request reviewed audited correction; never delete audit.
+7. New unpaid account blocked on every data screen/API/Signals/Agent; granted user
+   works. One real **new-plan exact quote** USDC/Base payment activates fresh payer,
+   correct owner/expiry/idempotency/linking. Record hash and phone checks. On any
+   failure pause checkout, retain hard gate/maintenance, stop affected delivery and
+   report. Preserve payment evidence for review; never claim activation on error.
+
+### Step 8: showcase after production checkout works
+
+Repo `OffsetOWS/swiftchart-showcase`, `black-sells` containing `618c86f`. Only after
+Step 7 passes set `config/products.ts` pricing.checkoutAvailable=true,
+pricing.checkoutUrl to verified live app `/app/upgrade`, siteConfig.publicOrigin
+to verified showcase domain. Build, open PR to main with checkout smoke evidence,
+merge after production checkout success. Smoke pricing links/canonical origins.
+Rollback revert config commit and redeploy prior showcase; paid gates retained.
+
+Final report separates actually live services from local/staging evidence, with
+URLs/CI, test counts, sanitized payment/screenshots and remaining phone checks.

@@ -35,6 +35,15 @@ app.add_middleware(
 )
 
 
+@app.middleware("http")
+async def private_api_responses(request, call_next):
+    response = await call_next(request)
+    if request.url.path.startswith('/api/'):
+        response.headers['Cache-Control'] = 'private, no-store, max-age=0'
+        response.headers.append('Vary', 'Authorization')
+    return response
+
+
 @app.on_event("startup")
 async def startup() -> None:
     install_secure_logging()

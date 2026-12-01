@@ -70,6 +70,7 @@ def test_unpaid_user_gets_402_on_every_data_route_before_its_handler():
                 result=client.request(method,path,json={} if method in {'POST','PATCH','PUT'} else None)
                 assert result.status_code==402,(method,path,result.text)
                 assert result.json()['code']=='plan_required'
+                assert 'no-store' in result.headers['cache-control']
     finally:app.dependency_overrides.pop(payment_context,None)
 
 
