@@ -113,6 +113,9 @@ class FakeServices:
             assert q['status'] == 'in.(open,expired)'
             return httpx.Response(200, json=[self.intent] if q['quoted_amount'] == 'eq.9.990347' and self.intent else [])
         if path.endswith('/profiles'):
+            if request.url.params.get('select') == 'id,email,username':
+                return httpx.Response(200, json=[{'id': ALICE, 'email': 'alice@example.test', 'username': 'alice'},
+                    {'id': BOB, 'email': 'bob@example.test', 'username': 'bob'}])
             return httpx.Response(200, json=[self.profile] if self.profile else [])
         if path.endswith('/payments'):
             q = request.url.params
@@ -472,3 +475,17 @@ def test_postgres_settlement_transactions():
     result = subprocess.run(['node', str(root / 'supabase/tests/payment_api.test.mjs'), module],
                             cwd=root, capture_output=True, text=True, timeout=60)
     assert result.returncode == 0, result.stdout + result.stderr
+
+
+def test_admin_identity_lookup_is_private_and_service_role_only(api):
+    client, services, _ = api
+    services.receipt['logs'] = [transfer(9_990_300)]
+    post(client, token='bob');post(client, token='alice')
+    response=client.get('/api/payments/admin/submissions',headers={'Authorization':'Bearer admin'})
+    assert response.status_code==200
+    assert {c['email'] for c in response.json()[0]['claimants']}=={'alice@example.test','bob@example.test'}
+    assert response.json()[0]['closest_intents'][0]['owner_username']=='alice'
+    services.calls=[]
+    assert client.get('/api/payments/admin/submissions',headers={'Authorization':'Bearer alice'}).status_code==403
+    assert not any(r.url.params.get('select')=='id,email,username' for r,_ in services.calls)
+    assert 'email' not in str(client.get('/api/payments/submissions/me',headers={'Authorization':'Bearer bob'}).json())

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink, RefreshCw, ShieldCheck } from "lucide-react";
 import { useAuth } from "../lib/AuthContext.jsx";
 import { isPaymentAdmin, listPendingPayments, PAYMENT_PLANS, reviewPaymentSubmission } from "../lib/payments.js";
-import { formatUsdc6, reviewCandidates, validateReview } from "../lib/checkoutMachine.js";
+import { formatUsdc6, reviewIdentity, reviewCandidates, validateReview } from "../lib/checkoutMachine.js";
 import PaymentLayout, { paymentDate } from "../components/PaymentLayout.jsx";
 
 function amount(value) { try { return `${formatUsdc6(value)} USDC`; } catch { return "Not available"; } }
@@ -25,21 +25,21 @@ function PaymentReview({ row, busy, onReview }) {
     {row.rejection_reason ? <div className="payment-notice"><p>{row.rejection_reason}</p></div> : null}
     <dl className="payment-review-metadata"><div><dt>Sender wallet</dt><dd><code>{row.sender_wallet || "Not available"}</code></dd></div><div><dt>Received amount</dt><dd>{amount(row.received_amount)}</dd></div><div><dt>Block time</dt><dd>{paymentDate(row.block_timestamp)}</dd></div></dl>
     <div className="payment-review-evidence">
-      <section><h3>Claimants</h3>{row.claimants?.length ? <ul className="payment-claimants">{row.claimants.map((claim) => <li key={claim.user_id}><code>{claim.user_id}</code><time>{paymentDate(claim.claimed_at)}</time></li>)}</ul> : <p>No recorded claimants.</p>}</section>
-      <section><h3>Closest intents</h3><p className="payment-caption">Windows within ±1 hour of block time. Proximity is not proof of ownership.</p>{row.closest_intents?.length ? <ul className="payment-nearby-intents">{row.closest_intents.map((intent) => <li key={intent.id || `${intent.owner}-${intent.quoted_amount}`}><div><strong>{PAYMENT_PLANS[intent.plan]?.label || intent.plan} · {amount(intent.quoted_amount)}</strong><span>{intent.status}</span></div><code>Owner: {intent.owner}</code><small>{paymentDate(intent.created_at)} — {paymentDate(intent.expires_at)}</small></li>)}</ul> : <p>No nearby intents with available on-chain evidence.</p>}</section>
+      <section><h3>Claimants</h3>{row.claimants?.length ? <ul className="payment-claimants">{row.claimants.map((claim) => <li key={claim.user_id}><span>{reviewIdentity(row, claim.user_id)}</span><code>{claim.user_id}</code><time>{paymentDate(claim.claimed_at)}</time></li>)}</ul> : <p>No recorded claimants.</p>}</section>
+      <section><h3>Closest intents</h3><p className="payment-caption">Windows within ±1 hour of block time. Proximity is not proof of ownership.</p>{row.closest_intents?.length ? <ul className="payment-nearby-intents">{row.closest_intents.map((intent) => <li key={intent.id || `${intent.owner}-${intent.quoted_amount}`}><div><strong>{PAYMENT_PLANS[intent.plan]?.label || intent.plan} · {amount(intent.quoted_amount)}</strong><span>{intent.status}</span></div><span>{reviewIdentity(row, intent.owner)}</span><code>Owner: {intent.owner}</code><small>{paymentDate(intent.created_at)} — {paymentDate(intent.expires_at)}</small></li>)}</ul> : <p>No nearby intents with available on-chain evidence.</p>}</section>
     </div>
     <form className="payment-review-form" onSubmit={(event) => { event.preventDefault(); review("approved"); }}>
       <h3>Review decision</h3><p>Choose the beneficiary explicitly. The first claimant is not automatically the payer.</p>
       <label htmlFor={`beneficiary-${row.id}`}>Beneficiary for approval</label>
       <select id={`beneficiary-${row.id}`} aria-required="true" value={beneficiary} onChange={(event) => { setBeneficiary(event.target.value); setError(""); }} disabled={busy || !candidates.length}>
-        <option value="">Choose a beneficiary</option>{candidates.map((candidate) => <option value={candidate} key={candidate}>{candidate}{row.claimants?.some((claim) => claim.user_id === candidate) ? " · claimant" : " · intent owner"}</option>)}
+        <option value="">Select who gets access</option>{candidates.map((candidate) => <option value={candidate} key={candidate}>{reviewIdentity(row, candidate)} · {candidate}{row.claimants?.some((claim) => claim.user_id === candidate) ? " · claimant" : " · intent owner"}</option>)}
       </select>
       {!candidates.length ? <small>Ask the payer to submit their hash, then refresh this queue.</small> : null}
       {beneficiary ? <code className="payment-selected-beneficiary">Credit: {beneficiary}</code> : null}
       <label htmlFor={`note-${row.id}`}>Review note <span>Required to approve</span></label><textarea id={`note-${row.id}`} maxLength={2000} rows={3} value={reviewNote} onChange={(event) => { setReviewNote(event.target.value); setError(""); }} disabled={busy} placeholder="Explain how you confirmed this beneficiary and payment." />
       <label htmlFor={`reason-${row.id}`}>Rejection reason <span>Required to reject</span></label><textarea id={`reason-${row.id}`} maxLength={2000} rows={2} value={rejectionReason} onChange={(event) => { setRejectionReason(event.target.value); setError(""); }} disabled={busy} placeholder="Explain why this payment cannot be approved." />
       {error ? <p role="alert" className="payment-form-error">{error}</p> : null}
-      <div className="payment-review-actions"><button type="button" className="payment-button" onClick={() => review("rejected")} disabled={busy}>Reject payment</button><button className="payment-button primary" type="submit" disabled={busy || !candidates.length}>{busy ? "Saving decision…" : "Approve payment"}</button></div>
+      <div className="payment-review-actions"><button type="button" className="payment-button" onClick={() => review("rejected")} disabled={busy}>Reject payment</button><button className="payment-button primary" type="submit" disabled={busy || !beneficiary || !reviewNote.trim() || !candidates.includes(beneficiary)}>{busy ? "Saving decision…" : "Approve payment"}</button></div>
     </form>
   </article>;
 }

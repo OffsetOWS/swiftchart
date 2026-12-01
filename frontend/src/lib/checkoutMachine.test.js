@@ -191,3 +191,14 @@ test("approval requires an explicit candidate and a nonblank note; rejection req
   assert.match(validateReview(payment, { status: "rejected", reviewNote: "Not a rejection reason" }), /reason/);
   assert.equal(validateReview(payment, { status: "rejected", rejectionReason: "Failed receipt" }), "");
 });
+
+
+test("wallet URI targets Base USDC token transfer with exact integer micro-amount", async () => {
+  const { paymentUri, supportUrl, reviewIdentity } = await import("./checkoutMachine.js");
+  const wallet="0x"+"1".repeat(40);
+  assert.equal(paymentUri({wallet_address:wallet,quoted_amount:"19.990347"}),`ethereum:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913@8453/transfer?address=${wallet}&uint256=19990347`);
+  assert.throws(()=>paymentUri({wallet_address:wallet,quoted_amount:"1.1234567"}));
+  assert.equal(supportUrl(""),"");assert.equal(supportUrl("YOUR_KEY"),"");assert.equal(supportUrl("javascript:alert(1)"),"");
+  assert.equal(supportUrl("mailto:support@example.test"),"mailto:support@example.test");
+  assert.equal(reviewIdentity({claimants:[{user_id:"1",email:"a@example.test",username:"alice"}]},"1"),"alice · a@example.test");
+});

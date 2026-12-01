@@ -2,13 +2,13 @@
 .payment-ui { min-height: 100dvh; color: #ededed; background: #080808; font-family: var(--sans); font-size: 14px; line-height: 1.6; }
 .payment-shell { width: min(1080px, calc(100% - 64px)); min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
 .payment-ui h1, .payment-ui h2, .payment-ui h3, .payment-ui p, .payment-ui dl, .payment-ui ul { margin: 0; }
-.payment-ui h1 { font-family: var(--mono); font-weight: 500; font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.4px; line-height: 1.22; }
+.payment-ui h1 { font-family: var(--sans); font-weight: 500; font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.4px; line-height: 1.22; }
 .payment-ui h2 { font-size: 20px; font-weight: 500; letter-spacing: -.4px; line-height: 1.4; }
 .payment-ui h3 { font-size: 15px; font-weight: 600; }
 .payment-ui p { color: #aaa; }
 .payment-header { min-height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 20px; border-bottom: 1px solid #262626; }
 .payment-brand { display: inline-flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; font: 12px var(--mono); letter-spacing: 1px; }
-.payment-brand img { width: 25px; height: 25px; object-fit: contain; filter: grayscale(1); }
+.payment-brand img { width: 36px; height: 36px; object-fit: contain; filter: grayscale(1); }
 .payment-ui ::selection { background: #ddd; color: #080808; }
 .payment-brand-divider { display: inline-block; margin: 0 12px; color: #707070; }
 .payment-link { display: inline-flex; align-items: center; gap: 7px; color: #bdbdbd; text-decoration: none; font-size: 13px; }
@@ -67,7 +67,7 @@
 .payment-ui dt, .payment-account dt { color: #8f8f8f; font-size: 12px; }
 .payment-ui dd, .payment-account dd { margin: 0; color: #ddd; }
 .payment-network dd { font: 14px var(--mono); }
-.payment-wallet-row { display: grid; grid-template-columns: minmax(0, 1fr) 132px; gap: 24px; align-items: start; padding-top: 23px; }
+.payment-wallet-row { display: grid; grid-template-columns: minmax(0, 1fr) 166px; gap: 24px; align-items: start; padding-top: 23px; }
 .payment-wallet { min-width: 0; display: grid; justify-items: start; gap: 11px; }
 .payment-wallet code { font: 13px/1.8 var(--mono); overflow-wrap: anywhere; color: #ddd; }
 .payment-qr { display: grid; justify-items: center; gap: 8px; text-align: center; }
@@ -102,7 +102,7 @@
 @keyframes payment-spin { to { transform: rotate(360deg); } }
 .payment-account { margin: 20px 0; border: 1px solid #333; border-radius: 12px; padding: 21px; color: #ddd; background: #101010; font-family: var(--sans); }
 .payment-account-heading { display: grid; gap: 7px; }
-.payment-account-heading > strong { font: 500 24px var(--mono); }
+.payment-account-heading > strong { font: 500 24px var(--sans); }
 .payment-account-details { display: grid; gap: 10px; margin: 20px 0; }
 .payment-account-details > div { display: flex; justify-content: space-between; gap: 18px; }
 .payment-account-details dd { font-size: 13px; text-transform: capitalize; text-align: right; }
@@ -169,9 +169,10 @@
   .payment-exact-amount { font-size: 33px; letter-spacing: -1.2px; }
   .payment-amount-row { gap: 10px; }
   .payment-amount-row .payment-token { font-size: 10px; }
-  .payment-wallet-row { grid-template-columns: minmax(0, 1fr) 110px; gap: 12px; }
+  .payment-wallet-row { grid-template-columns: 1fr; gap: 20px; }
+  .payment-qr { justify-self: start; text-align: left; justify-items: start; }
   .payment-wallet code { font-size: 11px; }
-  .payment-qr svg { width: 98px; height: 98px; }
+  .payment-qr svg { width: 150px; height: 150px; }
   .payment-qr small { font-size: 9px; }
   .payment-status-actions .payment-button { flex: 1; }
   .payment-access-summary { padding: 17px; }
@@ -187,3 +188,6 @@
   .payment-ui input:not([type="radio"]), .payment-ui textarea, .payment-ui select { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .payment-button { transition: none; } .payment-spinner { animation: none; } }
+
+.payment-wallet-open { display: none; }
+@media (max-width: 700px) { .payment-wallet-open { display: inline-flex; } }

@@ -3,7 +3,7 @@ import { Check, CircleCheck, Clock3, Copy, ExternalLink, LoaderCircle, ShieldChe
 import { QRCodeSVG } from "qrcode.react";
 import { useAuth } from "../lib/AuthContext.jsx";
 import { getPaymentPlan, PAYMENT_PLANS, reservePaymentIntent, submitPayment } from "../lib/payments.js";
-import { canPayQuote, createCheckoutMachine, quoteRemaining } from "../lib/checkoutMachine.js";
+import { canPayQuote, createCheckoutMachine, quoteRemaining, paymentUri, supportUrl } from "../lib/checkoutMachine.js";
 import PaymentLayout, { paymentDate } from "../components/PaymentLayout.jsx";
 
 function CopyValue({ value, label, disabled = false, onCheck }) {
@@ -78,6 +78,8 @@ const headings = {
   submission_error: ["Verification paused", "Keep your transaction hash. Restore your session, then retry verification. Do not send another payment."],
 };
 
+const SUPPORT_URL = supportUrl(import.meta.env.VITE_SUPPORT_URL);
+
 function PaymentStatus({ state, onNavigate, onRetry }) {
   const [title, description] = headings[state.phase];
   const waiting = ["verifying", "pending", "syncing"].includes(state.phase);
@@ -90,7 +92,7 @@ function PaymentStatus({ state, onNavigate, onRetry }) {
     {retrySeconds !== null && waiting ? <p className="payment-retry" aria-live="off"><Clock3 size={14} /> Checking again in {retrySeconds}s</p> : null}
     {state.access ? <dl className="payment-access-summary"><div><dt>Current plan</dt><dd>{state.access.plan === "pro" ? "Pro" : state.access.plan === "basic" ? "Basic" : "No active plan"}</dd></div><div><dt>Status</dt><dd>{state.access.status}</dd></div><div><dt>{state.phase === "active" ? "Active until" : "Expiry"}</dt><dd>{paymentDate(state.access.expires_at)}</dd></div></dl> : null}
     <div className="payment-hash-receipt"><span className="payment-eyebrow">TRANSACTION HASH</span><a href={`https://basescan.org/tx/${state.txHash}`} target="_blank" rel="noreferrer">{state.txHash}<ExternalLink size={14} /></a></div>
-    {!waiting ? <div className="payment-status-actions">{state.phase === "submission_error" ? <button className="payment-button primary" onClick={onRetry}>Retry verification</button> : null}<button className={`payment-button${state.phase === "submission_error" ? "" : " primary"}`} onClick={() => onNavigate("/app/account")}>Back to account</button>{["needs_review", "rejected", "recorded"].includes(state.phase) ? <button className="payment-button" onClick={() => onNavigate("/app/account?view=support")}>Contact support</button> : null}</div> : null}
+    {!waiting ? <div className="payment-status-actions">{state.phase === "submission_error" ? <button className="payment-button primary" onClick={onRetry}>Retry verification</button> : null}<button className={`payment-button${state.phase === "submission_error" ? "" : " primary"}`} onClick={() => onNavigate("/app/account")}>Back to account</button>{SUPPORT_URL && ["needs_review", "rejected", "recorded"].includes(state.phase) ? <a className="payment-button" href={SUPPORT_URL} target="_blank" rel="noreferrer">Contact support</a> : null}</div> : null}
   </section>;
 }
 
@@ -138,7 +140,7 @@ export default function PaymentCheckout({ onNavigate }) {
             <div className="payment-invoice-top"><span className="payment-eyebrow">EXACT AMOUNT</span><span className="payment-countdown"><Clock3 size={14} /> <time dateTime={quote.expires_at} aria-label="Quote time remaining">{canPay ? countdown : state.phase === "cancelled" ? "CANCELLED" : "EXPIRED"}</time></span></div>
             <div className="payment-amount-row"><div><strong className="payment-exact-amount">{quote.quoted_amount}</strong><span className="payment-token"> USDC</span></div><CopyValue value={quote.quoted_amount} label="exact amount" disabled={!canPay} onCheck={() => { machine.tick(); return canPayQuote(quote); }} /></div>
             <dl className="payment-network"><div><dt>Network</dt><dd>Base</dd></div><div><dt>Token</dt><dd>USDC</dd></div></dl>
-            {canPay ? <div className="payment-wallet-row"><div className="payment-wallet"><span className="payment-eyebrow">RECEIVING WALLET</span><code>{quote.wallet_address}</code><CopyValue value={quote.wallet_address} label="wallet address" onCheck={() => { machine.tick(); return canPayQuote(quote); }} /></div><div className="payment-qr"><QRCodeSVG value={quote.wallet_address} size={116} bgColor="#ffffff" fgColor="#080808" marginSize={2} title="Payment wallet QR code" /><small>Wallet address only.<br />Set Base / USDC and exact amount.</small></div></div> : <div className="payment-expired-actions"><button className="payment-button primary" onClick={() => machine.quote()}>Get a new quote</button><p>Only request a new quote if you have not already paid.</p></div>}
+            {canPay ? <div className="payment-wallet-row"><div className="payment-wallet"><span className="payment-eyebrow">RECEIVING WALLET</span><code>{quote.wallet_address}</code><CopyValue value={quote.wallet_address} label="wallet address" onCheck={() => { machine.tick(); return canPayQuote(quote); }} /><a className="payment-button payment-wallet-open" href={paymentUri(quote)} onClick={(event) => { machine.tick(); if (!canPayQuote(quote)) event.preventDefault(); }}>Open in wallet</a></div><div className="payment-qr"><QRCodeSVG value={paymentUri(quote)} size={150} bgColor="#ffffff" fgColor="#080808" marginSize={2} title="Payment wallet QR code" /><small>Set Base / USDC / exact amount.<br />Or copy the address and amount.</small></div></div> : <div className="payment-expired-actions"><button className="payment-button primary" onClick={() => machine.quote()}>Get a new quote</button><p>Only request a new quote if you have not already paid.</p></div>}
           </section>
           <form className="payment-hash-form" onSubmit={(event) => { event.preventDefault(); machine.submit(hash); }}>
             <label htmlFor="payment-hash">{canPay ? "Already sent it? Verify your transaction." : "Paid before expiry? Verify your transaction."}</label>

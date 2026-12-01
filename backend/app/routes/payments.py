@@ -204,6 +204,20 @@ async def admin_submissions(limit: int = Query(default=50, ge=1, le=100), offset
     if not rows:
         return []
     context = await ctx.store.rpc('payment_review_context', {'p_payment_ids': [row['id'] for row in rows]})
+    # This service-role lookup runs only after require_admin. Identities never
+    # appear on public payment responses or another user's submission history.
+    ids = {item['user_id'] for value in context.values() for item in value.get('claimants', [])}
+    ids.update(item['owner'] for value in context.values() for item in value.get('closest_intents', []))
+    profiles = await ctx.store.query('profiles', {'select': 'id,email,username',
+        'id': 'in.(' + ','.join(sorted(ids)) + ')'}) if ids else []
+    identities = {profile['id']: profile for profile in profiles}
+    for value in context.values():
+        for claim in value.get('claimants', []):
+            identity = identities.get(claim['user_id'], {})
+            claim.update(email=identity.get('email'), username=identity.get('username'))
+        for intent in value.get('closest_intents', []):
+            identity = identities.get(intent['owner'], {})
+            intent.update(owner_email=identity.get('email'), owner_username=identity.get('username'))
     return [{**row, **context.get(row['id'], {'claimants': [], 'closest_intents': []})} for row in rows]
 
 

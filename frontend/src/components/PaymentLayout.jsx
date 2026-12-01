@@ -1,5 +1,5 @@
 import { UserRound } from "lucide-react";
-import swiftChartLogo from "../assets/swiftchart-logo.png";
+import swiftChartLogo from "../assets/swiftchart-s-mark.png";
 import "../styles/payments.css";
 
 export function paymentDate(value) {

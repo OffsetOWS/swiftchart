@@ -167,3 +167,21 @@ export function validateReview(payment, { status, beneficiary = "", reviewNote =
   if (reviewNote.length > 2000 || rejectionReason.length > 2000) return "Keep review notes and reasons under 2,000 characters.";
   return "";
 }
+
+
+export function paymentUri(quote) {
+  if (!/^0x[0-9a-f]{40}$/i.test(quote?.wallet_address || "")) throw new Error("Invalid receiving wallet.");
+  const micros = BigInt(formatUsdc6(quote.quoted_amount).replace(".", ""));
+  return `ethereum:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913@8453/transfer?address=${quote.wallet_address}&uint256=${micros}`;
+}
+
+export function supportUrl(value) {
+  const url = String(value || "").trim();
+  return /^(https:\/\/|mailto:)/i.test(url) ? url : "";
+}
+
+export function reviewIdentity(payment, userId) {
+  const claim = payment.claimants?.find((item) => item.user_id === userId);
+  const intent = payment.closest_intents?.find((item) => item.owner === userId);
+  return [claim?.username || intent?.owner_username, claim?.email || intent?.owner_email].filter(Boolean).join(" · ") || "Profile unavailable";
+}
