@@ -38,6 +38,8 @@ Observed host: Ubuntu 24.04, Nginx real-IP module available, snap installed,
 Certbot absent, UFW already allows Nginx Full. Existing vhost is
 `/etc/nginx/sites-available/swiftchart`, enabled by a symlink. Do not replace it:
 it also routes the separate executor. Add a dedicated API vhost instead.
+The provider firewall must also permit inbound TCP 80/443. If DNS resolves but
+ACME/HTTPS times out, stop and check that outer firewall before continuing.
 
 First back up Nginx. Retain this path in the private launch record:
 
@@ -82,8 +84,20 @@ smoke in the approved runbook, activate HTTPS proxying:
 install -m 644 /root/swiftchart-api-https.conf /etc/nginx/sites-available/swiftchart-api
 nginx -t
 systemctl reload nginx
+install -d -m 755 /etc/letsencrypt/renewal-hooks/deploy
+cat > /etc/letsencrypt/renewal-hooks/deploy/swiftchart-nginx <<'SH'
+#!/bin/sh
+set -eu
+/usr/sbin/nginx -t
+/bin/systemctl reload nginx
+SH
+chmod 750 /etc/letsencrypt/renewal-hooks/deploy/swiftchart-nginx
 /snap/bin/certbot renew --dry-run
 ```
+
+The deploy hook reloads Nginx after successful real renewals so workers serve the
+new certificate. Run the hook once yourself after installation to verify it;
+Certbot's normal dry-run does not execute deploy hooks.
 
 The API must listen on loopback, with Uvicorn arguments
 `--host 127.0.0.1 --port 8000 --proxy-headers --forwarded-allow-ips=127.0.0.1`.
