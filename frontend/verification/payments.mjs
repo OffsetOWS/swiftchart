@@ -192,7 +192,15 @@ try {
 
     await scenario(width, "account Telegram linking and unlinking", async ({ page, state, base, shot }) => {
       await page.goto(base + "/app/account");
+      await page.getByRole("button", { name: "Manage plan", exact: true }).waitFor();
+      assert.equal(await page.getByRole("button", { name: "Manage plan", exact: true }).getAttribute("aria-expanded"), "false");
+      assert.equal(await page.getByText("Days left", {exact:true}).count(),0);
+      assert.equal(await page.getByRole("button", { name: "Renew Basic" }).count(),0);
+      assert.equal(await page.getByRole("button", {name:"Unlink Telegram"}).count(),0);
+      await shot("account-compact");
+      await page.getByRole("button", {name:"Manage plan",exact:true}).click();
       await page.getByRole("button", { name: "Renew Basic" }).waitFor();
+      await page.getByRole("button", {name:"Manage Telegram",exact:true}).click();
       await page.getByRole("button", { name: "Connect Telegram" }).waitFor();
       assert.ok(await page.getByRole("button", {name:"Connect Telegram"}).isEnabled());
       await shot("account");

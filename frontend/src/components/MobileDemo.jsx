@@ -1300,11 +1300,11 @@ function AccountScreen({ onSettings, onSupport, onNavigate }) {
     }
   }
   return (
-    <div className="graphite-screen">
+    <div className={`graphite-screen${PAYMENTS_ENABLED ? " payment-account-screen" : ""}`}>
       <section className="graphite-profile">
         <div className="graphite-avatar"><User size={24} /></div>
         <div>
-          <span>Profile</span>
+          {!PAYMENTS_ENABLED ? <span>Profile</span> : null}
           <strong>{name}</strong>
           <p>{auth.user?.email || "SwiftChart account"}</p>
         </div>

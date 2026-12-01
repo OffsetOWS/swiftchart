@@ -42,7 +42,7 @@ try{
    assert.equal(state.dataCalls,0);
   },{expiry:-1});
   await scenario(width,'account support remain reachable and nav cannot bypass paywall',async({page,state,origin,shot})=>{
-   await page.goto(origin+'/app/account');await page.getByRole('button',{name:'Choose a plan'}).waitFor();await shot('unpaid-account');
+   await page.goto(origin+'/app/account');await page.getByRole('button',{name:'View plans'}).waitFor();assert.equal(await page.getByRole('button',{name:'Manage Telegram'}).count(),0);await shot('unpaid-account');
    await page.getByRole('button',{name:'Support',exact:true}).click();await page.getByRole('heading',{name:'Support',exact:true}).waitFor();
    await page.getByRole('button',{name:'Home',exact:true}).click();await page.waitForURL('**/app/upgrade');assert.equal(state.dataCalls,0);
   },{plan:null,status:'free'});

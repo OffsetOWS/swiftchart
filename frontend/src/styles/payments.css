@@ -106,10 +106,26 @@
 .payment-footer { display: flex; gap: 16px; justify-content: space-between; margin-top: auto; padding: 55px 0 25px; color: #777; font: 10px/1.7 var(--mono); letter-spacing: .4px; }
 .payment-spinner { animation: payment-spin .8s linear infinite; }
 @keyframes payment-spin { to { transform: rotate(360deg); } }
-.payment-account { margin: 20px 0; border: 1px solid #333; border-radius: 12px; padding: 21px; color: #ddd; background: #101010; font-family: var(--sans); }
-.payment-account-heading { display: grid; gap: 7px; }
-.payment-account-heading > strong { font: 500 24px var(--sans); }
-.payment-account-details { display: grid; gap: 10px; margin: 20px 0; }
+.payment-account { margin: 20px 0; border: 1px solid #333; border-radius: 12px; padding: 8px 20px; color: #ddd; background: #101010; font-family: var(--sans); }
+.payment-account-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 66px; }
+.payment-account-summary strong { font: 500 15px/1.4 var(--sans); color: #ededed; }
+.payment-account-summary > div { min-width: 0; }
+.payment-account-status { display: block; margin-top: 2px; font-size: 12px; color: #999; }
+.payment-account-manage { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; gap: 6px; min-height: 44px; padding: 8px 0 8px 10px; border: 0; background: transparent; color: #c9c9c9; font: 500 13px/1.4 var(--sans); cursor: pointer; }
+.payment-account-manage[aria-expanded="true"] svg { transform: rotate(180deg); }
+.payment-account-expanded { padding-bottom: 16px; }
+.payment-account-telegram { border-top: 1px solid #2c2c2c; }
+.payment-account-connection { display: flex; align-items: center; gap: 12px; }
+.payment-account-connection > svg { color: #aaa; flex-shrink: 0; }
+.payment-account-connection > div { display: grid; gap: 2px; }
+.payment-account-connection span { font-size: 12px; color: #999; }
+.payment-telegram-link { display: grid; justify-items: start; gap: 6px; margin-top: 14px; }
+.payment-telegram-link small { color: #888; font-size: 11px; }
+.payment-account-screen .graphite-profile { padding: 16px 18px; }
+.payment-account-screen .graphite-avatar { width: 44px; height: 44px; border-radius: 14px; }
+.payment-account-screen .graphite-profile strong { font-size: 18px; }
+.payment-account-screen .graphite-profile p { margin-top: 3px; font-size: 12px; font-weight: 400; color: #929292; }
+.payment-account-details { display: grid; gap: 10px; margin: 0 0 16px; }
 .payment-account-details > div { display: flex; justify-content: space-between; gap: 18px; }
 .payment-account-details dd { font-size: 13px; text-transform: capitalize; text-align: right; }
 .payment-account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -144,6 +160,7 @@
 .payment-review-actions { display: flex; justify-content: end; gap: 10px; margin-top: 12px; }
 .payment-empty { display: grid; justify-items: center; text-align: center; gap: 12px; border: 1px solid #333; padding: 45px 20px; margin-top: 26px !important; border-radius: 10px; }
 @media (hover: hover) and (pointer: fine) { .payment-button:not(:disabled):hover { background: #282828; } .payment-button.primary:not(:disabled):hover { background: #ccc; } .payment-link:hover { color: #fff; } }
+@media (hover: hover) and (pointer: fine) { .payment-account-manage:hover { color: #fff; } }
 @media (max-width: 760px) {
   .payment-shell { width: calc(100% - 36px); }
   .payment-header { min-height: 72px; }
