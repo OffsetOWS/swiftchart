@@ -8,6 +8,8 @@ from contextlib import asynccontextmanager
 import logging
 import re
 
+from app.services.telegram_admin_alerts import report_access_outage
+
 import httpx
 
 from app.services.payment_config import get_payment_settings
@@ -47,21 +49,22 @@ async def has_access(chat_id: int | str | None, feature: str, *, delivery: bool 
     try:
         result = await rpc('telegram_can_deliver' if delivery else 'telegram_has_access',
                            {'p_chat_id': str(chat_id), 'p_feature': feature})
-        return result is True
+        if not isinstance(result, bool):
+            raise ValueError("Invalid entitlement response")
+        return result
     except (httpx.HTTPError, ValueError, TypeError):
         logger.error('telegram_access_denied reason=service_unavailable feature=%s chat_id=%s', feature, chat_id)
+        await report_access_outage('telegram_has_access')
         return False
 
 
-def signal_chat_ids() -> set[int]:
-    """Sync adapter for existing recipient resolvers; no event-loop/network bridge."""
+async def signal_chat_ids() -> set[int]:
     try:
-        with httpx.Client(**service_client_options()) as client:
-            response = client.post('rpc/telegram_signal_recipients', json={})
-            response.raise_for_status()
-            return {int(row['chat_id']) for row in response.json() if int(row['chat_id']) > 0}
+        rows = await rpc('telegram_signal_recipients', {})
+        return {int(row['chat_id']) for row in rows if int(row['chat_id']) > 0}
     except (httpx.HTTPError, ValueError, TypeError, KeyError):
         logger.error('telegram_recipients_unavailable; alerts paused')
+        await report_access_outage('telegram_signal_recipients')
         return set()
 
 

@@ -4,7 +4,7 @@ import os
 from collections import Counter
 
 from telegram import Bot
-from app.services.telegram_dispatch import paid_signal_bot
+from app.services.telegram_dispatch import paid_signal_bot, prepare_signal_dispatch
 
 from app.config import get_settings
 from app.models.schemas import TradeIdea
@@ -63,7 +63,7 @@ async def run_alert_scan(bot: Bot) -> dict[str, int | str]:
     exchange = os.getenv("ALERT_EXCHANGE", get_settings().default_exchange)
     min_score = alert_min_score()
     rejection_reasons: Counter[str] = Counter()
-    subscribers = get_subscribers()
+    subscribers = await get_subscribers()
     forex_dispatch = await dispatch_pending_forex(bot)
     forex_limit_dispatch = await dispatch_pending_forex_limits(bot)
     if not subscribers:
@@ -215,6 +215,7 @@ async def forex_alert_loop(bot: Bot) -> None:
     await asyncio.sleep(int(os.getenv("FOREX_TELEGRAM_DISPATCH_STARTUP_DELAY_SECONDS", "10")))
     while True:
         try:
+            await prepare_signal_dispatch()
             result = await dispatch_pending_forex(bot)
             limit_result = await dispatch_pending_forex_limits(bot)
             logger.info("Forex Telegram dispatch complete: signals=%s limits=%s", result, limit_result)

@@ -38,9 +38,9 @@ def env_chat_ids() -> set[int]:
     return ids
 
 
-def get_subscribers() -> set[int]:
-    from app.services.telegram_access import signal_chat_ids
-    return signal_chat_ids()
+async def get_subscribers() -> set[int]:
+    from app.services.telegram_dispatch import prepare_signal_dispatch
+    return await prepare_signal_dispatch()
 
 
 def add_subscriber(chat_id: int) -> None:

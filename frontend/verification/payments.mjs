@@ -32,7 +32,7 @@ async function scenario(width, name, run, { disabled = false, plan = "basic", mo
   const state = { plan, mode, quotes: 0, submissions: 0, paid: false, reviewCalls: [], paymentCalls: 0, linked: false, linkCalls: 0, unlinkCalls: 0 };
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.addInitScript(() => sessionStorage.setItem("swiftchart.appSplashSeen.v1", "1"));
+  await page.addInitScript(() => sessionStorage.setItem("swiftchart.appSplashSeen.v1", "true"));
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.route("**/api/**", async (route) => {
     const request = route.request();
@@ -97,8 +97,8 @@ async function scenario(width, name, run, { disabled = false, plan = "basic", mo
     // The account shell has its own splash timer; advance it before capture.
     if (step.startsWith("account")) await page.clock.fastForward(2500);
     await page.evaluate(() => document.fonts.ready);
-    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "Inter"')),true);
-    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "IBM Plex Mono"')),true);
+    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "SwiftChart Payment Sans"')),true);
+    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "SwiftChart Payment Mono"')),true);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Horizontal overflow: ${name}/${width}/${step}`);
     await page.screenshot({ path: resolve(output, `${width < 600 ? "mobile" : "desktop"}-${step}.png`), fullPage: true, animations: "disabled" });
   };
@@ -198,6 +198,11 @@ try {
       state.linked=true;
       await page.getByRole("button", {name:"Refresh connection"}).click();
       await page.getByRole("button", {name:"Unlink Telegram"}).waitFor();
+      const unlinkBox=await page.getByRole("button", {name:"Unlink Telegram"}).boundingBox();
+      const refreshBox=await page.getByRole("button", {name:"Refresh connection"}).boundingBox();
+      assert.equal(unlinkBox.y,refreshBox.y);assert.equal(unlinkBox.height,refreshBox.height);
+      assert.equal(unlinkBox.width,refreshBox.width);
+      assert.equal(await page.locator(".graphite-nav button.active").evaluate(el=>getComputedStyle(el).color),"rgb(255, 255, 255)");
       await shot("account-telegram-connected");
       await page.getByRole("button", {name:"Unlink Telegram"}).click();
       await page.getByRole("button", {name:"Connect Telegram"}).waitFor();

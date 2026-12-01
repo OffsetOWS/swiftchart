@@ -18,6 +18,7 @@ def update(chat=123, kind='private'):
 @pytest.mark.parametrize('result,allowed', [(True,True),(False,False),('true',False),(None,False)])
 def test_access_calls_shared_postgres_predicate(monkeypatch,result,allowed):
     call=AsyncMock(return_value=result);monkeypatch.setattr(access,'rpc',call)
+    monkeypatch.setattr(access,'report_access_outage',AsyncMock())
     assert asyncio.run(access.has_access(123,'agent')) is allowed
     call.assert_awaited_once_with('telegram_has_access',{'p_chat_id':'123','p_feature':'agent'})
 
@@ -107,8 +108,8 @@ def test_legacy_json_and_env_never_grant_access(monkeypatch,tmp_path):
     from bot import storage
     path=tmp_path/'legacy.json';path.write_text('{"subscribers":[123]}')
     monkeypatch.setenv('BOT_STATE_PATH',str(path));monkeypatch.setenv('TELEGRAM_ALERT_CHAT_IDS','456')
-    monkeypatch.setattr(access,'signal_chat_ids',lambda:{789})
-    assert storage.get_subscribers()=={789}
+    monkeypatch.setattr(dispatch,'signal_chat_ids',AsyncMock(return_value={789}))
+    assert asyncio.run(storage.get_subscribers())=={789}
 
 
 @pytest.mark.parametrize('allowed',[False,True])
@@ -154,6 +155,75 @@ def test_legacy_forex_adapter_injects_paid_recipients_without_editing_forex(monk
     from types import ModuleType
     forex=ModuleType('app.forex');forex.telegram=SimpleNamespace(_telegram_subscribers=lambda:['unpaid'])
     monkeypatch.setitem(sys.modules,'app.forex',forex)
-    monkeypatch.setattr(dispatch,'signal_chat_ids',lambda:{123,789})
+    monkeypatch.setattr(dispatch,'signal_chat_ids',AsyncMock(return_value={123,789}))
     dispatch.install_legacy_recipient_adapter()
-    assert forex.telegram._telegram_subscribers()==['123','789']
+    async def run():
+        await dispatch.prepare_signal_dispatch()
+        assert forex.telegram._telegram_subscribers()==['123','789']
+    asyncio.run(run())
+    assert forex.telegram._telegram_subscribers()==[]
+
+
+@pytest.mark.parametrize('source',['recipients','access','delivery'])
+def test_failed_entitlement_rpc_reports_admin_and_denies(monkeypatch,source):
+    monkeypatch.setattr(access,'rpc',AsyncMock(side_effect=httpx.ConnectError('offline')))
+    alert=AsyncMock();monkeypatch.setattr(access,'report_access_outage',alert)
+    if source=='recipients': assert asyncio.run(access.signal_chat_ids())==set()
+    else: assert asyncio.run(access.has_access(123,'signals',delivery=source=='delivery')) is False
+    alert.assert_awaited_once()
+
+
+def test_recipient_fetch_yields_to_event_loop(monkeypatch):
+    events=[]
+    async def fetch(*args):
+        await asyncio.sleep(0)
+        events.append('rpc')
+        return [{'chat_id':'123'}]
+    monkeypatch.setattr(access,'rpc',fetch)
+    async def run():
+        task=asyncio.create_task(access.signal_chat_ids())
+        await asyncio.sleep(0)
+        events.append('heartbeat')
+        assert await task=={123}
+    asyncio.run(run())
+    assert events==['heartbeat','rpc']
+
+
+@pytest.mark.parametrize('failed',[False,True])
+def test_admin_alert_throttle_shared_by_concurrent_failures_and_rpc_types(monkeypatch,caplog,failed,tmp_path):
+    import logging
+    from app.services import telegram_admin_alerts as admin
+    from app.services.payment_config import PaymentSettings
+    config=PaymentSettings(_env_file=None,admin_telegram_chat_id='987',telegram_bot_token='test-private-token')
+    monkeypatch.setattr(admin,'get_payment_settings',lambda:config)
+    monkeypatch.setattr(admin,'STATE_DIRECTORY',tmp_path/'throttle')
+    now=[1000.0];monkeypatch.setattr(admin.time,'time',lambda:now[0])
+    sends=[]
+    async def handler(request):
+        sends.append(request)
+        return httpx.Response(503 if failed else 200,json={'ok':not failed})
+    real=httpx.AsyncClient
+    monkeypatch.setattr(httpx,'AsyncClient',lambda **kw:real(**kw,transport=httpx.MockTransport(handler)))
+    caplog.set_level(logging.INFO)
+    async def run():
+        await asyncio.gather(*(admin.report_access_outage(source) for source in ['telegram_signal_recipients','telegram_has_access']*10))
+        assert len(sends)==1
+        now[0]+=899
+        await admin.report_access_outage('telegram_has_access');assert len(sends)==1
+        now[0]+=1
+        await admin.report_access_outage('telegram_signal_recipients');assert len(sends)==2
+    asyncio.run(run())
+    assert 'telegram_admin_alert_throttled' in caplog.text
+    assert 'test-private-token' not in caplog.text
+    assert ('telegram_admin_alert_failed' if failed else 'telegram_admin_alert_sent') in caplog.text
+
+
+def test_admin_alert_claim_survives_process_restart_and_races(tmp_path,monkeypatch):
+    import concurrent.futures
+    from app.services import telegram_admin_alerts as admin
+    monkeypatch.setattr(admin,'STATE_DIRECTORY',tmp_path/'throttle')
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        assert sum(pool.map(lambda _:admin._claim_slot('project:admin',1000),range(24)))==1
+    # No in-memory state participates: a fresh caller still reads the claim.
+    assert admin._claim_slot('project:admin',1899) is False
+    assert admin._claim_slot('project:admin',1900) is True

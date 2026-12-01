@@ -54,7 +54,9 @@ def configure_independent_scan(monkeypatch, tmp_path, ideas_by_symbol: dict[str,
     async def paid_access(*args, **kwargs):
         return True
     monkeypatch.setattr(telegram_dispatch, "has_access", paid_access)
-    monkeypatch.setattr(telegram_access, "signal_chat_ids", lambda: {123})
+    async def recipients():
+        return {123}
+    monkeypatch.setattr(telegram_dispatch, "signal_chat_ids", recipients)
     import bot.scanner as telegram_scanner
 
     persisted: list[TradeIdea] = []

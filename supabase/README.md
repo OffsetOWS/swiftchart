@@ -250,3 +250,9 @@ than blindly retried; see DEPLOYMENT.md for the at-most-one-attempt policy.
 ```bash
 node supabase/tests/telegram_access.test.mjs /tmp/swiftchart-payments-db-test/node_modules/@electric-sql/pglite/dist/index.js
 ```
+
+
+Stage 4 review adds `20261201_telegram_review.sql` after the access migration.
+It limits expiry notifications to the last two days. Replay the amendment after
+replaying the original access migration, since the latter defines the older RPC.
+The same Telegram test script tests old-expiry exclusion and the strict boundary.

@@ -1,3 +1,9 @@
+@import "./fonts.css";
+/* Private aliases prevent bundled payment fonts from changing the main app. */
+.payment-ui, .payment-account {
+  --sans: "SwiftChart Payment Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SwiftChart Payment Mono", ui-monospace, monospace;
+}
 /* Paid access uses the app's existing neutral palette and font variables. */
 .payment-ui { min-height: 100dvh; color: #ededed; background: #080808; font-family: var(--sans); font-size: 14px; line-height: 1.6; }
 .payment-shell { width: min(1080px, calc(100% - 64px)); min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
@@ -191,3 +197,6 @@
 
 .payment-wallet-open { display: none; }
 @media (max-width: 700px) { .payment-wallet-open { display: inline-flex; } }
+
+.payment-telegram-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 360px); gap: 8px; }
+.payment-telegram-actions .payment-button { width: 100%; min-height: 44px; padding-inline: 10px; }

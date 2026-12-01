@@ -19,6 +19,9 @@ class PaymentSettings(BaseSettings):
     base_min_confirmations: int = Field(default=3, ge=1)
     payment_wallet: str = ''
     telegram_bot_username: str = ''
+    admin_telegram_chat_id: str = ''
+    telegram_bot_token: SecretStr = SecretStr('')
+    trading_agent_telegram_bot_token: SecretStr = SecretStr('')
     app_base_url: str = 'https://swiftchart.xyz'
     payments_user_rate_limit_per_minute: int = Field(default=30, ge=1)
     payments_ip_rate_limit_per_minute: int = Field(default=60, ge=1)

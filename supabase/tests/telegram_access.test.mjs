@@ -17,10 +17,11 @@ before(async()=>{
  create schema auth;create table auth.users(id uuid primary key);
  create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  grant usage on schema public,auth to anon,authenticated,service_role;`);
- for(const file of ['profiles.sql','20261130_paid_plans.sql','20261130_payment_api.sql','20261130_payment_review.sql','20261201_telegram_access.sql'])
+ for(const file of ['profiles.sql','20261130_paid_plans.sql','20261130_payment_api.sql','20261130_payment_review.sql','20261201_telegram_access.sql','20261201_telegram_review.sql'])
   await db.exec(await readFile(new URL('../'+file,import.meta.url),'utf8'));
  // Idempotent migration.
  await db.exec(await readFile(new URL('../20261201_telegram_access.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../20261201_telegram_review.sql',import.meta.url),'utf8'));
  for(const [id,name] of [[alice,'alice'],[bob,'bob']]){
   await db.query('insert into auth.users values($1)',[id]);
   await db.query('insert into public.profiles(id,email,username) values($1,$2,$2)',[id,name]);
@@ -124,4 +125,16 @@ for(const role of ['anon','authenticated']) test(`${role} cannot execute privile
 test('service role can use gate',()=>tx(async()=>{
  await profile();await db.exec('set local role service_role');
  assert.equal(await rpc('telegram_has_access',['123','signals']),true);
+}));
+
+for (const expiry of ["now()-interval '3 days'", "now()-interval '2 days'"]) test(`old expiry ${expiry} is never claimed`,()=>tx(async()=>{
+ await profile(alice,'pro',expiry);await rpc('sweep_expired_subscriptions');
+ assert.equal((await db.query('select * from public.claim_subscription_notifications()')).rows.length,0);
+ assert.equal(await scalar('select count(*)::int from public.subscription_notifications'),0);
+}));
+test('recent expiry still gets exactly one notice',()=>tx(async()=>{
+ await profile(alice,'basic',"now()-interval '2 days'+interval '1 second'");
+ const rows=(await db.query('select * from public.claim_subscription_notifications()')).rows;
+ assert.equal(rows.length,1);assert.equal(rows[0].kind,'expired');
+ assert.equal((await db.query('select * from public.claim_subscription_notifications()')).rows.length,0);
 }));

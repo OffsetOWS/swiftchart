@@ -40,6 +40,10 @@ jobs:
         run: |
           VITE_PAYMENTS_ENABLED=true VITE_DEV_AUTH_BYPASS=true VITE_API_BASE=http://127.0.0.1:5188 npm run dev -- --host 127.0.0.1 --port 5188 --strictPort > "$RUNNER_TEMP/payments-enabled-server.txt" 2>&1 &
           VITE_PAYMENTS_ENABLED=false VITE_DEV_AUTH_BYPASS=true VITE_API_BASE=http://127.0.0.1:5189 npm run dev -- --host 127.0.0.1 --port 5189 --strictPort > "$RUNNER_TEMP/payments-disabled-server.txt" 2>&1 &
+      - name: Start unauthenticated font-audit preview
+        run: VITE_PAYMENTS_ENABLED=false VITE_DEV_AUTH_BYPASS=false VITE_API_BASE=http://127.0.0.1:5192 npm run dev -- --host 127.0.0.1 --port 5192 --strictPort > "$RUNNER_TEMP/payments-font-audit-server.txt" 2>&1 &
+      - name: Audit global font isolation and Home/Scan comparisons
+        run: node verification/paymentFontScope.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots/font-review"
       - name: Desktop and mobile checkout/admin browser checks
         run: node verification/payments.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots"
       - uses: actions/upload-artifact@v4

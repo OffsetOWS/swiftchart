@@ -751,3 +751,43 @@ npm --prefix frontend test
 The payments CI workflows include these checks and desktop/mobile browser QA.
 See [captured account states](docs/screenshots/payments/README.md); screenshots use
 mocked HTTP and development authentication, never production credentials.
+
+
+## Stage 4 review amendment
+
+Apply `supabase/20261201_telegram_review.sql` after `20261201_telegram_access.sql`
+when this review is approved. No live migration is applied by these code changes.
+Expired notices are claimed only for terms ending within the last two days,
+strictly `subscription_expires_at > now() - interval '2 days'`; old imports and
+historical expired profiles do not get a backlog of messages.
+
+Set `ADMIN_TELEGRAM_CHAT_ID` in the signals/Agent environments to the admin's
+Telegram chat ID. The admin must have started the sending bot (or made it an
+admin of the destination chat). Outage notices use `TELEGRAM_BOT_TOKEN`, falling
+back to `TRADING_AGENT_TELEGRAM_BOT_TOKEN` when the signals token is absent.
+Failures in `telegram_signal_recipients`, `telegram_has_access` or delivery access
+remain fail closed, log the failure, and attempt one short admin alert. Both
+failure types share a 15-minute throttle, including failed/ambiguous sends.
+The operational throttle uses a locked timestamp file under
+`<tempdir>/swiftchart-telegram-admin-alerts`, written before sending, so processes
+sharing that directory and process restarts cannot duplicate the alert. This is
+operational state only; billing and entitlements remain in Supabase. For multiple
+containers/hosts, supply the same shared temporary directory (standard `TMPDIR`)
+to coordinate this throttle; separate filesystems have independent throttles.
+File operations run off-thread. No access-service failure requires the failed
+Supabase connection to report itself. Missing alert configuration is logged.
+Bot tokens and exception URLs are excluded/redacted in these logs.
+
+`signal_chat_ids` and `get_subscribers` are async. Bot scans await the recipient
+RPC and supply a task-local snapshot to the legacy synchronous Forex resolver.
+No network I/O occurs in that resolver and Forex source files remain untouched.
+Every actual signal/TP send still checks the live entitlement separately.
+
+Bundled Inter/IBM Plex Mono use private payment font aliases under
+`.payment-ui` and `.payment-account`. Original global font tokens and platform
+fallbacks are restored outside those regions. Account Telegram buttons now sit
+side by side at equal size. Active main-app bottom navigation uses white.
+See `docs/payments-stage4-review/README.md` for the font comparison and the full
+pre-review working-tree inventory/branch plan. The independent Agent worker is
+on `codex/agent-background-alerts` with its Pro gate and tests in one commit.
+It is absent from the payments checkout; the conversation engine remains separate.

@@ -1,4 +1,3 @@
-@import "./fonts.css";
 :root {
   --bg: #8b8b89;
   --bg-soft: #969694;
@@ -19,7 +18,7 @@
   --amber: #806315;
   --shadow: 0 26px 60px rgba(0, 0, 0, 0.18);
   --mono: "IBM Plex Mono", "Space Mono", "JetBrains Mono", "SFMono-Regular", ui-monospace, monospace;
-  --sans: Inter, -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", Inter, "Helvetica Neue", Arial, sans-serif;
 }
 
 @media (max-width: 760px) {
@@ -9288,16 +9287,16 @@ button:disabled {
   }
 
   .graphite-nav button:focus-visible {
-    outline: 2px solid var(--graphite-teal);
+    outline: 2px solid #fff;
     outline-offset: -3px;
   }
 
   .graphite-nav button.active {
-    color: var(--graphite-teal);
+    color: #fff;
   }
 
   .graphite-nav button.active svg {
-    color: var(--graphite-teal);
+    color: #fff;
     transform: scale(1.1);
   }
 
