@@ -105,10 +105,10 @@ class TradingAgentSettings:
             ),
         )
 
-    def validate_for_bot(self) -> None:
+    def validate_for_bot(self, *, require_allowlist: bool = True) -> None:
         if not self.telegram_bot_token:
             raise RuntimeError("TRADING_AGENT_TELEGRAM_BOT_TOKEN is required.")
-        if not self.allowed_user_ids and not self.allowed_chat_ids:
+        if require_allowlist and not self.allowed_user_ids and not self.allowed_chat_ids:
             raise RuntimeError(
                 "Configure TRADING_AGENT_ALLOWED_USER_IDS or TRADING_AGENT_ALLOWED_CHAT_IDS; "
                 "the trading-agent bot denies access by default."

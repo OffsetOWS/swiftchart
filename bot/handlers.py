@@ -11,7 +11,7 @@ from app.strategy.trade_ideas import analyze_dataframe
 from bot.formatter import format_analysis, format_history, format_stats, format_top_ideas, help_text, strategy_text
 from bot.keyboards import command_keyboard, main_menu_keyboard
 from bot.scanner import scan_top_ideas
-from bot.storage import add_subscriber, get_subscribers, remove_subscriber
+from app.services.telegram_access import handle_link_start, require_access, set_alerts, has_access
 
 logger = logging.getLogger(__name__)
 
@@ -63,6 +63,8 @@ async def run_analysis(symbol: str, timeframe: str, exchange: str | None = None)
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if await handle_link_start(update, context):
+        return
     message = (
         "Welcome to SwiftChart Bot.\n\n"
         "SwiftChart helps traders detect support, resistance, liquidity sweeps, range conditions, "
@@ -77,6 +79,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     if len(context.args) < 2:
         await update.effective_message.reply_text("Usage: /analyze SOLUSDT 4h")
         return
@@ -97,6 +101,8 @@ async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def top(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     args = getattr(context, "args", None) or []
     timeframe = validate_timeframe(args[0]) if args else get_settings().default_timeframe
     if timeframe is None:
@@ -113,43 +119,36 @@ async def top(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat_id = update.effective_chat.id
-    add_subscriber(chat_id)
-    await update.effective_message.reply_text(
-        "Alerts enabled.\n\n"
-        "SwiftChart will notify this chat when a new valid setup appears. "
-        "Only READY 1H, 2H, 3H, 4H, and 6H setups scoring 75/100 or higher are eligible.\n\n"
-        "Use /unsubscribe to stop alerts.\n\n"
-        "Not financial advice. Manage your risk."
-    )
+    await set_alerts(update, True)
 
 
 async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat_id = update.effective_chat.id
-    remove_subscriber(chat_id)
-    await update.effective_message.reply_text("Alerts disabled for this chat.")
+    await set_alerts(update, False)
 
 
 async def alerts_status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    subscribers = get_subscribers()
-    enabled = update.effective_chat.id in subscribers
-    await update.effective_message.reply_text(
-        f"Alert status: {'enabled' if enabled else 'disabled'}\n"
-        f"Subscribers: {len(subscribers)}\n\n"
-        "Use /subscribe to receive setup alerts or /unsubscribe to stop them."
-    )
+    if not await require_access(update, 'signals'):
+        return
+    enabled = await has_access(update.effective_chat.id, 'signals', delivery=True)
+    await update.effective_message.reply_text(f"Alert status: {'enabled' if enabled else 'disabled'}. Use /subscribe or /unsubscribe.")
 
 
 async def history(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     records = list_trade_history({})[:5]
     await update.effective_message.reply_text(format_history(records))
 
 
 async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     await update.effective_message.reply_text(format_stats(stats()))
 
 
 async def check_trades(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     status = await update.effective_message.reply_text("Checking saved trade outcomes...")
     try:
         result = await check_trade_outcomes()

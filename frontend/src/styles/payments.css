@@ -143,7 +143,7 @@
   .payment-header { min-height: 72px; }
   .payment-brand { font-size: 10px; letter-spacing: .8px; gap: 7px; }
   .payment-brand-divider { margin: 0 7px; }
-  .payment-brand img { width: 23px; height: 23px; }
+  .payment-brand img { width: 36px; height: 36px; flex-shrink: 0; }
   .payment-progress { margin: 25px 0 32px; }
   .payment-plans { gap: 12px; }
   .payment-plan { padding: 18px 15px; }

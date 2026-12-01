@@ -3,13 +3,16 @@ from __future__ import annotations
 import html
 import logging
 import re
+from typing import TYPE_CHECKING
 
+from app.services.telegram_access import require_access
 from telegram import Update
 from telegram.constants import ChatAction, ParseMode
 from telegram.ext import ContextTypes
 
 from app.trading_agent.config import TradingAgentSettings
-from app.trading_agent.service import TradingAgentService
+if TYPE_CHECKING:
+    from app.trading_agent.service import TradingAgentService
 
 
 logger = logging.getLogger("swiftchart.trading_agent.telegram")
@@ -34,13 +37,11 @@ def _ids(update: Update) -> tuple[int | None, int | None]:
 
 
 async def _authorize(update: Update, context: ContextTypes.DEFAULT_TYPE) -> tuple[int, int] | None:
-    settings, _ = _dependencies(context)
+    if not await require_access(update, 'agent'):
+        return None
     user_id, chat_id = _ids(update)
-    if settings.is_authorized(user_id=user_id, chat_id=chat_id) and user_id is not None and chat_id is not None:
+    if user_id is not None and chat_id is not None:
         return user_id, chat_id
-    logger.warning("telegram_access_denied chat_id=%s user_id=%s", chat_id, user_id)
-    if update.effective_message:
-        await update.effective_message.reply_text("This trading-agent bot is private.")
     return None
 
 
@@ -98,6 +99,8 @@ async def handle_text(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
     try:
         await context.bot.send_chat_action(chat_id=chat_id, action=ChatAction.TYPING)
         response = await service.handle_message(chat_id=chat_id, user_id=user_id, text=text)
+        if not await require_access(update, 'agent'):
+            return
         for chunk in _chunks(response):
             await update.effective_message.reply_text(
                 telegram_html(chunk),

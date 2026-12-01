@@ -4,6 +4,7 @@ import os
 from collections import Counter
 
 from telegram import Bot
+from app.services.telegram_dispatch import paid_signal_bot
 
 from app.config import get_settings
 from app.models.schemas import TradeIdea
@@ -58,6 +59,7 @@ def is_limit_order_alertable(idea: TradeIdea) -> bool:
 
 
 async def run_alert_scan(bot: Bot) -> dict[str, int | str]:
+    bot = paid_signal_bot(bot)
     exchange = os.getenv("ALERT_EXCHANGE", get_settings().default_exchange)
     min_score = alert_min_score()
     rejection_reasons: Counter[str] = Counter()
@@ -208,6 +210,7 @@ async def alert_loop(bot: Bot) -> None:
 
 
 async def forex_alert_loop(bot: Bot) -> None:
+    bot = paid_signal_bot(bot)
     interval = int(os.getenv("FOREX_TELEGRAM_DISPATCH_INTERVAL_SECONDS", "60"))
     await asyncio.sleep(int(os.getenv("FOREX_TELEGRAM_DISPATCH_STARTUP_DELAY_SECONDS", "10")))
     while True:

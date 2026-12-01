@@ -18,6 +18,8 @@ class PaymentSettings(BaseSettings):
     base_usdc_address: str = BASE_USDC
     base_min_confirmations: int = Field(default=3, ge=1)
     payment_wallet: str = ''
+    telegram_bot_username: str = ''
+    app_base_url: str = 'https://swiftchart.xyz'
     payments_user_rate_limit_per_minute: int = Field(default=30, ge=1)
     payments_ip_rate_limit_per_minute: int = Field(default=60, ge=1)
     payments_request_timeout_seconds: float = Field(default=10, gt=0, le=60)

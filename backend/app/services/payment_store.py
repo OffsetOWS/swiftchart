@@ -17,7 +17,7 @@ class PaymentStore:
     async def rpc(self, name: str, payload: dict):
         response = await self.client.post(f'rpc/{name}', json=payload)
         response.raise_for_status()
-        return response.json()
+        return response.json() if response.content else None
 
     async def query(self, table: str, params: dict) -> list[dict]:
         response = await self.client.get(table, params=params)

@@ -39,8 +39,8 @@ def env_chat_ids() -> set[int]:
 
 
 def get_subscribers() -> set[int]:
-    data = _load()
-    return {int(chat_id) for chat_id in data.get("subscribers", [])} | env_chat_ids()
+    from app.services.telegram_access import signal_chat_ids
+    return signal_chat_ids()
 
 
 def add_subscriber(chat_id: int) -> None:

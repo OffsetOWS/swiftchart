@@ -36,6 +36,7 @@ def transfer(amount=9_990_347, token=BASE_USDC, recipient=WALLET):
 class FakeServices:
     def __init__(self):
         self.calls = []
+        self.link_status = "created"
         self.rows = []
         self.claims = {}
         self.rate_denied = None
@@ -106,6 +107,10 @@ class FakeServices:
                     if body['p_status'] == 'verified':
                         row['user_id'] = body['p_beneficiary']
             return httpx.Response(200, json=row)
+        if path.endswith('/create_telegram_link_code'):
+            return httpx.Response(200, json={'status': self.link_status, 'code': 'a'*32, 'expires_at': self.profile['subscription_expires_at']})
+        if path.endswith('/unlink_telegram'):
+            return httpx.Response(200, json=None)
         if path.endswith('/payment_intents'):
             q = request.url.params
             assert q['created_at'] == 'lte.' + MINED.isoformat()
@@ -489,3 +494,28 @@ def test_admin_identity_lookup_is_private_and_service_role_only(api):
     assert client.get('/api/payments/admin/submissions',headers={'Authorization':'Bearer alice'}).status_code==403
     assert not any(r.url.params.get('select')=='id,email,username' for r,_ in services.calls)
     assert 'email' not in str(client.get('/api/payments/submissions/me',headers={'Authorization':'Bearer bob'}).json())
+
+
+def test_telegram_link_endpoint_uses_authenticated_owner_and_configured_bot(api):
+    client,services,settings=api
+    settings.telegram_bot_username='ConfiguredSwiftBot'
+    result=client.post('/api/me/telegram/link',headers={'Authorization':'Bearer alice'})
+    assert result.status_code==200
+    assert result.json()['url']=='https://t.me/ConfiguredSwiftBot?start=link_'+'a'*32
+    assert [b for r,b in services.calls if r.url.path.endswith('/create_telegram_link_code')]==[{'p_user_id':ALICE}]
+    result=client.delete('/api/me/telegram',headers={'Authorization':'Bearer bob'})
+    assert result.json()=={'telegram_linked':False}
+    assert [b for r,b in services.calls if r.url.path.endswith('/unlink_telegram')]==[{'p_user_id':BOB}]
+
+
+@pytest.mark.parametrize('status',['inactive_plan','already_linked','no_profile'])
+def test_telegram_link_conflicts_are_clear(api,status):
+    client,services,settings=api;settings.telegram_bot_username='ConfiguredSwiftBot';services.link_status=status
+    assert client.post('/api/me/telegram/link',headers={'Authorization':'Bearer alice'}).status_code==409
+
+
+def test_telegram_link_unconfigured_and_unauthenticated(api):
+    client,services,settings=api
+    assert client.post('/api/me/telegram/link').status_code==401
+    settings.telegram_bot_username=''
+    assert client.post('/api/me/telegram/link',headers={'Authorization':'Bearer alice'}).status_code==503

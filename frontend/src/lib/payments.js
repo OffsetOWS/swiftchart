@@ -6,6 +6,8 @@ import {
   submitPaymentApi,
   createPaymentIntentApi,
   getMyPlanApi,
+  createTelegramLinkApi,
+  unlinkTelegramApi,
 } from "./api.js";
 import { PAYMENTS_COMING_SOON_MESSAGE, PAYMENTS_ENABLED } from "./featureFlags.js";
 
@@ -120,4 +122,17 @@ export async function reviewPaymentSubmission(
     beneficiary,
   }, accessToken);
   return normalizeSubmission(data);
+}
+
+
+export async function createTelegramLink(accessToken) {
+  if (!PAYMENTS_ENABLED) throw new Error(PAYMENTS_COMING_SOON_MESSAGE);
+  requireAccessToken(accessToken);
+  return createTelegramLinkApi(accessToken);
+}
+
+export async function unlinkTelegram(accessToken) {
+  if (!PAYMENTS_ENABLED) throw new Error(PAYMENTS_COMING_SOON_MESSAGE);
+  requireAccessToken(accessToken);
+  return unlinkTelegramApi(accessToken);
 }

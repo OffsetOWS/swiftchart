@@ -254,8 +254,9 @@ quote conflict offers **Renew Pro**. An API-provided upgrade message appears
 before payment and explains that unused Basic days do not carry over.
 
 The UI shows the exact amount to six decimals, copies that exact string, and
-encodes the **wallet address only** in the QR. Users must set Base, native USDC
-and the exact amount themselves. Wallet/copy controls disappear or disable when
+encodes an EIP-681 Base USDC token transfer in the QR. Users must verify Base,
+native USDC, recipient and the exact amount in their wallet. Address/amount copy
+is available as a fallback. Wallet/copy controls disappear or disable when
 a quote expires/is cancelled, or when verification starts. The site warns users
 to use a self-custody wallet because exchange withdrawals may change the amount.
 There is no client-side cancel operation; the site does not falsely mark an open
@@ -272,8 +273,8 @@ plan-read failure keeps a verified payment in a syncing state and retries the
 plan read; it never asks the user to pay again.
 
 The account section reads the API's current plan/status/days/expiry, with renew
-and upgrade buttons. **Connect Telegram** is an explicitly disabled placeholder
-until Stage 4. Admin review shows all claimants, on-chain evidence and nearby
+and upgrade buttons. **Connect Telegram** now creates a one-time link, with
+connection refresh and unlink controls as described in Stage 4 below. Admin review shows all claimants, on-chain evidence and nearby
 intents. It never preselects a beneficiary. Approval requires a candidate and a
 note; rejection requires a separate reason. A `needs_review` response to approval
 remains in the queue with its reason, rather than being shown as approved.
@@ -663,3 +664,90 @@ systemctl restart nginx
 - Render is no longer needed for the Telegram bot.
 - The website and Telegram bot share the same SQLite DB because both use `DATABASE_URL=sqlite:////opt/swiftchart/swiftchart.db`.
 - The bot uses Telegram polling on VPS, so it does not need `TELEGRAM_WEBHOOK_URL`.
+
+## Telegram access: Stage 4 and checkout review fixes
+
+Keep `VITE_PAYMENTS_ENABLED` unset or `false` by default. This change does not
+apply migrations, enable payments, restart production bots, or send real messages.
+Review [the Stage 4 migration](supabase/20261201_telegram_access.sql), then apply it
+as `postgres` **after all three `20261130_*` migrations** before deploying this
+API/bot version. The migration is transactional and rerunnable. Backend startup
+never applies SQL. Keep service-role credentials private in every process.
+
+| Variable | Configure in | Purpose |
+| --- | --- | --- |
+| `TELEGRAM_BOT_USERNAME` | API/root `.env` | Signals bot username without `@`; used to generate the account link. It must match `TELEGRAM_BOT_TOKEN`. No hardcoded bot name. |
+| `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | API, signals bot and Agent Swift environments | Same Supabase project; required for linking and every paid access check. Missing/unavailable configuration denies access. |
+| `APP_BASE_URL` | API/root and both bots | Public HTTPS app origin, default `https://swiftchart.xyz`; denial and renewal messages link to `/app/upgrade`. |
+| `VITE_SUPPORT_URL` | Frontend build environment | Optional Telegram HTTPS support link or `mailto:` address. Contact support is hidden if unset or invalid. Never put credentials in this value. |
+
+Examples use `YOUR_KEY` as required by the repository security hook. Set actual
+values only in untracked deployment environments. Existing bot tokens remain
+`TELEGRAM_BOT_TOKEN` and `TRADING_AGENT_TELEGRAM_BOT_TOKEN` respectively. Only the
+signals bot consumes account link codes. Agent Swift uses the same Telegram
+private chat ID and Supabase entitlement; the old static Agent allowlists no
+longer grant or restrict paid Pro access. Model/provider configuration is unchanged.
+
+`POST /api/me/telegram/link` authenticates the Supabase session, creates a 15-minute
+code, invalidates previous unused codes, and returns a configured `t.me` link.
+Only active Basic/Pro users can create/consume codes. `/start link_<code>` accepts
+private chats only, atomically consumes the code and links the profile. A chat
+already owned by another account gets a clear message; neither account is changed
+and the code is not burned. `DELETE /api/me/telegram` unlinks the authenticated
+owner and invalidates outstanding codes. Account refresh also detects bot linking.
+Codes and billing records stay in Postgres, never SQLite or browser local storage.
+
+`telegram_has_access` is the single tier/expiry predicate: linked private chat,
+`subscription_status = 'active'`, `subscription_expires_at > now()`, Basic/Pro for
+signals, Pro for Agent Swift. Commands and all outbound signal/TP/lifecycle
+messages check access at use/send time; daily sweep timing cannot extend access.
+`/subscribe` and `/unsubscribe` set a private database delivery preference.
+An unpaid/unlinked `/subscribe` gets one short checkout reply. Opting out of
+signals does not remove the link or Pro access to Agent Swift.
+
+Forex source files are intentionally untouched. At signals-bot startup the
+explicit adapter in `telegram_dispatch.py` replaces the legacy module's recipient
+resolver with Supabase recipients. Existing queues, scanner and signal logic
+remain intact. The bot passes a paid transport into those dispatchers, so queued
+JSON/env recipients still cannot bypass the live paid check. Crypto recipient
+lookups also use Supabase; legacy JSON and `TELEGRAM_ALERT_CHAT_IDS` do not grant
+access. Run bot entry points normally so the startup adapter is installed.
+
+The signals bot starts `daily_subscription_loop` on startup, then every 24 hours.
+It calls both expiry sweeps and claims renewal notices within 3 days of expiry,
+and expiry notices after the term ends. Unique `(user_id, term_expires_at, kind)`
+claims prevent repeated/concurrent jobs from sending twice per term; the target
+is rechecked for renewal/unlink before sending. Control notices intentionally
+bypass signal gating so an expired user can receive their expiry notice.
+Claims are persisted **before** Telegram I/O. A crash or ambiguous network timeout
+can leave an unsent claim; it is logged/recorded and is not automatically retried,
+because Telegram sendMessage has no idempotency key. Inspect
+`subscription_notifications` for missing `sent_at`/errors and investigate delivery
+before any manual resend. This chooses at most one attempt, avoiding duplicate
+notices on restart. A renewed expiry creates a new notification term.
+
+Checkout QR codes now contain an [EIP-681 token-transfer URI](https://eips.ethereum.org/EIPS/eip-681)
+for native USDC on Base: token contract `0x833589fcd6edb6e08f4c7c32d4f71b54bda02913`,
+chain `8453`, recipient `PAYMENT_WALLET`, and `uint256` equal to the **exact integer
+micro-USDC quote**. Mobile users get Open in wallet. Address/amount copy remains
+available; always verify Base / USDC / exact amount in the wallet.
+**Before launch, test QR scanning and Open in wallet with MetaMask and Coinbase
+Wallet on a real phone**, confirming recipient, chain, token and all six decimals.
+Desktop browser automation validates the URI but cannot certify real wallet apps.
+Inter and IBM Plex Mono (already declared app families) are now bundled locally
+with OFL licenses, so payment/account/admin routes do not depend on remote fonts.
+Admin identities are enriched from profiles using service-role lookup only after
+the admin allowlist check; approval starts with an empty beneficiary and requires
+a selected user plus a nonblank note.
+
+Validation (no live DB, funds, bot messages, or model calls):
+
+```bash
+node supabase/tests/telegram_access.test.mjs /tmp/swiftchart-payments-db-test/node_modules/@electric-sql/pglite/dist/index.js
+PYTHONPATH=backend:. python -m pytest backend/tests/test_telegram_access.py backend/tests/test_payments_api.py backend/tests/test_payment_intents.py -q
+npm --prefix frontend test
+```
+
+The payments CI workflows include these checks and desktop/mobile browser QA.
+See [captured account states](docs/screenshots/payments/README.md); screenshots use
+mocked HTTP and development authentication, never production credentials.

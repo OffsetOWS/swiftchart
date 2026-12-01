@@ -253,3 +253,23 @@ async def review(payment_id: UUID, body: Review, ctx: PaymentContext = Depends(p
 @router.get('/me/plan')
 async def my_plan(ctx: PaymentContext = Depends(payment_context)):
     return await ctx.store.plan(ctx.user_id)
+
+
+@router.post('/me/telegram/link')
+async def create_telegram_link(ctx: PaymentContext = Depends(payment_context)):
+    import re
+    username = ctx.settings.telegram_bot_username.removeprefix('@')
+    if not re.fullmatch(r'[A-Za-z0-9_]{5,32}', username):
+        raise HTTPException(503, 'Telegram linking is not configured yet.')
+    result = await ctx.store.rpc('create_telegram_link_code', {'p_user_id': ctx.user_id})
+    if result.get('status') != 'created':
+        messages = {'already_linked': 'Telegram is already connected. Unlink it before connecting another chat.',
+                    'inactive_plan': 'An active Basic or Pro plan is required to connect Telegram.'}
+        raise HTTPException(409, messages.get(result.get('status'), 'Your account profile is unavailable.'))
+    return {'url': f"https://t.me/{username}?start=link_{result['code']}", 'expires_at': result['expires_at']}
+
+
+@router.delete('/me/telegram')
+async def unlink_telegram(ctx: PaymentContext = Depends(payment_context)):
+    await ctx.store.rpc('unlink_telegram', {'p_user_id': ctx.user_id})
+    return {'telegram_linked': False}

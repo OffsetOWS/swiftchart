@@ -248,3 +248,12 @@ export function reviewPaymentApi(submissionId, payload, accessToken) {
     accessToken,
   });
 }
+
+
+export function createTelegramLinkApi(accessToken) {
+  return request("/api/me/telegram/link", { method: "POST", accessToken });
+}
+
+export function unlinkTelegramApi(accessToken) {
+  return request("/api/me/telegram", { method: "DELETE", accessToken });
+}

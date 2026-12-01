@@ -29,7 +29,7 @@ async function scenario(width, name, run, { disabled = false, plan = "basic", mo
     deviceScaleFactor: 1, timezoneId: "Africa/Lagos", locale: "en-GB", reducedMotion: "reduce" });
   const page = await context.newPage();
   await page.clock.install();
-  const state = { plan, mode, quotes: 0, submissions: 0, paid: false, reviewCalls: [], paymentCalls: 0 };
+  const state = { plan, mode, quotes: 0, submissions: 0, paid: false, reviewCalls: [], paymentCalls: 0, linked: false, linkCalls: 0, unlinkCalls: 0 };
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));
   await page.addInitScript(() => sessionStorage.setItem("swiftchart.appSplashSeen.v1", "1"));
@@ -66,13 +66,18 @@ async function scenario(width, name, run, { disabled = false, plan = "basic", mo
       return json({ id: "payment-1", user_id: USER, status: "verified", transaction_hash: HASH, plan: body.plan });
     }
     if (path === "/api/me/plan") return json({ plan: state.plan, status: "active", days_left: state.paid ? 30 : 14,
-      expires_at: at((state.paid ? 30 : 14) * 86400_000), telegram_linked: false });
+      expires_at: at((state.paid ? 30 : 14) * 86400_000), telegram_linked: state.linked });
+    if (path === "/api/me/telegram/link") {
+      state.linkCalls += 1;
+      return json({url:"https://t.me/ConfiguredSwiftBot?start=link_"+"a".repeat(32),expires_at:at(15*60_000)});
+    }
+    if (path === "/api/me/telegram" && request.method() === "DELETE") {state.linked=false;state.unlinkCalls+=1;return json({telegram_linked:false});}
     if (path === "/api/payments/admin/access") return json({ is_admin: state.mode !== "forbidden" });
     if (path === "/api/payments/admin/submissions") return json([{ id: "payment-review", user_id: OTHER, transaction_hash: HASH,
       plan: "basic_monthly", expected_amount: "9.990347", received_amount: "9.990300", status: "needs_review",
       sender_wallet: "0x2222222222222222222222222222222222222222", submitted_at: at(-15 * 60_000), block_timestamp: at(-16 * 60_000),
-      rejection_reason: "No exact quote matched this transfer.", claimants: [{ user_id: OTHER, claimed_at: at(-15 * 60_000) }, { user_id: USER, claimed_at: at(-10 * 60_000) }],
-      closest_intents: [{ id: "nearby-1", owner: USER, plan: "basic_monthly", quoted_amount: "9.990347", status: "expired", created_at: at(-45 * 60_000), expires_at: at(-15 * 60_000) }] }]);
+      rejection_reason: "No exact quote matched this transfer.", claimants: [{ user_id: OTHER, username:"third-party",email:"claimant@example.test", claimed_at: at(-15 * 60_000) }, { user_id: USER, username:"payer",email:"payer@example.test", claimed_at: at(-10 * 60_000) }],
+      closest_intents: [{ id: "nearby-1", owner: USER, owner_username:"payer",owner_email:"payer@example.test", plan: "basic_monthly", quoted_amount: "9.990347", status: "expired", created_at: at(-45 * 60_000), expires_at: at(-15 * 60_000) }] }]);
     if (/\/api\/payments\/admin\/submissions\/.+\/review/.test(path)) {
       state.reviewCalls.push(body);
       if (state.mode === "admin_needs_review") return json({ id: "payment-review", transaction_hash: HASH, plan: "basic_monthly",
@@ -89,7 +94,11 @@ async function scenario(width, name, run, { disabled = false, plan = "basic", mo
   });
   const base = disabled ? disabledUrl : enabledUrl;
   const shot = async (step) => {
+    // The account shell has its own splash timer; advance it before capture.
+    if (step.startsWith("account")) await page.clock.fastForward(2500);
     await page.evaluate(() => document.fonts.ready);
+    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "Inter"')),true);
+    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "IBM Plex Mono"')),true);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Horizontal overflow: ${name}/${width}/${step}`);
     await page.screenshot({ path: resolve(output, `${width < 600 ? "mobile" : "desktop"}-${step}.png`), fullPage: true, animations: "disabled" });
   };
@@ -110,6 +119,7 @@ try {
       await page.getByRole("button", { name: "Continue", exact: true }).click();
       await page.getByText("19.990347", { exact: true }).waitFor();
       await page.getByText(/Unused Basic days are not carried over/).waitFor();
+      if (width < 600) assert.equal(await page.getByRole("link", {name:"Open in wallet"}).getAttribute("href"), `ethereum:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913@8453/transfer?address=${WALLET}&uint256=19990347`);
       await shot("quote");
       await page.getByRole("button", { name: "Copy exact amount" }).click();
       assert.equal(await page.evaluate(() => navigator.clipboard.readText()), "19.990347");
@@ -144,7 +154,8 @@ try {
         await page.getByLabel("Already sent it? Verify your transaction.").fill(HASH);
         await page.getByRole("button", { name: "Verify payment", exact: true }).click();
         await page.getByRole("heading", { name: mode === "needs_review" ? "Payment needs review" : mode === "rejected" ? "Payment rejected" : "Transaction recorded" }).waitFor();
-        await shot(mode);
+        assert.equal(await page.getByRole("link", {name:"Contact support"}).count(),0);
+      await shot(mode);
       }, { mode });
     }
 
@@ -157,11 +168,13 @@ try {
 
     await scenario(width, "admin evidence and explicit approval", async ({ page, state, base, shot }) => {
       await page.goto(base + "/admin/payments"); await page.getByRole("heading", { name: "Claimants" }).waitFor();
-      await page.getByRole("button", { name: "Approve payment", exact: true }).click();
-      await page.getByRole("alert").filter({ hasText: "Choose a beneficiary" }).waitFor(); assert.equal(state.reviewCalls.length, 0);
+      assert.equal(await page.getByLabel("Beneficiary for approval").inputValue(), "");
+      await page.getByRole("option", {name:"Select who gets access", exact:true}).count();
+      assert.ok(await page.getByRole("button", {name:"Approve payment",exact:true}).isDisabled());
+      assert.equal(state.reviewCalls.length,0);
       await page.getByLabel("Beneficiary for approval").selectOption(USER);
-      await page.getByRole("button", { name: "Approve payment", exact: true }).click();
-      await page.getByRole("alert").filter({ hasText: "review note" }).waitFor(); assert.equal(state.reviewCalls.length, 0);
+      assert.ok(await page.getByRole("button", {name:"Approve payment",exact:true}).isDisabled());
+      assert.equal(state.reviewCalls.length,0);
       await page.getByLabel(/Review note/).fill("Confirmed the payer against their wallet and nearby quote.");
       assert.equal(await page.getByRole("alert").count(), 0);
       await shot("admin");
@@ -171,11 +184,25 @@ try {
       assert.ok(state.reviewCalls[0].review_note);
     });
 
-    await scenario(width, "account access section", async ({ page, base, shot }) => {
-      await page.goto(base + "/app/account"); await page.getByRole("region", { name: "Your SwiftChart plan" }).waitFor();
+    await scenario(width, "account Telegram linking and unlinking", async ({ page, state, base, shot }) => {
+      await page.goto(base + "/app/account");
       await page.getByRole("button", { name: "Renew Basic" }).waitFor();
-      assert.ok(await page.getByRole("button", { name: "Connect Telegram" }).isDisabled());
+      await page.getByRole("button", { name: "Connect Telegram" }).waitFor();
+      assert.ok(await page.getByRole("button", {name:"Connect Telegram"}).isEnabled());
       await shot("account");
+      await page.getByRole("button", {name:"Connect Telegram"}).click();
+      await page.getByRole("link", {name:"Open Telegram to finish linking"}).waitFor();
+      assert.equal(state.linkCalls,1);
+      assert.equal(await page.getByRole("link", {name:"Open Telegram to finish linking"}).getAttribute("href"), "https://t.me/ConfiguredSwiftBot?start=link_"+"a".repeat(32));
+      await shot("account-telegram-link");
+      state.linked=true;
+      await page.getByRole("button", {name:"Refresh connection"}).click();
+      await page.getByRole("button", {name:"Unlink Telegram"}).waitFor();
+      await shot("account-telegram-connected");
+      await page.getByRole("button", {name:"Unlink Telegram"}).click();
+      await page.getByRole("button", {name:"Connect Telegram"}).waitFor();
+      assert.equal(state.unlinkCalls,1);
+      await shot("account-telegram-unlinked");
     });
 
     for (const mode of ["verifying", "rpc_outage"]) {

@@ -43,6 +43,14 @@ TOOL_NAMES = {
 }
 
 
+@pytest.fixture(autouse=True)
+def paid_bot_test_chat(monkeypatch):
+    from app.services import telegram_access
+    async def paid_access(chat_id, feature, **kwargs):
+        return chat_id == 99
+    monkeypatch.setattr(telegram_access, 'has_access', paid_access)
+
+
 def settings(tmp_path: Path, **overrides) -> TradingAgentSettings:
     values = {
         "telegram_bot_token": "123456:TRADING_AGENT_TEST_TOKEN",
@@ -115,7 +123,7 @@ class FakeBot:
 def fake_update(text: str, *, user_id: int = 42, chat_id: int = 99):
     return SimpleNamespace(
         effective_user=SimpleNamespace(id=user_id),
-        effective_chat=SimpleNamespace(id=chat_id),
+        effective_chat=SimpleNamespace(id=chat_id,type="private"),
         effective_message=FakeMessage(text),
     )
 
@@ -168,12 +176,13 @@ def test_telegram_reply_converts_markdown_bold_to_safe_html(tmp_path):
 def test_unauthorized_user_is_denied_before_agent_call(tmp_path):
     service = FakeService()
     context = fake_context(settings(tmp_path), service)
-    update = fake_update("Show me EURUSD", user_id=777)
+    update = fake_update("Show me EURUSD", user_id=777, chat_id=777)
 
     asyncio.run(handle_text(update, context))
 
     assert service.messages == []
-    assert update.effective_message.replies == ["This trading-agent bot is private."]
+    assert len(update.effective_message.replies) == 1
+    assert "Agent Swift requires an active Pro plan" in update.effective_message.replies[0]
 
 
 def test_authorization_denies_by_default(tmp_path):

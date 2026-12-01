@@ -42,7 +42,7 @@ def build_application(
     service: TradingAgentService | None = None,
 ) -> Application:
     selected_settings = settings or TradingAgentSettings.from_env()
-    selected_settings.validate_for_bot()
+    selected_settings.validate_for_bot(require_allowlist=False)
     selected_service = service or TradingAgentService(selected_settings)
     application = (
         Application.builder()
@@ -65,7 +65,7 @@ def main() -> None:
     load_dotenv(ROOT / "trading_agent_bot" / ".env")
     load_dotenv(ROOT / ".env")
     settings = TradingAgentSettings.from_env()
-    settings.validate_for_bot()
+    settings.validate_for_bot(require_allowlist=False)
     configure_logging(settings)
     logging.getLogger("swiftchart.trading_agent").info(
         "trading_agent_bot_starting bedrock_region=%s bedrock_model=%s",

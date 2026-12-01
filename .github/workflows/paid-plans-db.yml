@@ -5,10 +5,15 @@ on:
     paths:
       - 'supabase/**'
       - 'backend/app/services/payment*.py'
+      - 'backend/app/services/telegram*.py'
+      - 'bot/**'
+      - 'trading_agent_bot/**'
+      - 'backend/app/trading_agent/config.py'
       - 'backend/app/services/base_payments.py'
       - 'backend/app/routes/payments.py'
       - 'backend/app/main.py'
       - 'backend/tests/test_payment*.py'
+      - 'backend/tests/test_telegram_access.py'
       - 'backend/requirements-payments-test.txt'
       - '.github/workflows/paid-plans-db.yml'
   push:
@@ -16,10 +21,15 @@ on:
     paths:
       - 'supabase/**'
       - 'backend/app/services/payment*.py'
+      - 'backend/app/services/telegram*.py'
+      - 'bot/**'
+      - 'trading_agent_bot/**'
+      - 'backend/app/trading_agent/config.py'
       - 'backend/app/services/base_payments.py'
       - 'backend/app/routes/payments.py'
       - 'backend/app/main.py'
       - 'backend/tests/test_payment*.py'
+      - 'backend/tests/test_telegram_access.py'
       - 'backend/requirements-payments-test.txt'
       - '.github/workflows/paid-plans-db.yml'
   workflow_dispatch:
@@ -54,10 +64,12 @@ jobs:
           node-version: '22'
       - name: Install isolated PostgreSQL runtime
         run: npm install --prefix "$RUNNER_TEMP/payments-db" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
+      - name: Test Telegram linking, entitlements and reminder claims
+        run: node supabase/tests/telegram_access.test.mjs "$RUNNER_TEMP/payments-db/node_modules/@electric-sql/pglite/dist/index.js"
       - name: Install payment test dependencies
         run: python -m pip install -r backend/requirements-payments-test.txt
       - name: Test payment API, quoting and atomic Postgres settlement
         env:
-          PYTHONPATH: backend
+          PYTHONPATH: backend:.
           SWIFTCHART_TEST_PGLITE: '${{ runner.temp }}/payments-db/node_modules/@electric-sql/pglite/dist/index.js'
-        run: python -m pytest backend/tests/test_payments_api.py backend/tests/test_payment_intents.py -q
+        run: python -m pytest backend/tests/test_payments_api.py backend/tests/test_payment_intents.py backend/tests/test_telegram_access.py -q

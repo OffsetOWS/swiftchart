@@ -50,6 +50,11 @@ def idea(symbol: str = "BTCUSDT", *, score: float = 80, entry_status: str = "REA
 
 def configure_independent_scan(monkeypatch, tmp_path, ideas_by_symbol: dict[str, list[TradeIdea]]) -> list[TradeIdea]:
     import bot.alerts as telegram_alerts
+    from app.services import telegram_dispatch, telegram_access
+    async def paid_access(*args, **kwargs):
+        return True
+    monkeypatch.setattr(telegram_dispatch, "has_access", paid_access)
+    monkeypatch.setattr(telegram_access, "signal_chat_ids", lambda: {123})
     import bot.scanner as telegram_scanner
 
     persisted: list[TradeIdea] = []

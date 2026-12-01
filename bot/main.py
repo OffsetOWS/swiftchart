@@ -28,11 +28,15 @@ from bot.handlers import (  # noqa: E402
     unsubscribe,
 )
 from bot.alerts import alert_loop, forex_alert_loop  # noqa: E402
+from app.services.telegram_dispatch import install_legacy_recipient_adapter
+from app.services.telegram_subscriptions import daily_subscription_loop
 from app.utils.database import init_db  # noqa: E402
 from app.utils.secure_logging import install_secure_logging  # noqa: E402
 
 
 async def post_init(application: Application) -> None:
+    install_legacy_recipient_adapter()
+    application.bot_data["subscription_worker"] = asyncio.create_task(daily_subscription_loop(application.bot))
     await application.bot.set_my_commands(
         [
             BotCommand("start", "Open the main menu"),
@@ -51,6 +55,13 @@ async def post_init(application: Application) -> None:
     asyncio.create_task(forex_alert_loop(application.bot))
 
 
+async def post_shutdown(application):
+    worker = application.bot_data.get("subscription_worker")
+    if worker:
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
+
+
 def build_application() -> Application:
     load_dotenv(ROOT / ".env")
     load_dotenv(ROOT / "bot" / ".env")
@@ -59,7 +70,7 @@ def build_application() -> Application:
     if not token:
         raise RuntimeError("TELEGRAM_BOT_TOKEN is required.")
 
-    application = Application.builder().token(token).post_init(post_init).build()
+    application = Application.builder().token(token).post_init(post_init).post_shutdown(post_shutdown).build()
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("analyze", analyze))
     application.add_handler(CommandHandler("top", top))
