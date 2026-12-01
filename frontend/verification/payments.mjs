@@ -127,10 +127,13 @@ try {
   for (const width of [1440, 390]) {
     await scenario(width, "checkout steps and clipboard", async ({ page, state, base, shot }) => {
       await page.goto(base + "/app/upgrade");
-      await page.getByRole("heading", { name: "Choose your access." }).waitFor();
+      await page.getByRole("heading", { name: "Choose your plan" }).waitFor();
+      assert.equal(await page.getByRole("radio").count(),0);
+      assert.equal(await page.getByRole("list",{name:"Checkout progress"}).count(),0);
+      assert.equal(state.quotes,0);
+      await page.getByRole("button",{name:"Get Basic",exact:true}).waitFor();
       await shot("plans");
-      await page.getByRole("radio", { name: /^Pro/ }).check();
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.getByRole("button", { name: "Get Pro", exact: true }).click();
       await page.getByText("19.990347", { exact: true }).waitFor();
       await page.getByText(/Unused Basic days are not carried over/).waitFor();
       if (width < 600) assert.equal(await page.getByRole("link", {name:"Open in wallet"}).getAttribute("href"), `ethereum:0x833589fcd6edb6e08f4c7c32d4f71b54bda02913@8453/transfer?address=${WALLET}&uint256=19990347`);
@@ -153,7 +156,7 @@ try {
     }, { mode: "pending" });
 
     await scenario(width, "expiry and new quote", async ({ page, base, shot }) => {
-      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Basic", exact: true }).click();
       await page.getByText("9.990347", { exact: true }).waitFor(); await page.clock.fastForward(3000);
       await page.getByRole("button", { name: "Get a new quote" }).waitFor();
       assert.ok(await page.getByRole("button", { name: "Copy exact amount" }).isDisabled());
@@ -164,7 +167,7 @@ try {
 
     for (const mode of ["needs_review", "rejected", "other_owner"]) {
       await scenario(width, mode, async ({ page, base, shot }) => {
-        await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Continue", exact: true }).click();
+        await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Basic", exact: true }).click();
         await page.getByLabel("Already sent it? Verify your transaction.").fill(HASH);
         await page.getByRole("button", { name: "Verify payment", exact: true }).click();
         await page.getByRole("heading", { name: mode === "needs_review" ? "Payment needs review" : mode === "rejected" ? "Payment rejected" : "Transaction recorded" }).waitFor();
@@ -174,7 +177,7 @@ try {
     }
 
     await scenario(width, "Pro 409 renewal", async ({ page, base, shot }) => {
-      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Basic", exact: true }).click();
       await page.getByRole("button", { name: "Renew Pro", exact: true }).waitFor(); await shot("pro-conflict");
       await page.getByRole("button", { name: "Renew Pro", exact: true }).click();
       await page.getByText("19.990347", { exact: true }).waitFor();
@@ -234,7 +237,7 @@ try {
 
     for (const mode of ["verifying", "rpc_outage"]) {
       await scenario(width, mode, async ({ page, base, shot }) => {
-        await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Continue", exact: true }).click();
+        await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Basic", exact: true }).click();
         await page.getByLabel("Already sent it? Verify your transaction.").fill(HASH);
         await page.getByRole("button", { name: "Verify payment", exact: true }).click();
         await page.getByRole("heading", { name: mode === "verifying" ? "Verifying your payment" : "Waiting for confirmations" }).waitFor();
@@ -245,8 +248,7 @@ try {
     }
 
     await scenario(width, "resume pending after reload", async ({ page, state, base }) => {
-      await page.goto(base + "/app/upgrade"); await page.getByRole("radio", { name: /^Pro/ }).check();
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Pro", exact: true }).click();
       await page.getByLabel("Already sent it? Verify your transaction.").fill(HASH);
       await page.getByRole("button", { name: "Verify payment", exact: true }).click();
       await page.getByRole("heading", { name: "Waiting for confirmations" }).waitFor();
@@ -257,7 +259,7 @@ try {
     }, { mode: "pending" });
 
     await scenario(width, "verification paused without another payment prompt", async ({ page, base, shot }) => {
-      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Basic", exact: true }).click();
       await page.getByLabel("Already sent it? Verify your transaction.").fill(HASH);
       await page.getByRole("button", { name: "Verify payment", exact: true }).click();
       await page.getByRole("heading", { name: "Verification paused" }).waitFor();
@@ -268,7 +270,7 @@ try {
     }, { mode: "session_expired" });
 
     await scenario(width, "cancelled quote", async ({ page, base }) => {
-      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Basic", exact: true }).click();
       await page.getByText("CANCELLED", { exact: true }).waitFor();
       assert.ok(await page.getByRole("button", { name: "Copy exact amount" }).isDisabled());
       await page.getByRole("button", { name: "Get a new quote" }).click();
@@ -303,7 +305,7 @@ try {
       await page.goto(base + '/app/upgrade');
       await page.getByRole('heading', {name:'Checkout is temporarily unavailable.'}).waitFor();
       await page.goto(base + '/admin/payments'); await page.waitForURL('**/app/scan');
-      assert.equal(await page.getByRole('heading', {name:'Choose your access.'}).count(),0);
+      assert.equal(await page.getByRole('heading', {name:'Choose your plan'}).count(),0);
       await page.goto(base + "/app/account"); await page.getByRole("button", { name: "Settings", exact: true }).waitFor();
       assert.equal(await page.getByRole("region", { name: "Your SwiftChart plan" }).count(), 0);
       assert.equal(state.paymentWrites, 0);
@@ -311,8 +313,7 @@ try {
     }, { disabled: true });
   }
   await scenario(320, "narrow mobile quote", async ({ page, base, shot }) => {
-    await page.goto(base + "/app/upgrade"); await page.getByRole("radio", { name: /^Pro/ }).check();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Pro", exact: true }).click();
     await page.getByText("19.990347", { exact: true }).waitFor(); await shot("quote-narrow");
   });
   await writeFile(resolve(output, "results.json"), JSON.stringify({ mocked: true, results }, null, 2) + "\n");

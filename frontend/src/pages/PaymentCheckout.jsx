@@ -25,24 +25,25 @@ function CopyValue({ value, label, disabled = false, onCheck }) {
 
 function PlanPicker({ state, machine }) {
   return <>
-    <div className="payment-heading"><span className="payment-eyebrow">YOUR NEXT 30 DAYS</span><h1>Choose your access.</h1><p>One payment. Thirty days of SwiftChart.</p></div>
-    <fieldset className="payment-plans" disabled={state.phase === "quoting"}>
-      <legend className="sr-only">Choose a plan</legend>
-      {Object.values(PAYMENT_PLANS).map((plan) => <label className={`payment-plan${state.selectedPlan === plan.plan ? " selected" : ""}`} key={plan.plan}>
-        <div className="payment-plan-top"><strong>{plan.label}</strong><input type="radio" name="payment-plan" value={plan.plan} checked={state.selectedPlan === plan.plan} onChange={() => machine.selectPlan(plan.plan)} /></div>
-        <div className="payment-plan-price">${plan.amount.toFixed(2)}<span> USDC / 30 days</span></div>
-        <p>{plan.plan === "basic_monthly" ? "Your signal workspace." : "Your workspace, with Agent Swift."}</p>
-        <ul>{plan.features.map((feature) => <li key={feature}><Check size={14} aria-hidden="true" />{feature}</li>)}</ul>
-      </label>)}
-    </fieldset>
-    {state.error ? <div className="payment-notice" role="alert"><strong>{state.phase === "pro_conflict" ? "Your Pro access is active." : "Quote unavailable"}</strong><p>{state.error}</p></div> : null}
-    <div className="payment-continue">
-      <p><ShieldCheck size={16} /> Paid in native USDC on Base.</p>
-      <button className="payment-button primary" type="button" disabled={state.phase === "quoting"} onClick={() => machine.quote(state.phase === "pro_conflict" ? "pro_monthly" : state.selectedPlan)}>
-        {state.phase === "quoting" ? <><LoaderCircle size={16} className="payment-spinner" /> Reserving quote…</> : state.phase === "pro_conflict" ? "Renew Pro" : "Continue"}
-      </button>
+    <div className="payment-heading payment-picker-heading"><h1>Choose your plan</h1><p>Pay once. Get 30 days of SwiftChart.</p></div>
+    <div className="payment-plans" role="group" aria-label="SwiftChart plans">
+      {Object.values(PAYMENT_PLANS).map((plan) => {
+        const pro = plan.plan === "pro_monthly";
+        const reserving = state.phase === "quoting" && state.selectedPlan === plan.plan;
+        return <section className={`payment-plan${pro ? " payment-plan-pro" : ""}`} key={plan.plan} aria-labelledby={`title-${plan.plan}`}>
+          <h2 id={`title-${plan.plan}`}>{plan.label}</h2>
+          <p className="payment-plan-description">{pro ? "Basic, with access to future features." : "Your everyday signal workspace."}</p>
+          <div className="payment-plan-price"><span className="payment-price-currency">$</span><strong>{plan.amount.toFixed(2)}</strong><span className="payment-price-unit">USDC<span> / 30 days</span></span></div>
+          <button className={`payment-button payment-plan-action${pro ? " primary" : ""}`} type="button" disabled={state.phase === "quoting"} onClick={() => machine.quote(plan.plan)}>
+            {reserving ? <><LoaderCircle size={16} className="payment-spinner" /> Preparing…</> : pro && state.phase === "pro_conflict" ? "Renew Pro" : `Get ${plan.label}`}
+          </button>
+          <ul>{plan.features.map((feature) => <li key={feature}>{feature === "Agent Swift" ? <Clock3 size={16} aria-hidden="true" /> : <Check size={16} aria-hidden="true" />}<span>{feature === "Agent Swift" ? <>Agent Swift<small>Not available at launch</small></> : feature}</span></li>)}</ul>
+        </section>;
+      })}
     </div>
-    <p className="payment-caption">The next step reserves your exact payment amount for 30 minutes.</p>
+    {state.error ? <div className="payment-notice" role="alert"><strong>{state.phase === "pro_conflict" ? "Your Pro access is active." : "Quote unavailable"}</strong><p>{state.error}</p></div> : null}
+    <p className="payment-picker-note">USDC on Base. No automatic renewals.</p>
+    <details className="payment-picker-details"><summary>How payment works</summary><p>Choose a plan to get an exact USDC quote, valid for 30 minutes. The next step shows the wallet address and instructions. You control when to renew.</p></details>
   </>;
 }
 
@@ -128,8 +129,8 @@ export default function PaymentCheckout({ onNavigate }) {
   const countdown = `${String(Math.floor(remaining / 60)).padStart(2, "0")}:${String(remaining % 60).padStart(2, "0")}`;
   const started = Boolean(headings[state.phase]);
   const step = state.phase === "active" ? 2 : quote ? 1 : 0;
-  return <PaymentLayout onNavigate={onNavigate}>
-    <ol className="payment-progress" aria-label="Checkout progress">{["Plan", "Payment", "Access"].map((label, index) => <li key={label} aria-current={step === index ? "step" : undefined} className={index <= step ? "current" : ""}>{label}</li>)}</ol>
+  return <PaymentLayout onNavigate={onNavigate} planPicker={!quote}>
+    {quote ? <ol className="payment-progress" aria-label="Checkout progress">{["Plan", "Payment", "Access"].map((label, index) => <li key={label} aria-current={step === index ? "step" : undefined} className={index <= step ? "current" : ""}>{label}</li>)}</ol> : null}
     {!quote ? <div className="payment-picker"><PlanPicker state={state} machine={machine} /></div> : <div className="payment-checkout-grid">
       <div className="payment-checkout-main">
         {started ? <PaymentStatus state={state} onNavigate={onNavigate} onRetry={() => machine.submit()} /> : <>

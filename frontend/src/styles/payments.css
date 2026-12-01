@@ -18,28 +18,38 @@
 .payment-ui ::selection { background: #ddd; color: #080808; }
 .payment-brand-divider { display: inline-block; margin: 0 12px; color: #707070; }
 .payment-link { display: inline-flex; align-items: center; gap: 7px; color: #bdbdbd; text-decoration: none; font-size: 13px; }
-.payment-ui a:focus-visible, .payment-ui button:focus-visible, .payment-account button:focus-visible { outline: 2px solid #ededed; outline-offset: 4px; }
+.payment-ui a:focus-visible, .payment-ui button:focus-visible, .payment-ui summary:focus-visible, .payment-account button:focus-visible { outline: 2px solid #ededed; outline-offset: 4px; }
 .payment-eyebrow { display: block; color: #8c8c8c; font: 11px/1.6 var(--mono); letter-spacing: 1.3px; }
 .payment-heading { display: grid; gap: 12px; }
 .payment-heading p { max-width: 530px; }
 .payment-progress { display: flex; gap: 0; list-style: none; padding: 0; width: min(370px, 100%); margin: 34px 0 46px; }
 .payment-progress li { width: 33.333%; padding-bottom: 12px; border-bottom: 1px solid #333; color: #777; font: 12px var(--mono); }
 .payment-progress li.current { color: #ededed; border-bottom-color: #ededed; }
-.payment-picker { width: min(800px, 100%); margin: 0 auto; }
-.payment-plans { border: 0; padding: 0; margin: 30px 0 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 16px; min-width: 0; }
-.payment-plan { display: grid; gap: 12px; padding: 25px; border: 1px solid #303030; border-radius: 12px; background: #101010; cursor: pointer; min-width: 0; }
-.payment-plan.selected { border-color: #ddd; background: #161616; }
-.payment-plan:focus-within { outline: 2px solid #ddd; outline-offset: 3px; }
-.payment-plan-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.payment-plan-top strong { font-size: 19px; font-weight: 500; }
-.payment-plan input { accent-color: #ededed; width: 17px; height: 17px; cursor: pointer; }
-.payment-plan-price { font: 29px/1.3 var(--mono); letter-spacing: -1px; white-space: nowrap; }
-.payment-plan-price span { font: 12px var(--sans); letter-spacing: 0; color: #aaa; }
-.payment-plan ul { display: grid; gap: 11px; padding: 16px 0 0; list-style: none; border-top: 1px solid #2b2b2b; }
-.payment-plan li { display: flex; align-items: center; gap: 9px; color: #d2d2d2; font-size: 13px; }
-.payment-plan li svg { flex-shrink: 0; color: #aaa; }
-.payment-continue { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.payment-continue p { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.payment-plan-selection .payment-header { border-bottom: 0; }
+.payment-plan-selection .payment-brand { font-family: var(--sans); font-size: 12px; font-weight: 600; }
+.payment-picker-close { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: #aaa; text-decoration: none; }
+.payment-picker { width: min(850px, 100%); margin: 42px auto 60px; }
+.payment-picker-heading { text-align: center; justify-items: center; gap: 10px; }
+.payment-picker-heading h1 { font-size: clamp(28px, 3.5vw, 38px); letter-spacing: -1.2px; }
+.payment-picker-heading p { font-size: 14px; }
+.payment-plans { padding: 0; margin: 34px 0 22px; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
+.payment-plan { display: flex; flex-direction: column; padding: 28px; border: 1px solid #353535; border-radius: 22px; background: #141414; min-width: 0; }
+.payment-plan-pro { border-color: #707070; }
+.payment-plan h2 { font-size: 24px; font-weight: 500; letter-spacing: -.5px; }
+.payment-plan .payment-plan-description { margin-top: 8px; min-height: 42px; font-size: 13px; line-height: 1.6; color: #aaa; }
+.payment-plan-price { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 3px; margin: 20px 0 24px; font-family: var(--sans); }
+.payment-price-currency { align-self: flex-start; padding-top: 5px; font-size: 22px; }
+.payment-plan-price strong { font-size: 42px; font-weight: 500; letter-spacing: -1.5px; line-height: 1.1; }
+.payment-price-unit { display: block; flex-basis: 100%; margin-top: 7px; color: #999; font-size: 12px; }
+.payment-plan .payment-plan-action { width: 100%; min-height: 44px; border-radius: 999px; font-size: 14px; }
+.payment-plan ul { display: grid; gap: 14px; padding: 24px 0 4px; list-style: none; }
+.payment-plan li { display: flex; align-items: flex-start; gap: 10px; color: #d2d2d2; font-size: 13px; line-height: 1.6; }
+.payment-plan li svg { flex-shrink: 0; color: #ccc; margin-top: 3px; }
+.payment-plan li small { display: block; margin-top: 1px; color: #929292; font-size: 11px; }
+.payment-picker-note { text-align: center; font-size: 12px; color: #8e8e8e !important; }
+.payment-picker-details { margin-top: 12px; text-align: center; color: #999; font-size: 12px; }
+.payment-picker-details summary { display: list-item; width: fit-content; margin: 0 auto; padding: 6px; cursor: pointer; }
+.payment-picker-details p { max-width: 480px; margin: 8px auto 0; }
 .payment-button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 44px; padding: 10px 18px; border: 1px solid #3a3a3a; border-radius: 7px; background: #141414; color: #ededed; font: 500 13px/1.3 var(--sans); cursor: pointer; text-decoration: none; transition: transform 140ms cubic-bezier(.23,1,.32,1), background-color 140ms ease; }
 .payment-button.primary { background: #ededed; color: #101010; border-color: #ededed; }
 .payment-button:active:not(:disabled) { transform: scale(.98); }
@@ -168,15 +178,10 @@
   .payment-brand-divider { margin: 0 7px; }
   .payment-brand img { width: 36px; height: 36px; flex-shrink: 0; }
   .payment-progress { margin: 25px 0 32px; }
-  .payment-plans { gap: 12px; }
-  .payment-plan { padding: 18px 15px; }
-  .payment-plan-price { font-size: 25px; white-space: normal; }
-  .payment-plan-price span { display: block; margin-top: 5px; }
-  .payment-plan p { font-size: 12px; }
-  .payment-plan li { font-size: 12px; gap: 5px; align-items: start; }
-  .payment-plan li svg { margin-top: 3px; width: 12px; }
-  .payment-continue { align-items: start; }
-  .payment-continue p { font-size: 12px; max-width: 160px; }
+  .payment-picker { margin-top: 25px; }
+  .payment-plans { gap: 14px; margin-top: 28px; }
+  .payment-plan { padding: 24px 20px; }
+  .payment-plan-price strong { font-size: 38px; }
   .payment-checkout-grid { grid-template-columns: minmax(0, 1fr); gap: 35px; }
   .payment-side-panel { padding: 23px 0 0; border-left: 0; border-top: 1px solid #333; }
   .payment-checkout-main:has(.payment-invoice) + .payment-side-panel { display: none; }
@@ -209,6 +214,12 @@
   .payment-review-metadata > div { grid-template-columns: minmax(0, 1fr); gap: 3px; }
   .payment-review-actions .payment-button { flex: 1; padding: 11px; }
   .payment-ui input:not([type="radio"]), .payment-ui textarea, .payment-ui select { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .payment-plans { grid-template-columns: minmax(0,1fr); }
+  .payment-plan { padding: 25px; }
+  .payment-plan .payment-plan-description { min-height: 0; }
+  .payment-plan-price { margin-top: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .payment-button { transition: none; } .payment-spinner { animation: none; } }
 

@@ -34,7 +34,7 @@ async function scenario(width,name,run,{plan='basic',status='active',expiry=8640
 try{
  for(const width of [1440,390]){
   await scenario(width,'unpaid blocked on every data screen',async({page,state,origin,shot})=>{
-   for(const path of paths){await page.goto(origin+path);await page.waitForURL('**/app/upgrade');await page.getByRole('heading',{name:'Choose your access.'}).waitFor();}
+   for(const path of paths){await page.goto(origin+path);await page.waitForURL('**/app/upgrade');await page.getByRole('heading',{name:'Choose your plan'}).waitFor();}
    assert.equal(state.dataCalls,0);await shot('unpaid-checkout');
   },{plan:null,status:'free'});
   await scenario(width,'expiry gap blocks every data screen',async({page,state,origin})=>{
