@@ -868,3 +868,37 @@ The Python limiter now reads only the normalized ASGI peer. See
 [Uvicorn trusted-proxy settings](https://uvicorn.dev/settings/).
 Back up the existing include/vhost before replacing it, run `nginx -t`, and
 restore both immediately if validation/reload fails. Do not expose port 8000.
+
+
+## Paid launch Step 3: existing free-user announcement command
+
+The read-only production dry-run found 31 legacy subscriber chats and no extra
+`TELEGRAM_ALERT_CHAT_IDS` recipients. A local private snapshot was used; identities
+are never committed or printed. The public receipt is
+`docs/payments-launch/announcement-dry-run.json`. This is a snapshot, not an
+announcement: **zero messages were sent**. Recount immediately before Step 6.
+
+```bash
+python -m bot.announce_paid_plans --state-file /opt/swiftchart/.swiftchart_bot_state.json --env-file /opt/swiftchart/.env
+```
+
+Dry-run prints the deduplicated count and the exact message:
+`SwiftChart is moving to paid plans  <TBA>.` No date is chosen here. Only after
+explicit Step 6 approval and the actual effective date, use a frozen audience
+snapshot and a verified Supabase administrator session in **ADMIN_ACCESS_TOKEN**
+(read it privately, never put it in shell arguments/history). The command also
+needs `SUPABASE_URL`, `SUPABASE_ANON_KEY` (or service key), `ADMIN_USER_IDS`, and
+`TELEGRAM_BOT_TOKEN`. These values remain private environment configuration.
+
+```bash
+read -rs ADMIN_ACCESS_TOKEN; export ADMIN_ACCESS_TOKEN
+python -m bot.announce_paid_plans --state-file /PRIVATE/FROZEN_AUDIENCE.json --effective-date 'on APPROVED_DATE' --send --approval-reference 'APPROVED_CHAT_REFERENCE' --ledger /var/lib/swiftchart/.paid-plan-announcement-v1.json
+unset ADMIN_ACCESS_TOKEN
+```
+
+The fixed campaign claims each chat durably before sending. It refuses a changed
+message, skips prior claims, and stops on the first failure; ambiguous attempts
+are never blindly retried. Keep the ledger on persistent private storage. Do not
+restore an older ledger to retry: that can duplicate messages. On failure, stop,
+retain its delivery evidence, report partial/unknown delivery, and ask for a
+reviewed recovery. A message already read cannot be reliably rolled back.

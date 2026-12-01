@@ -37,3 +37,6 @@ config.json
 .env*
 !.env.example
 !**/.env.example
+
+# Private operational announcement ledgers (never version recipient identities).
+.paid-plan-announcement*.json
