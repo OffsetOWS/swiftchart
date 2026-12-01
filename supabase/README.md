@@ -226,3 +226,27 @@ renewals/upgrades, idempotency, permissions and rollback. Its runtime setup is
 documented in `DEPLOYMENT.md`.
 The `Paid plans database` GitHub Actions workflow runs the same checks. These
 tests do not replace validation on a Supabase staging project before rollout.
+
+
+## Stage 4 Telegram migration
+
+Review `20261201_telegram_access.sql` and apply as `postgres` only after the
+approved payment migrations, in timestamp order. It adds service-only linking,
+strict live entitlement RPCs, subscription notification claims, and an alert
+opt-out preference protected by the existing profile trigger. No live SQL is
+applied by the app. The payment flag remains off by default.
+
+`telegram_has_access` is the single predicate used by delivery/commands/Agent:
+linked chat, active status, future expiry, Basic/Pro signals or Pro Agent Swift.
+Code consumption uses a conditional `UPDATE ... RETURNING`, a profile lock and a
+chat advisory lock in one transaction. Reuse, expired codes, group chats and
+another account's linked chat cannot grant access. Unlink invalidates outstanding
+codes and immediately removes the chat entitlement.
+
+Reminders are claimed once per user/expiry/kind before Telegram I/O and rechecked
+against the current link/term before send. Delivery errors remain recorded rather
+than blindly retried; see DEPLOYMENT.md for the at-most-one-attempt policy.
+
+```bash
+node supabase/tests/telegram_access.test.mjs /tmp/swiftchart-payments-db-test/node_modules/@electric-sql/pglite/dist/index.js
+```
