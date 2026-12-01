@@ -1,6 +1,6 @@
 {
   "scope": "local mocked verification only; no live migrations/payments/bot messages",
-  "backend_bot_tests": 445,
+  "backend_bot_tests": 448,
   "postgres_tests": {
     "schema": 100,
     "settlement": 45,

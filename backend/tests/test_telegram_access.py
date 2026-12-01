@@ -8,6 +8,23 @@ import pytest
 from app.services import telegram_access as access
 from app.services import telegram_dispatch as dispatch
 from app.services import telegram_subscriptions as subscriptions
+from app.services.payment_config import PaymentSettings
+
+
+@pytest.mark.parametrize('key', ['private-service-key', 'sb_secret_mock-staging'])
+def test_bot_access_rpc_accepts_legacy_and_modern_server_credentials(monkeypatch, key):
+    settings = PaymentSettings(_env_file=None, supabase_url='https://db.example', supabase_service_role_key=key)
+    monkeypatch.setattr(access, 'get_payment_settings', lambda: settings)
+    def handler(request):
+        assert request.headers['apikey'] == key
+        if key.startswith('sb_secret_'):
+            assert 'authorization' not in request.headers
+        else:
+            assert request.headers['authorization'] == 'Bearer ' + key
+        return httpx.Response(200, json=True)
+    real = httpx.AsyncClient
+    monkeypatch.setattr(httpx, 'AsyncClient', lambda **kwargs: real(**kwargs, transport=httpx.MockTransport(handler)))
+    assert asyncio.run(access.has_access(123, 'agent')) is True
 
 
 def update(chat=123, kind='private'):

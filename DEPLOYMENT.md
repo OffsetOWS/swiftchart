@@ -1205,3 +1205,26 @@ not extra access; retain those policy semantics during launch.
 Backend/auth/browser/real-payment and real Signals/Agent rehearsal remains
 pending staging runtime configuration and separate staging bot tokens. Keep
 production and announcement approval gates closed until that chain passes.
+
+
+Staging uses a modern Supabase `sb_secret_` backend key in the existing
+`SUPABASE_SERVICE_ROLE_KEY` variable. The API and Telegram RPC clients send that
+opaque key only in `apikey`; a legacy JWT service-role key also supplies bearer
+authorization. Auth user verification always supplies the user's own session JWT.
+See [Supabase API key compatibility](https://supabase.com/docs/guides/getting-started/api-keys).
+Never put either server-key format into a Vite variable.
+
+No separate staging API configuration or bot tokens were found locally, in other
+SwiftChart worktrees, the VPS or Vercel preview settings. With explicit user
+permission, two new bots were created: `SwiftChartStagingSignalsBot` and
+`SwiftChartStagingAgentBot`. Both tokens were verified with read-only getMe and
+stored in private mode600 files outside Git. These are separate from production;
+no production webhook or poller was changed.
+
+For the current rehearsal only, an isolated local backend may use a temporary
+[Cloudflare Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/)
+HTTPS origin, with frontend requests going directly to that API origin and exact
+CORS. Record its generated hostname; it changes when restarted and is not a
+production endpoint. Stop the tunnel to remove public staging access. Base's
+public `https://mainnet.base.org` RPC is acceptable for this small rehearsal;
+production requires a configured dedicated provider with adequate rate limits.

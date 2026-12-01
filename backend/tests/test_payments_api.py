@@ -35,6 +35,7 @@ def transfer(amount=9_990_347, token=BASE_USDC, recipient=WALLET):
 
 class FakeServices:
     def __init__(self):
+        self.service_key = 'private-service-key'
         self.calls = []
         self.link_status = "created"
         self.rows = []
@@ -68,7 +69,11 @@ class FakeServices:
             token = request.headers.get('authorization', '').removeprefix('Bearer ')
             user = {'alice': ALICE, 'bob': BOB, 'admin': ADMIN}.get(token)
             return httpx.Response(self.auth_status if user else 401, json={'id': user})
-        assert request.headers['authorization'] == 'Bearer private-service-key'
+        assert request.headers['apikey'] == self.service_key
+        if self.service_key.startswith('sb_secret_'):
+            assert 'authorization' not in request.headers
+        else:
+            assert request.headers['authorization'] == 'Bearer ' + self.service_key
         if path.endswith('/consume_payment_rate_limit'):
             return httpx.Response(200, json=not body['p_key'].startswith(self.rate_denied or 'never:'))
         if path.endswith('/sweep_expired_payment_intents'):
@@ -159,6 +164,17 @@ def api(monkeypatch):
 def post(client, token='alice', **body):
     return client.post('/api/payments/submissions', headers={'Authorization': f'Bearer {token}'},
                        json={'plan': 'basic_monthly', 'transaction_hash': TX, **body})
+
+
+def test_modern_server_key_does_not_replace_the_verified_user_session(api):
+    client, services, settings = api
+    services.service_key = 'sb_secret_mock-staging'
+    settings.supabase_service_role_key = SecretStr(services.service_key)
+    response = post(client)
+    assert response.status_code == 200
+    assert response.json()['status'] == 'verified'
+    auth_requests = [req for req, _ in services.calls if req.url.path == '/auth/v1/user']
+    assert auth_requests[-1].headers['authorization'] == 'Bearer alice'
 
 
 def test_valid_payment_decodes_exact_amount_and_calls_atomic_settlement(api, caplog):

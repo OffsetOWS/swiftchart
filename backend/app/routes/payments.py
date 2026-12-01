@@ -13,6 +13,7 @@ from app.services.base_payments import ADDRESS, BasePaymentVerifier, BaseUnavail
 from app.services.payment_config import BASE_USDC, PaymentSettings, get_payment_settings
 from app.services.payment_intents import PaymentIntentService, QuoteUnavailableError
 from app.services.payment_store import PaymentStore, subscription_active
+from app.services.supabase_headers import service_headers
 
 
 router = APIRouter()
@@ -68,7 +69,7 @@ async def payment_context(request: Request, authorization: str | None = Header(d
         raise HTTPException(503, 'Payment storage/authentication is not configured.')
     try:
         async with httpx.AsyncClient(base_url=settings.supabase_url.rstrip('/') + '/rest/v1/',
-            headers={'apikey': key, 'Authorization': f'Bearer {key}'},
+            headers=service_headers(key),
             timeout=settings.payments_request_timeout_seconds) as client:
             store = PaymentStore(client)
             # Use the ASGI peer address (Uvicorn must trust only the real reverse

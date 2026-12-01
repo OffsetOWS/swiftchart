@@ -14,6 +14,7 @@ import httpx
 
 from app.services.payment_config import get_payment_settings
 from app.services.payment_store import PaymentStore
+from app.services.supabase_headers import service_headers
 
 logger = logging.getLogger(__name__)
 
@@ -28,7 +29,7 @@ def service_client_options() -> dict:
     if not settings.supabase_url.startswith('https://') or not key or key == 'YOUR_KEY':
         raise ValueError('Telegram service-role configuration is missing')
     return {'base_url': settings.supabase_url.rstrip('/') + '/rest/v1/',
-            'headers': {'apikey': key, 'Authorization': f'Bearer {key}'},
+            'headers': service_headers(key),
             'timeout': settings.payments_request_timeout_seconds}
 
 
