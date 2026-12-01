@@ -7,7 +7,8 @@ export function apiOrigin(value, required = false) {
   }
   return url.origin;
 }
-export function withApi(base, value, production = false) {
+export function withApi(base, value, production = false, transport = 'rewrite') {
+  if (!['rewrite','direct'].includes(transport)) throw new Error('API_TRANSPORT must be rewrite or direct');
   const origin = apiOrigin(value, production);
-  return {...base, rewrites:[...(origin ? [{source:'/api/(.*)',destination:origin+'/api/$1'},{source:'/health',destination:origin+'/health'}] : []),{source:'/(.*)',destination:'/index.html'}]};
+  return {...base, rewrites:[...(origin && transport === 'rewrite' ? [{source:'/api/(.*)',destination:origin+'/api/$1'},{source:'/health',destination:origin+'/health'}] : []),{source:'/(.*)',destination:'/index.html'}]};
 }

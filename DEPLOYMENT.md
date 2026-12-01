@@ -831,22 +831,24 @@ and production. App startup applies no SQL. No live database was changed here.
 The raw-IP rewrite is removed. Static `vercel.json` keeps Git deployment policy
 readable before any build; `feat/payments` automatic deployment is disabled.
 Before an explicit staging or approved production CLI deployment, export
-**API_ORIGIN** (the verified HTTPS API domain, no IP/path/credentials) privately
-and run:
+**API_ORIGIN** (the verified HTTPS API domain, no IP/path/credentials) and set
+`API_TRANSPORT=direct` for this launch, then run:
 
 ```bash
 node scripts/generate_vercel_config.mjs
 ```
 
-This generates deployment-time API/health rewrites from `config/vercel-base.json`
-and preserves the branch policy. It refuses missing or invalid origins. Run in a
+Direct mode generates only the SPA fallback from `config/vercel-base.json` and
+preserves the branch policy. Explicit `API_TRANSPORT=rewrite` generates API/health
+proxy routes for environments with independently validated proxy trust. Both
+modes refuse missing or invalid HTTPS origins. Run in a
 throwaway clean release copy, then deploy that copy manually; do not commit the
 generated environment-specific file. The committed config has no external API
 fallback. Static JSON cannot interpolate environment variables. A programmatic
 config was insufficient to prevent Git-triggered previews in rehearsal; use the
 static policy instead. See [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration).
-`VITE_API_BASE` can remain empty for the rewrite or use the explicit HTTPS origin;
-direct mode requires exact frontend origins in `FRONTEND_ORIGINS`.
+Set `VITE_API_BASE` to the explicit HTTPS origin for this direct launch, with exact
+frontend origins in `FRONTEND_ORIGINS`. Empty API base is only for rewrite mode.
 
 Both bots now support **polling only**. Set `TELEGRAM_DELIVERY_MODE=polling` and
 `TRADING_AGENT_TELEGRAM_DELIVERY_MODE=polling`. The old `bot.webhook` entry fails
@@ -930,6 +932,12 @@ verified before remote changes; placeholders are not deployment configuration.
 
 ### Release and environment manifest
 
+The permanent payments checkout is now
+`/Users/doflam/Documents/New project/.worktrees/feat-payments` on `feat/payments`.
+The main project root stays on its preservation branch with the unrelated work
+and 26 deletions unchanged. See the [owner's exact DNS/Nginx/Vercel worksheet](docs/payments-launch/production-domain.md)
+for the selected **direct HTTPS API** topology and its maintenance rollback.
+
 Use the exact green `feat/payments` SHA. Automatic Vercel deployment is disabled
 for this branch: push runs CI only. Manual staging is Step 5; manual production
 is Step 7 after explicit approval. Preserve the independent dirty checkout and
@@ -963,6 +971,7 @@ use production bot tokens, database, SQLite/state files or environment symlinks.
 | `APP_BASE_URL` | API + Signals: exact environment HTTPS app origin |
 | `FRONTEND_ORIGINS` | API: exact comma-separated app origins, no credentialed wildcard |
 | `API_ORIGIN` | Vercel: verified HTTPS API domain origin, required in production; no IP/path |
+| `API_TRANSPORT` | Deployment generator: `direct` for this launch; produces no Vercel API proxy routes |
 | `VERCEL_TRUSTED_PROXY_CIDRS` | Nginx: verified rewrite egress host /32 or /128 only |
 | `TELEGRAM_BOT_TOKEN` / `TELEGRAM_BOT_USERNAME` | Signals: environment-specific token/username; API needs username for links |
 | `TELEGRAM_DELIVERY_MODE` | Signals: `polling` |
@@ -997,9 +1006,10 @@ do not copy example or cross-Region model settings blindly. Old Agent allowlists
 cannot grant paid access.
 
 Preflight smoke: project IDs, bot identities, TLS/DNS, native USDC, chain, wallet
-and actual proxy hops match manifest; no service keys in browser assets. Two real
-Vercel clients must produce distinct normalized IPs; direct forged headers must
-not affect the peer. Unproven rewrite egress means stop, never trust broad ranges.
+and actual proxy hops match manifest; no service keys in browser assets. With
+direct mode, two real browser clients must produce distinct normalized IPs and
+forged forwarding headers must not affect the peer. Vercel is not a proxy hop.
+Any future rewrite mode requires verified egress; never trust broad ranges.
 Rollback: no writes yet; correct private config and repeat the preflight.
 
 ### Steps1–4: code, security, dry run and CI
@@ -1152,7 +1162,7 @@ from time, successful tests or the instruction to use the new plans.
    Smoke login→checkout and loaded account/support. Rollback paused checkout
    **retaining hard gate**, stop unhealthy bot delivery, retain paid API or
    maintenance. Never restore free data or ungated JSON delivery.
-6. Via `/app/admin/payments` authenticated verified admin, grant user's approved
+6. Via `/admin/payments` authenticated verified admin, grant user's approved
    account complimentary Pro for the approved duration with required launch note.
    Confirm grant reviewed_by and future expiry. No unlogged direct profile write.
    Smoke user's web/API/linkedTelegram. If wrong beneficiary/duration stop,
@@ -1270,3 +1280,19 @@ through confirmation/settlement, and MetaMask/Coinbase Wallet handoffs on a real
 phone. Permanent production HTTPS API/proxy configuration and approval steps 6/7
 remain pending. Do not enable the showcase checkout before production checkout
 has actually passed its smoke test.
+
+### Phone attempt cancelled; permanent local previews
+
+The owner reached Basic/Pro checkout and reserved a fresh Basic quote, then chose
+not to pay because funds were unavailable. Cancelled only that unpaid quote and
+stopped this task's payment watcher and Cloudflare tunnel. The old tunnel returned
+530 after shutdown. No hash, block time, verified payment, plan activation or
+post-payment signal exists for this attempt. MetaMask/Coinbase prefill was not
+confirmed. Keep those fields untested rather than replacing them with simulation.
+
+Local read-only design previews run on `http://127.0.0.1:5276`:
+`/app/upgrade`, `/app/account`, `/admin/payments`. They use clearly labeled demo
+data, no Supabase credentials, and reject every API write. Their ignored helper
+is `.local/ui-preview/start.mjs`; restart with `node .local/ui-preview/start.mjs`
+from the permanent checkout. It binds loopback only and is never a deployed build.
+The owner can describe edits in chat; editing the source updates the Vite preview.
