@@ -828,16 +828,25 @@ and production. App startup applies no SQL. No live database was changed here.
 
 ## Paid launch Step 2: HTTPS, bot mode, and proxy trust
 
-The raw-IP `vercel.json` was replaced with `vercel.mjs` plus
-`config/vercel-base.json`. Set **API_ORIGIN** to the actual HTTPS API domain
-origin (no path, credentials or IP literal). Production configuration fails
-without it. Vercel's [programmatic configuration](https://vercel.com/docs/project-configuration/vercel-ts)
-supports this build-time environment lookup; static JSON does not interpolate
-it. Preview builds without an origin have no external API rewrite and expose
-no unpaid data; configure the staging origin before rehearsal. `VITE_API_BASE`
-can remain empty for the same-origin rewrite or use the explicit HTTPS origin
-for direct browser/API requests. Direct mode requires the exact frontend origin
-in `FRONTEND_ORIGINS`, not `*` with credentials.
+The raw-IP rewrite is removed. Static `vercel.json` keeps Git deployment policy
+readable before any build; `feat/payments` automatic deployment is disabled.
+Before an explicit staging or approved production CLI deployment, export
+**API_ORIGIN** (the verified HTTPS API domain, no IP/path/credentials) privately
+and run:
+
+```bash
+node scripts/generate_vercel_config.mjs
+```
+
+This generates deployment-time API/health rewrites from `config/vercel-base.json`
+and preserves the branch policy. It refuses missing or invalid origins. Run in a
+throwaway clean release copy, then deploy that copy manually; do not commit the
+generated environment-specific file. The committed config has no external API
+fallback. Static JSON cannot interpolate environment variables. A programmatic
+config was insufficient to prevent Git-triggered previews in rehearsal; use the
+static policy instead. See [Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration).
+`VITE_API_BASE` can remain empty for the rewrite or use the explicit HTTPS origin;
+direct mode requires exact frontend origins in `FRONTEND_ORIGINS`.
 
 Both bots now support **polling only**. Set `TELEGRAM_DELIVERY_MODE=polling` and
 `TRADING_AGENT_TELEGRAM_DELIVERY_MODE=polling`. The old `bot.webhook` entry fails
@@ -1043,7 +1052,7 @@ trading_agent_bot/.venv/bin/python -m trading_agent_bot.main
 ```
 
 One replica per token. Check empty webhooks and no other consumers. Manual
-staging frontend deployment uses this SHA, staging HTTPS origins, bypass `false`,
+staging frontend deployment first runs the config generator above, then uses this SHA, staging HTTPS origins, bypass `false`,
 payments `true`. Rollback failed startup: stop staging processes, retain sanitized
 logs, restore staging configuration; never restart a production bot for rehearsal.
 
@@ -1137,7 +1146,8 @@ from time, successful tests or the instruction to use the new plans.
    release/env at their paths. Restart existing Agent supervisor separately;
    `ecosystem.config.js` does not include it. Do not restart executor. Check health,
    startup IP-source log, empty webhooks / one poller, unpaid 401/402. Only then manually
-   deploy frontend from this SHA with payments `true`/bypass `false`/production origins.
+   generate routing config above in a release copy and deploy frontend from this SHA
+   with payments `true` / bypass `false` / production origins.
    Smoke login→checkout and loaded account/support. Rollback paused checkout
    **retaining hard gate**, stop unhealthy bot delivery, retain paid API or
    maintenance. Never restore free data or ungated JSON delivery.

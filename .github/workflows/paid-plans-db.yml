@@ -5,7 +5,8 @@ on:
     paths:
       - 'supabase/**'
       - 'config/**'
-      - 'vercel.mjs'
+      - 'vercel.json'
+      - 'scripts/generate_vercel_config.mjs'
       - 'backend/**'
       - 'backend/app/services/telegram*.py'
       - 'bot/**'
@@ -23,7 +24,8 @@ on:
     paths:
       - 'supabase/**'
       - 'config/**'
-      - 'vercel.mjs'
+      - 'vercel.json'
+      - 'scripts/generate_vercel_config.mjs'
       - 'backend/**'
       - 'backend/app/services/telegram*.py'
       - 'bot/**'
