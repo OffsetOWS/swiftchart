@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'supabase/**'
+      - 'config/**'
+      - 'vercel.mjs'
       - 'backend/**'
       - 'backend/app/services/telegram*.py'
       - 'bot/**'
@@ -20,6 +22,8 @@ on:
     branches: [main, master, 'feat/payments']
     paths:
       - 'supabase/**'
+      - 'config/**'
+      - 'vercel.mjs'
       - 'backend/**'
       - 'backend/app/services/telegram*.py'
       - 'bot/**'

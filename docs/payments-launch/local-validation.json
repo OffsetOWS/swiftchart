@@ -6,7 +6,7 @@
     "settlement": 45,
     "telegram_and_grants": 33
   },
-  "frontend_unit_tests": 65,
+  "frontend_unit_tests": 66,
   "browser_tests": {
     "checkout": 35,
     "hard_paywall": 22,
