@@ -13,10 +13,10 @@ from app.services.base_payments import ADDRESS, BasePaymentVerifier, BaseUnavail
 from app.services.payment_config import BASE_USDC, PaymentSettings, get_payment_settings
 from app.services.payment_intents import PaymentIntentService, QuoteUnavailableError
 from app.services.payment_store import PaymentStore, subscription_active
-from app.services.supabase_headers import service_headers
+from app.services.payment_http import SupabaseHTTP, payment_client, payment_lifespan
 
 
-router = APIRouter()
+router = APIRouter(lifespan=payment_lifespan)
 logger = logging.getLogger(__name__)
 Plan = Literal['basic_monthly', 'pro_monthly']
 
@@ -56,9 +56,11 @@ class PaymentContext:
     user_id: str
     store: PaymentStore
     settings: PaymentSettings
+    http: httpx.AsyncClient
+    entitlements: object
 
 
-async def payment_context(request: Request, authorization: str | None = Header(default=None)):
+def payment_resources(request: Request):
     try:
         settings = get_payment_settings()
     except ValueError as exc:
@@ -67,38 +69,54 @@ async def payment_context(request: Request, authorization: str | None = Header(d
     key = settings.supabase_service_role_key.get_secret_value()
     if not settings.supabase_url or not key:
         raise HTTPException(503, 'Payment storage/authentication is not configured.')
+    client = payment_client(request)
+    return settings, client, PaymentStore(SupabaseHTTP(client, settings))
+
+
+def bearer_token(authorization):
+    if not authorization or not authorization.lower().startswith('bearer '):
+        raise HTTPException(401, 'Sign in to continue.', headers={'WWW-Authenticate': 'Bearer'})
+    token = authorization.split(' ', 1)[1].strip()
+    if not token or len(token) > 16384:
+        raise HTTPException(401, 'Invalid session.')
+    return token
+
+
+async def verified_user(client, settings, token):
+    # Auth verifies signature/expiry AND loads the session. Decoding a JWT locally
+    # is never sufficient to grant access or to establish revocation status.
+    response = await client.get(settings.supabase_url.rstrip('/') + '/auth/v1/user', headers={
+        'Authorization': f'Bearer {token}',
+        'apikey': settings.supabase_anon_key.get_secret_value() or settings.supabase_service_role_key.get_secret_value()},
+        timeout=settings.payments_request_timeout_seconds)
+    if response.status_code in (401, 403):
+        raise HTTPException(401, 'Your session has expired. Sign in again.')
+    response.raise_for_status()
     try:
-        async with httpx.AsyncClient(base_url=settings.supabase_url.rstrip('/') + '/rest/v1/',
-            headers=service_headers(key),
-            timeout=settings.payments_request_timeout_seconds) as client:
-            store = PaymentStore(client)
-            # Use the ASGI peer address (Uvicorn must trust only the real reverse
-            # proxy). Never take arbitrary X-Forwarded-For supplied by a caller.
+        return str(UUID(response.json()['id']))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise HTTPException(401, 'Invalid session.') from exc
+
+
+async def payment_context(request: Request, authorization: str | None = Header(default=None)):
+    try:
+        token = bearer_token(authorization)
+        settings, client, store = payment_resources(request)
+        # Checkout/admin operations always revalidate Auth. Database rate limits
+        # belong only to /api/payments/*, never to data or account polling.
+        limited = request.url.path.startswith('/api/payments/')
+        if limited:
             ip = request.client.host if request.client else 'unknown'
             if await store.rpc('consume_payment_rate_limit', {'p_key': f'ip:{ip}',
                     'p_limit': settings.payments_ip_rate_limit_per_minute}) is not True:
                 raise HTTPException(429, 'Payment IP rate limit exceeded.', headers={'Retry-After': '60'})
-            if not authorization or not authorization.lower().startswith('bearer '):
-                raise HTTPException(401, 'Sign in to continue.', headers={'WWW-Authenticate': 'Bearer'})
-            token = authorization.split(' ', 1)[1].strip()
-            if not token or len(token) > 16384:
-                raise HTTPException(401, 'Invalid session.')
-            # Supabase Auth verifies signatures/expiry for both legacy HS256 and
-            # project signing keys. No decoded-but-unverified JWT fallback.
-            response = await client.get(settings.supabase_url.rstrip('/') + '/auth/v1/user', headers={
-                'Authorization': f'Bearer {token}',
-                'apikey': settings.supabase_anon_key.get_secret_value() or key})
-            if response.status_code in (401, 403):
-                raise HTTPException(401, 'Your session has expired. Sign in again.')
-            response.raise_for_status()
-            try:
-                user_id = str(UUID(response.json()['id']))
-            except (KeyError, TypeError, ValueError) as exc:
-                raise HTTPException(401, 'Invalid session.') from exc
+        user_id = await verified_user(client, settings, token)
+        if limited:
             if await store.rpc('consume_payment_rate_limit', {'p_key': f'user:{user_id}',
                     'p_limit': settings.payments_user_rate_limit_per_minute}) is not True:
                 raise HTTPException(429, 'Payment user rate limit exceeded.', headers={'Retry-After': '60'})
-            yield PaymentContext(user_id, store, settings)
+        yield PaymentContext(user_id, store, settings, client,
+                             getattr(request.app.state, 'entitlement_cache', None))
     except HTTPException:
         raise
     except (httpx.HTTPError, ValueError, TypeError) as exc:
@@ -161,8 +179,7 @@ async def submit(body: Submission, ctx: PaymentContext = Depends(payment_context
         return visible_payment(payment, ctx.user_id)
     logger.info('payment tx=%s decision=pending reason=verification_started', body.transaction_hash)
     try:
-        async with httpx.AsyncClient(timeout=ctx.settings.payments_request_timeout_seconds) as rpc_client:
-            evidence = await BasePaymentVerifier(rpc_client, ctx.settings).verify(body.transaction_hash)
+        evidence = await BasePaymentVerifier(ctx.http, ctx.settings).verify(body.transaction_hash)
         intent = None
         if evidence.status == 'verified':
             intent = await PaymentIntentService(ctx.store.client).match_transfer(
@@ -175,6 +192,8 @@ async def submit(body: Submission, ctx: PaymentContext = Depends(payment_context
                        p_block_number=evidence.block_number, p_block_timestamp=evidence.block_timestamp,
                        p_intent_id=intent['id'] if intent else None)
         payment = await ctx.store.decide(payload)
+        if payment.get('status') == 'verified' and ctx.entitlements is not None:
+            ctx.entitlements.invalidate_user(payment['user_id'])
     except BaseUnavailableError as exc:
         logger.warning('payment tx=%s decision=pending reason=%s', body.transaction_hash, str(exc))
         raise HTTPException(503, str(exc)) from exc
@@ -249,6 +268,8 @@ async def review(payment_id: UUID, body: Review, ctx: PaymentContext = Depends(p
         'p_transaction_hash': row['transaction_hash'], 'p_status': decision,
         'p_reviewed_by': ctx.user_id, 'p_review_note': body.review_note, 'p_reason': body.rejection_reason,
         'p_beneficiary': str(body.beneficiary) if decision == 'verified' else None})
+    if result.get('status') == 'verified' and ctx.entitlements is not None:
+        ctx.entitlements.invalidate_user(result['user_id'])
     logger.info('payment tx=%s decision=%s reason=admin_review actor=%s', row['transaction_hash'], result['status'], ctx.user_id)
     return result
 
@@ -295,6 +316,8 @@ async def grant_complimentary(body: ComplimentaryGrant, ctx: PaymentContext = De
     if result.get('status') != 'granted':
         raise HTTPException(409, {'no_profile': 'Beneficiary has no profile.',
             'active_pro': 'Cannot downgrade active Pro access.'}.get(result.get('status'), 'Access was not granted.'))
+    if ctx.entitlements is not None:
+        ctx.entitlements.invalidate_user(str(body.user_id))
     logger.info('complimentary_access_granted beneficiary=%s reviewed_by=%s plan=%s days=%s grant_id=%s',
         body.user_id, ctx.user_id, body.plan, body.days, result['id'])
     return result

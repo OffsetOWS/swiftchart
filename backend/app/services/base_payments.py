@@ -54,6 +54,7 @@ class BasePaymentVerifier:
             redactor = _HideRpcUrl(self.settings.base_rpc_url.get_secret_value())
             rpc_logger.addFilter(redactor)
             response = await self.client.post(self.settings.base_rpc_url.get_secret_value(),
+                timeout=self.settings.payments_request_timeout_seconds,
                 json={'jsonrpc': '2.0', 'id': self.sequence, 'method': method, 'params': params})
             response.raise_for_status()
             body = response.json()

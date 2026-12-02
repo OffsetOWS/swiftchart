@@ -149,8 +149,8 @@ The application needs a receiving address only; **no wallet seed or private key*
 | `PAYMENTS_USER_RATE_LIMIT_PER_MINUTE` | API | Current default `30` authenticated payment requests/minute |
 | `PAYMENTS_IP_RATE_LIMIT_PER_MINUTE` | API | Current default `60` payment requests/minute per real client IP |
 | `PAYMENTS_REQUEST_TIMEOUT_SECONDS` | API + Signals | Supabase/payment I/O timeout; current default `10` |
-| `API_RATE_LIMIT_PER_MINUTE` | API | Existing data limiter, current default `120` |
-| `SCANNER_RATE_LIMIT_PER_MINUTE` | API | Existing scan limiter, current default `20` |
+| `API_RATE_LIMIT_PER_MINUTE` | API | In-memory data limiter, current default `240` per verified user/path/minute (IP before verification) |
+| `SCANNER_RATE_LIMIT_PER_MINUTE` | API | In-memory scan limiter, current default `120` per verified user/path/minute (IP before verification) |
 | `PRO_PLAN_ENABLED` | API + Signals | **`false`**; no Pro quotes, Pro manual approvals or complimentary Pro grants |
 | `APP_BASE_URL` | API + Signals | Public HTTPS app origin; checkout/link/renewal denial URL source |
 | `TELEGRAM_BOT_USERNAME` | API + Signals | Signals username from BotFather, without `@`; matches token below |
@@ -170,6 +170,24 @@ Set archive/outcome release features as required by `docs/crypto_release_gate.md
 do not use this task to alter the audited trading rules. The Signals daily worker
 runs both expiry sweeps and one-per-term reminders. Entitlement is checked live,
 so expiry blocks access before the daily sweep runs.
+
+HTTP data entitlement refreshes use one process-wide keep-alive pool. Each
+cache key is the SHA-256 digest of the bearer, never the bearer itself. A grant
+lasts at most 60 seconds and ends sooner at the subscription or JWT expiry;
+negative decisions last 10 seconds. Concurrent requests share one refresh.
+Every refresh calls Supabase Auth (including its session lookup), then reads
+the authoritative profile. There is no stale-grant fallback after refresh
+failure. Session-less custom JWTs cannot grant data access. Sign-out/session
+revocation and profile changes are observed on the next refresh, within 60
+seconds; a missing bearer or an expired JWT is denied immediately. Successful
+settlement, manual approval and complimentary grants invalidate that user's
+cached profile in this process. Each API worker has its own bounded cache.
+
+Checkout/admin/account operations use the same HTTP pool but validate Auth on
+every request. The Supabase `consume_payment_rate_limit` RPC is called only on
+`/api/payments/*`. Data polling uses the in-memory limiter: cached verified users
+have individual buckets, while unknown tokens use the existing peer-IP bucket.
+Rotating forged tokens cannot create independent authenticated buckets.
 
 Circle source: <https://developers.circle.com/stablecoins/usdc-contract-addresses>.
 

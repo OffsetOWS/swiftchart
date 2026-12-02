@@ -83,21 +83,13 @@ def _analysis(*, with_trade: bool = True) -> AnalysisResponse:
 
 def _client() -> TestClient:
     """A client whose caller holds an active paid plan (no Supabase in tests)."""
-    from datetime import UTC, datetime, timedelta
-    from types import SimpleNamespace
-    from unittest.mock import AsyncMock
-
-    from app.services.payment_config import PaymentSettings
-    from app.routes.payments import PaymentContext, payment_context
-
-    profile = {"plan": "basic", "subscription_status": "active",
-               "subscription_expires_at": (datetime.now(UTC) + timedelta(days=5)).isoformat()}
-    store = SimpleNamespace(query=AsyncMock(return_value=[profile]))
+    import time
+    from app.services.entitlements import Entitlement, entitlement_context
 
     async def paid_context():
-        yield PaymentContext("paid-test-user", store, PaymentSettings(_env_file=None))
+        return Entitlement("paid-test-user", "basic", time.time()+5*86400, time.time()+3600)
 
-    app.dependency_overrides[payment_context] = paid_context
+    app.dependency_overrides[entitlement_context] = paid_context
     return TestClient(app)
 
 

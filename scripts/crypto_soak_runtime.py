@@ -170,7 +170,8 @@ from app.services import market_data, scanner, crypto_lifecycle
 from app.services import tracking_funding
 from app import main
 from scripts.crypto_soak_auth import install as install_offline_auth
-install_offline_auth(main.app, os.environ['SOAK_USER_TOKEN'], os.environ['SOAK_SERVICE_TOKEN'])
+install_offline_auth(main.app, os.environ['SOAK_USER_TOKEN'], os.environ['SOAK_SERVICE_TOKEN'],
+                     int(os.environ['SOAK_TOKEN_EXPIRES_AT']))
 factory.get_exchange = lambda _: exchange
 market_data.get_exchange = lambda _: exchange
 

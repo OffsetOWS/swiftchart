@@ -22,6 +22,7 @@ from urllib.error import HTTPError
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from scripts.crypto_soak_gate import source_identity, validate
+from scripts.crypto_soak_auth import fixture_token
 
 
 def run(args):
@@ -61,7 +62,9 @@ def run(args):
     token = secrets.token_urlsafe(32)
     env['AGENT_INTERNAL_API_TOKEN'] = token
     user_token = secrets.token_urlsafe(32)
+    user_expiry = int(time.time()) + 3600
     env['SOAK_USER_TOKEN'] = user_token
+    env['SOAK_TOKEN_EXPIRES_AT'] = str(user_expiry)
     env['SOAK_SERVICE_TOKEN'] = secrets.token_urlsafe(32)
     if getattr(args, 'agent_forex_fixtures', None):
         env['SOAK_AGENT_FOREX_FIXTURES'] = str(args.agent_forex_fixtures.resolve())
@@ -82,7 +85,7 @@ def run(args):
     def api_probe(path, timeout, kind='active', expected=200):
         t = time.monotonic()
         request = Request(f'http://127.0.0.1:{port}' + path,
-            headers={'Authorization': f'Bearer {user_token}-{kind}'} if kind != 'anonymous' else {})
+            headers={'Authorization': f'Bearer {fixture_token(user_token, kind, user_expiry)}'} if kind != 'anonymous' else {})
         try:
             with urlopen(request, timeout=timeout) as response:
                 assert response.status == expected

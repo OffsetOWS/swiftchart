@@ -260,6 +260,15 @@ def test_front_running_submitter_never_receives_owner_information(api):
     assert services.rows[0]['user_id'] == ALICE
 
 
+def test_settlement_invalidates_the_intent_owners_cache_not_the_submitters(api, monkeypatch):
+    from unittest.mock import Mock
+    client, _, _ = api
+    invalidate = Mock()
+    monkeypatch.setattr(client.app.state.entitlement_cache, 'invalidate_user', invalidate)
+    assert post(client, token='bob').json()['status'] == 'verified'
+    invalidate.assert_called_once_with(ALICE)
+
+
 def test_expired_intent_remains_matchable_by_block_time(api):
     client, services, _ = api
     services.intent['status'] = 'expired'
@@ -322,7 +331,7 @@ def test_database_rate_limits_are_per_ip_and_per_user(api, bucket):
 
 def test_untrusted_forwarded_header_is_not_used_as_rate_limit_key(api):
     client, services, _ = api
-    client.get('/api/me/plan', headers={'Authorization': 'Bearer alice', 'X-Forwarded-For': '1.2.3.4'})
+    client.get('/api/payments/submissions/me', headers={'Authorization': 'Bearer alice', 'X-Forwarded-For': '1.2.3.4'})
     keys = [body['p_key'] for request, body in services.calls if request.url.path.endswith('/consume_payment_rate_limit')]
     assert keys[0] == 'ip:testclient'
 
@@ -559,6 +568,17 @@ def test_complimentary_grant_requires_admin_and_records_actor(api):
     assert response.status_code==200 and response.json()['reviewed_by']==ADMIN
     payload=[b for r,b in services.calls if r.url.path.endswith('/grant_complimentary_access')][0]
     assert payload=={'p_user_id':ALICE,'p_plan':'pro','p_days':7,'p_note':'Launch access','p_reviewed_by':ADMIN}
+
+
+def test_complimentary_grant_invalidates_the_beneficiary_cache(api, monkeypatch):
+    from unittest.mock import Mock
+    client, _, _ = api
+    invalidate = Mock()
+    monkeypatch.setattr(client.app.state.entitlement_cache, 'invalidate_user', invalidate)
+    response = client.post('/api/payments/admin/complimentary', headers={'Authorization':'Bearer admin'},
+        json={'user_id':ALICE,'plan':'basic','days':7,'note':'Approved launch access'})
+    assert response.status_code == 200
+    invalidate.assert_called_once_with(ALICE)
 
 
 @pytest.mark.parametrize('change',[{'note':''},{'note':'   '},{'days':0},{'days':366},{'plan':'lifetime'}])
