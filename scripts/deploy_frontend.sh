@@ -59,7 +59,10 @@ if [ "$TARGET" = preview ]; then
 import {readFileSync} from 'node:fs';
 const result=JSON.parse(readFileSync(process.argv[2]));
 if(result.status!=='ok' || result.deployment?.readyState!=='READY' || !result.deployment?.url) throw new Error('Vercel did not return a ready preview.');
-console.log(JSON.stringify({environment:'preview',url:`https://${result.deployment.url}`,id:result.deployment.id}));
+const value=result.deployment.url;
+const url=new URL(value.startsWith('https://')?value:`https://${value}`);
+if(url.protocol!=='https:' || !url.hostname.endsWith('.vercel.app')) throw new Error('Expected an HTTPS Vercel preview URL.');
+console.log(JSON.stringify({environment:'preview',url:url.origin,id:result.deployment.id}));
 JS
   exit 0
 fi
