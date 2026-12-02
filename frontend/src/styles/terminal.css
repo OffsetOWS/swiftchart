@@ -1460,16 +1460,17 @@ main.auth-shell.auth-graphite .auth-brand {
 }
 
 
-/* Trade details stay in a half-height sheet above the current screen. */
+/* Compact trade sheet: keep every detail in view before requiring a scroll. */
 .graphite-app .trade-sheet {
   position: fixed;
   inset: auto 0 0;
   box-sizing: border-box;
   width: min(100%, 620px);
   max-width: 100%;
-  height: 50vh;
-  height: 50dvh;
-  max-height: none;
+  height: auto;
+  min-height: 50vh;
+  min-height: 50dvh;
+  max-height: calc(100dvh - 20px);
   margin: 0 auto;
   padding: 0;
   overflow: hidden;
@@ -1492,8 +1493,8 @@ main.auth-shell.auth-graphite .auth-brand {
 .graphite-app .trade-sheet-handle {
   flex: none;
   width: 36px;
-  height: 4px;
-  margin: 10px auto 0;
+  height: 3px;
+  margin: 8px auto 0;
   border-radius: 4px;
   background: var(--tm-line-strong);
 }
@@ -1501,19 +1502,19 @@ main.auth-shell.auth-graphite .auth-brand {
 .graphite-app .trade-sheet .graphite-detail-screen {
   width: 100%;
   min-height: 0;
-  padding-top: 0;
+  padding: 0 12px max(12px, env(safe-area-inset-bottom));
   touch-action: pan-y;
 }
 
 .graphite-app .trade-sheet .sd-top {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  padding: 12px 0;
+  position: static;
+  padding: 6px 0;
   background: var(--tm-bg);
 }
 
 .graphite-app .trade-sheet .graphite-detail.sd-wrap {
+  width: 100%;
+  gap: 8px;
   padding-bottom: 0;
 }
 
@@ -1525,3 +1526,50 @@ main.auth-shell.auth-graphite .auth-brand {
   outline: 2px solid var(--tm-ink);
   outline-offset: 2px;
 }
+
+/* Scope density to the popup; keep all prices, explanations and facts. */
+.graphite-app .trade-sheet .sd-top { gap: 8px; }
+.graphite-app .trade-sheet .sd-back { width: 32px; height: 32px; }
+.graphite-app .trade-sheet .sd-top .instrument-logo {
+  --instrument-logo-size: 30px !important;
+  width: 30px;
+  height: 30px;
+}
+.graphite-app .trade-sheet .sd-title h1 { font-size: 18px; }
+.graphite-app .trade-sheet .sd-title p { gap: 5px; margin-top: 3px; font-size: 11px; }
+.graphite-app .trade-sheet .sd-side { padding: 0; background: none; }
+.graphite-app .trade-sheet .sd-ladder { padding: 8px 10px; border-radius: 12px; }
+.graphite-app .trade-sheet .sd-ladder-head { gap: 8px; margin-bottom: 6px; align-items: center; }
+.graphite-app .trade-sheet .sd-ladder-head > div { gap: 2px; }
+.graphite-app .trade-sheet .sd-eyebrow { font-size: 11px; }
+.graphite-app .trade-sheet .sd-price { font-size: 22px; }
+.graphite-app .trade-sheet .sd-status { padding: 4px 7px; font-size: 10px; }
+.graphite-app .trade-sheet .sd-row {
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  min-height: 28px;
+  gap: 6px;
+  padding: 4px 0;
+}
+.graphite-app .trade-sheet .sd-node { width: 10px; height: 10px; border-width: 1px; }
+.graphite-app .trade-sheet .sd-node svg { width: 8px; height: 8px; }
+.graphite-app .trade-sheet .sd-rows::before { left: 4px; top: 14px; bottom: 14px; width: 1px; }
+.graphite-app .trade-sheet .sd-row.is-now { margin: 0; padding-inline: 0; border-radius: 6px; }
+.graphite-app .trade-sheet .sd-row-label,
+.graphite-app .trade-sheet .sd-row-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.graphite-app .trade-sheet .sd-row-value { justify-content: flex-end; }
+.graphite-app .trade-sheet .sd-row-label strong,
+.graphite-app .trade-sheet .sd-row-value b { font-size: 12px; }
+.graphite-app .trade-sheet .sd-row-label span,
+.graphite-app .trade-sheet .sd-row-value span { font-size: 10px; }
+.graphite-app .trade-sheet .sd-note { gap: 4px; padding-top: 8px; }
+.graphite-app .trade-sheet .sd-note p { font-size: 12px; line-height: 1.4; }
+.graphite-app .trade-sheet .sd-note .sd-invalidation { border: 0; padding-top: 0; font-size: 11px; }
+.graphite-app .trade-sheet .sd-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.graphite-app .trade-sheet .sd-facts > div { gap: 3px; padding: 6px; }
+.graphite-app .trade-sheet .sd-facts > div:first-child { padding-left: 0; }
+.graphite-app .trade-sheet .sd-facts .sd-facts-wide { grid-column: auto; border-left: 1px solid var(--tm-line); }
+.graphite-app .trade-sheet .sd-facts dt { font-size: 10px; }
+.graphite-app .trade-sheet .sd-facts dd { font-size: 11px; overflow-wrap: anywhere; }
+.graphite-app .trade-sheet .sd-facts dd small { font-size: 10px; }
+.graphite-app .trade-sheet .sd-actions { position: static; margin: 0; padding: 0; background: none; }
+.graphite-app .trade-sheet .sd-actions button { min-height: 36px; font-size: 13px; border-radius: 10px; }
