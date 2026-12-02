@@ -11,6 +11,8 @@ import {
   Info,
   LogOut,
   MessageCircle,
+  Moon,
+  Sun,
   ScanLine,
   Search,
   Settings,
@@ -395,6 +397,8 @@ function GraphiteHeader({
   notificationPriority = "",
   notificationsOpen = false,
   btc = null,
+  theme = "dark",
+  onToggleTheme,
 }) {
   const countLabel = unreadCount > 99 ? "99+" : String(unreadCount);
   return (
@@ -407,6 +411,15 @@ function GraphiteHeader({
       </div>
       <div className="graphite-header-actions">
         {showMarketToggle ? <MarketToggle activeMarket={activeMarket} onChange={onMarketChange} /> : <BtcTicker btc={btc} />}
+        <button
+          type="button"
+          className="graphite-theme-button"
+          onClick={onToggleTheme}
+          aria-label={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+          title={theme === "light" ? "Switch to dark mode" : "Switch to light mode"}
+        >
+          {theme === "light" ? <Moon size={17} aria-hidden="true" /> : <Sun size={17} aria-hidden="true" />}
+        </button>
         <button
           type="button"
           className="graphite-alert-button"
@@ -1838,6 +1851,8 @@ export default function MobileDemo({
             notificationPriority={notificationCenter.priorityIndicator}
             notificationsOpen={notificationsOpen}
             btc={btcMarket}
+            theme={preferences.appearance.theme}
+            onToggleTheme={() => preferencesController.updateSection("appearance", { theme: preferences.appearance.theme === "light" ? "dark" : "light" })}
           />
           {notificationsOpen ? (
             <div

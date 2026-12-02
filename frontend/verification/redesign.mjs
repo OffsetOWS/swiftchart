@@ -33,8 +33,9 @@ async function scenario(width,name,options,check) {
   const context=await browser.newContext({viewport:{width,height:width<600?844:1000},reducedMotion:'reduce'});
   const writes=[];const errors=[];let releaseHistory;
   const slowHistory=new Promise((r)=>{releaseHistory=r;});
-  await context.addInitScript(({signedIn,auth,user})=>{
-    sessionStorage.setItem('swiftchart.appSplashSeen.v1','true');
+  await context.addInitScript(({signedIn,auth,user,theme,showSplash})=>{
+    if(!showSplash)sessionStorage.setItem('swiftchart.appSplashSeen.v1','true');
+    if(theme)localStorage.setItem(`swiftchart.preferences.v1:${signedIn?user.id:'guest'}`,JSON.stringify({appearance:{theme}}));
     localStorage.setItem('swiftchart.activeMarket','crypto');
     if(signedIn){
       const ref=new URL(auth.VITE_SUPABASE_URL).hostname.split('.')[0];
@@ -42,7 +43,7 @@ async function scenario(width,name,options,check) {
       const token=enc({alg:'HS256'})+'.'+enc({sub:user.id,exp:Math.floor(Date.now()/1000)+3600})+'.fixture';
       localStorage.setItem(`sb-${ref}-auth-token`,JSON.stringify({access_token:token,refresh_token:'isolated-layout-fixture',token_type:'bearer',expires_in:3600,expires_at:Math.floor(Date.now()/1000)+3600,user}));
     }
-  },{signedIn:options.signedIn,auth,user});
+  },{signedIn:options.signedIn,theme:options.theme,showSplash:options.showSplash,auth,user});
   await context.route('https://*.supabase.co/**',async(route)=>{
     const req=route.request(),url=new URL(req.url());let value=[];
     if(url.pathname.includes('/auth/v1/'))value={user,...user};
@@ -81,6 +82,10 @@ async function scenario(width,name,options,check) {
     await page.screenshot({path:resolve(outputDir,`${width}-${name}.png`),fullPage:true});
     results.push({width,name,passed:true,productionApiWrites:0});
     console.log(`passed ${width} ${name}`);
+  } catch(error) {
+    await writeFile(resolve(outputDir,`${width}-${name}-failure.json`),JSON.stringify({url:page.url(),errors,text:await page.locator('body').innerText()},null,2),{mode:0o600});
+    await page.screenshot({path:resolve(outputDir,`${width}-${name}-failure.png`),fullPage:true});
+    throw error;
   } finally {releaseHistory();await context.close();}
 }
 try {
@@ -182,6 +187,75 @@ try {
     const recent=page.getByRole('region',{name:'Closed recently',exact:true});
     assert.ok(await recent.getByText(closed.records[0].symbol.replace(/USDT$/, ''),{exact:true}).isVisible());
     assert.ok(!page.url().includes('/login'));
+  });
+  async function assertLight(page) {
+    await page.locator('.graphite-app.is-light').waitFor();
+    const colors=await page.evaluate(()=>({
+      app:getComputedStyle(document.querySelector('.graphite-app')).backgroundColor,
+      frame:getComputedStyle(document.querySelector('.app-view')).backgroundColor,
+      body:getComputedStyle(document.body).backgroundColor,
+      brand:getComputedStyle(document.querySelector('.graphite-brand span')).color,
+    }));
+    assert.deepEqual(colors,{app:'rgb(255, 255, 255)',frame:'rgb(255, 255, 255)',body:'rgb(255, 255, 255)',brand:'rgb(17, 17, 17)'});
+  }
+  for(const width of [1440,390,320]) {
+    await scenario(width,'light-home-toggle',{},async(page)=>{
+      await page.goto(base+'/app/home');
+      await page.getByRole('button',{name:'Switch to light mode',exact:true}).click();
+      await assertLight(page);
+      await page.reload();
+      await assertLight(page);
+      await page.locator('.tm-ticker-price').waitFor();
+      assert.ok(await page.getByRole('button',{name:'Switch to dark mode',exact:true}).isVisible());
+    });
+    await scenario(width,'light-trade-details',{theme:'light',missingDetail:true},async(page)=>{
+      await page.goto(base+'/app/scan?detail='+encodeURIComponent(sample.symbol));
+      await page.getByRole('dialog',{name:sample.symbol+' trade analysis'}).waitFor({timeout:8000});
+      await assertLight(page);
+      const sheet=page.locator('.trade-sheet');
+      assert.equal(await sheet.evaluate((element)=>getComputedStyle(element).backgroundColor),'rgb(255, 255, 255)');
+      const scroll=page.locator('.graphite-detail-screen');
+      assert.ok(await scroll.evaluate((element)=>element.scrollHeight<=element.clientHeight+1),'Complete white trade sheet needs no scroll');
+      if(signalCandles.length)await page.waitForFunction(()=>document.querySelector('.sd-price')?.textContent!=='—');
+    });
+    await scenario(width,'light-notifications',{theme:'light'},async(page)=>{
+      await page.goto(base+'/app/home');
+      await page.getByRole('button',{name:/^Notifications/}).click();
+      await page.getByRole('dialog',{name:'Notifications',exact:true}).waitFor();
+      await assertLight(page);
+      assert.equal(await page.locator('.notification-popover').evaluate((element)=>getComputedStyle(element).backgroundColor),'rgb(255, 255, 255)');
+    });
+  }
+  for(const width of [1440,390])for(const [name,path,heading] of [
+    ['history','/app/history','History'],['account','/app/account',null],
+    ['appearance','/app/account?view=settings-appearance','Appearance'],['support','/app/account?view=support','Support'],
+  ])await scenario(width,'light-'+name,{theme:'light',signedIn:true},async(page)=>{
+    await page.goto(base+path);
+    await assertLight(page);
+    if(heading)await page.getByRole('heading',{name:heading,exact:true}).waitFor();
+    else await page.getByRole('button',{name:'Settings',exact:true}).waitFor();
+    if(name==='appearance') {
+      assert.ok((await page.getByRole('button',{name:'Light',exact:true}).getAttribute('class')).includes('active'));
+      await page.getByRole('button',{name:'Dark',exact:true}).click();
+      await page.locator('.graphite-app:not(.is-light)').waitFor();
+      await page.getByRole('button',{name:'Light',exact:true}).click();
+      await assertLight(page);
+      const switches=await page.getByRole('switch').all();
+      for(const control of switches) {
+        const bounds=await control.boundingBox();
+        assert.ok(bounds.x+bounds.width<=width-12,'Appearance controls remain within the screen');
+      }
+      const edges=await Promise.all(switches.map(async(control)=>{const b=await control.boundingBox();return b.x+b.width;}));
+      assert.ok(Math.max(...edges)-Math.min(...edges)<1,'Appearance switches align');
+    }
+    if(name==='history')await page.getByRole('heading',{name:'Closed recently',exact:true}).waitFor();
+  });
+  await scenario(390,'light-loading-screen',{theme:'light',showSplash:true},async(page)=>{
+    await page.goto(base+'/app/home');
+    await assertLight(page);
+    const splash=page.getByRole('region',{name:'SwiftChart application loading',exact:true});
+    await splash.waitFor();
+    assert.equal(await splash.evaluate((element)=>getComputedStyle(element).backgroundColor),'rgb(255, 255, 255)');
   });
   await writeFile(resolve(outputDir,'results.json'),JSON.stringify({mode:'captured-live-GETs; isolated auth/history layout fixtures',results},null,2),{mode:0o600});
   console.log(JSON.stringify({passed:results.length,output:outputDir}));

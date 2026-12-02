@@ -31,31 +31,43 @@
 }
 
 .graphite-app.is-light {
+  color-scheme: light;
   --tm-ink: #111111;
   --tm-soft: #3d3d3d;
-  --tm-muted: #6e6e6e;
-  --tm-faint: #9c9c9c;
-  --tm-line: #e4e4e2;
-  --tm-line-strong: #d2d2cf;
-  --tm-up: #0f9d63;
-  --tm-down: #d93a44;
-  --tm-bg: #f7f7f5;
-  --tm-surface: #ffffff;
+  --tm-muted: #666666;
+  --tm-faint: #888888;
+  --tm-line: #e8e8e8;
+  --tm-line-strong: #d4d4d4;
+  --tm-up: #087f4e;
+  --tm-down: #c62836;
+  --tm-bg: #ffffff;
+  --tm-surface: #f7f7f7;
   --tm-raised: #ffffff;
-  --tm-hover: #ececea;
-  --tm-row-line: #ececea;
+  --tm-hover: #eeeeee;
+  --tm-row-line: #eeeeee;
   --tm-on-ink: #ffffff;
-  --tm-nav-bg: rgba(255, 255, 255, 0.92);
-  --tm-shadow: rgba(0, 0, 0, 0.12);
-  --graphite-teal: #111111;
-  --graphite-on-accent: #ffffff;
-  --graphite-bg: #f7f7f5;
-  --graphite-panel: #ffffff;
+  --tm-nav-bg: rgba(255, 255, 255, 0.96);
+  --tm-shadow: rgba(0, 0, 0, 0.08);
+  --graphite-ink: var(--tm-ink);
+  --graphite-soft: var(--tm-soft);
+  --graphite-muted: var(--tm-muted);
+  --graphite-line: var(--tm-line);
+  --graphite-line-strong: var(--tm-line-strong);
+  --graphite-profit: var(--tm-up);
+  --graphite-loss: var(--tm-down);
+  --graphite-teal: var(--tm-ink);
+  --graphite-on-accent: var(--tm-on-ink);
+  --graphite-bg: var(--tm-bg);
+  --graphite-panel: var(--tm-surface);
+  --graphite-panel-2: var(--tm-hover);
+  --graphite-raised: var(--tm-raised);
+  --graphite-shadow: 0 18px 46px var(--tm-shadow);
+  background: var(--tm-bg);
 }
 
-.graphite-app.is-light,
 .app-view.mobile-only-app:has(.graphite-app.is-light) {
-  background: var(--tm-bg);
+  color-scheme: light;
+  background: #ffffff;
 }
 
 .graphite-app,
@@ -67,6 +79,7 @@
 }
 
 .graphite-app {
+  color-scheme: dark;
   --graphite-ink: var(--tm-ink);
   --graphite-soft: var(--tm-soft);
   --graphite-muted: var(--tm-muted);
@@ -1411,7 +1424,8 @@
 }
 
 body:has(.graphite-app.is-light) {
-  background: #f7f7f5;
+  color-scheme: light;
+  background: #ffffff;
 }
 
 .graphite-app.is-light .sd-ladder {
@@ -1573,3 +1587,82 @@ main.auth-shell.auth-graphite .auth-brand {
 .graphite-app .trade-sheet .sd-facts dd small { font-size: 10px; }
 .graphite-app .trade-sheet .sd-actions { position: static; margin: 0; padding: 0; background: none; }
 .graphite-app .trade-sheet .sd-actions button { min-height: 36px; font-size: 13px; border-radius: 10px; }
+
+
+/* Light mode follows the same monochrome surfaces as the terminal redesign. */
+.graphite-app .graphite-header-actions { gap: 8px; }
+.graphite-app .graphite-theme-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--tm-line-strong);
+  border-radius: 50%;
+  color: var(--tm-ink);
+  background: transparent;
+  cursor: pointer;
+}
+.graphite-app .graphite-theme-button:focus-visible { outline: 2px solid var(--tm-ink); outline-offset: 3px; }
+.graphite-app.is-light .graphite-profile,
+.graphite-app.is-light .graphite-settings,
+.graphite-app.is-light .settings-group > div,
+.graphite-app.is-light .settings-copy-block,
+.graphite-app.is-light .documentation-list article,
+.graphite-app.is-light .support-telegram-card {
+  background: transparent;
+  box-shadow: none;
+}
+.graphite-app.is-light .graphite-nav {
+  background: var(--tm-nav-bg);
+  border-color: var(--tm-line-strong);
+  box-shadow: 0 -12px 40px var(--tm-shadow);
+}
+.graphite-app.is-light .graphite-nav::before { background: var(--tm-hover); }
+.graphite-app.is-light .graphite-alert-button,
+.graphite-app.is-light .graphite-avatar,
+.graphite-app.is-light .settings-row-icon { color: var(--tm-ink); background: var(--tm-surface); }
+.graphite-app.is-light input,
+.graphite-app.is-light select,
+.graphite-app.is-light textarea,
+.graphite-app.is-light .graphite-search { background: var(--tm-surface); }
+.graphite-app.is-light .graphite-filters label { background: transparent; }
+.graphite-app.is-light .instrument-logo { color: var(--tm-ink); border-color: var(--tm-line-strong); background: var(--tm-hover); box-shadow: none; }
+.graphite-app.is-light .notification-popover {
+  --notification-bg: var(--tm-bg);
+  --notification-panel: var(--tm-surface);
+  --notification-line: var(--tm-line);
+  --notification-ink: var(--tm-ink);
+  --notification-soft: var(--tm-soft);
+  --notification-muted: var(--tm-muted);
+  --notification-accent: var(--tm-ink);
+  background: var(--tm-raised);
+  box-shadow: 0 24px 60px var(--tm-shadow);
+}
+.graphite-app.is-light .notification-popover .notification-center-header,
+.graphite-app.is-light .notification-popover .notification-asset { background: var(--tm-raised); }
+.graphite-app.is-light .settings-switch { background: var(--tm-hover); border-color: var(--tm-line-strong); }
+.graphite-app.is-light .settings-switch.on { background: var(--tm-ink); border-color: var(--tm-ink); }
+.graphite-app.is-light .settings-switch.on i { background: var(--tm-on-ink); }
+.graphite-app.is-light .app-splash-screen { color: var(--tm-ink); background: var(--tm-bg); }
+.graphite-app.is-light .app-splash-screen::before { background: none; }
+.graphite-app.is-light .app-splash-flow { background: rgba(0, 0, 0, 0.025); }
+.graphite-app.is-light .app-splash-logo-shell img { filter: invert(1); }
+.graphite-app.is-light .app-splash-loading-text { color: var(--tm-muted); }
+.graphite-app.is-light .app-splash-bars span { background: var(--tm-line); box-shadow: none; }
+.graphite-app.is-light .app-splash-bars span:first-child { background: var(--tm-ink); }
+.graphite-app.is-light .sd-row.is-now .sd-node { animation: none; }
+
+@media (max-width: 380px) {
+  .graphite-app .graphite-header-actions { gap: 6px; }
+  .graphite-app .graphite-theme-button,
+  .graphite-app .graphite-alert-button { width: 32px; height: 32px; }
+  .graphite-app .graphite-brand span { font-size: 17px; }
+  .graphite-app .tm-ticker { gap: 4px; font-size: 10px; }
+}
+
+/* Keep trailing switches aligned even when a settings row has no icon. */
+.graphite-app .settings-row:has(> .settings-switch) { grid-template-columns: minmax(0, 1fr) 44px; }
+.graphite-app .settings-row:has(> .settings-row-icon):has(> .settings-switch) { grid-template-columns: auto minmax(0, 1fr) 44px; }
+.graphite-app .settings-row > .settings-switch { justify-self: end; }
