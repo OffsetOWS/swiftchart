@@ -66,6 +66,7 @@ function hasSeenAppSplash() {
 
 
 function formatTradePrice(value) {
+  if (value === undefined || value === null || value === "") return "—";
   const numeric = Number(String(value ?? "").replace(/,/g, ""));
   if (!Number.isFinite(numeric)) return String(value ?? "-");
 
@@ -110,8 +111,8 @@ function normalizeIdea(idea, index) {
     thesis: idea?.reason || "This setup passed SwiftChart's live confirmation checks.",
     exchange: idea?.exchange,
     status: idea?.status || "Open",
-    entryLow: entryZone[0] !== undefined ? Number(entryZone[0]) : undefined,
-    entryHigh: entryZone[1] !== undefined ? Number(entryZone[1]) : entryZone[0] !== undefined ? Number(entryZone[0]) : undefined,
+    entryLow: entryZone[0] != null && entryZone[0] !== "" ? Number(entryZone[0]) : undefined,
+    entryHigh: entryZone[1] != null && entryZone[1] !== "" ? Number(entryZone[1]) : entryZone[0] != null && entryZone[0] !== "" ? Number(entryZone[0]) : undefined,
     latestPrice: latestPrice === null ? null : Number(latestPrice),
     latestPriceAt: idea?.latest_price_at ?? idea?.current_price_at ?? idea?.updated_at ?? null,
   };
@@ -148,6 +149,7 @@ function normalizeActiveCryptoTrade(trade, index = 0) {
   const lifecycleStatus = cryptoLifecycleStatus({ ...trade, lifecycle_status: trade.status });
   return {
     ...normalizeIdea({
+      ...trade,
       symbol: trade.symbol,
       direction: /short|sell/i.test(trade.direction) ? "Short" : "Long",
       timeframe: trade.timeframe,
@@ -440,7 +442,9 @@ function HomeScreen({ signals, activeSignals, onSelect, onViewAll, onViewHistory
         </div>
         <div className="market-pair-list">
           {opportunitySignals.slice(0, 4).map((signal) => <MarketSignalRow key={`${signal.symbol}-${signal.timeframe}-home`} signal={signal} onSelect={onSelect} />)}
-          {!opportunitySignals.length && !(loading && !lastScanAt) ? (
+          {scanMeta?.unavailable ? (
+            <GraphiteStateCard eyebrow="Market data" title="Live data is temporarily unavailable" message="Your last loaded signals stay visible. Try refreshing in a moment." />
+          ) : !opportunitySignals.length && !(loading && !lastScanAt) ? (
             <ScanStatusCard lastScanAt={lastScanAt} refreshing={scanMeta?.refreshing} telegramUrl={TELEGRAM_BOT_URL} />
           ) : null}
         </div>
@@ -1336,23 +1340,27 @@ export default function MobileDemo({
           setSelectedSignal(normalizeSavedTrade(freshTrade));
           return;
         }
-        if (selectedSignal.rawIdea?.history_trade_id) {
-          const fresh = await getTradeHistoryDetail(selectedSignal.rawIdea.history_trade_id);
-          if (cancelled) return;
-          setSelectedSignal((current) => current?.id === selectedSignal.id
-            ? { ...normalizeActiveCryptoTrade(fresh), latestPrice: current.latestPrice, latestPriceAt: current.latestPriceAt }
-            : current);
-        }
-        const candles = await getCandles({
+        const detailRequest = selectedSignal.rawIdea?.history_trade_id
+          ? getTradeHistoryDetail(selectedSignal.rawIdea.history_trade_id).then((fresh) => {
+            if (cancelled) return;
+            setSelectedSignal((current) => current?.id === selectedSignal.id
+              ? { ...normalizeActiveCryptoTrade(fresh), latestPrice: current.latestPrice, latestPriceAt: current.latestPriceAt }
+              : current);
+          })
+          : Promise.resolve();
+        const priceRequest = getCandles({
           exchange: selectedSignal.exchange || "hyperliquid",
           symbol: selectedSignal.symbol,
           timeframe: selectedSignal.timeframe || "4h",
+        }).then((candles) => {
+          const latest = candles?.[candles.length - 1];
+          if (cancelled || !latest) return;
+          setSelectedSignal((current) => current?.market === MARKET_TYPES.crypto && current?.symbol === selectedSignal.symbol
+            ? { ...current, latestPrice: Number(latest.close), latestPriceAt: latest.timestamp }
+            : current);
         });
-        const latest = candles?.[candles.length - 1];
-        if (cancelled || !latest) return;
-        setSelectedSignal((current) => current?.market === MARKET_TYPES.crypto && current?.symbol === selectedSignal.symbol
-          ? { ...current, latestPrice: Number(latest.close), latestPriceAt: latest.timestamp }
-          : current);
+        // Keep live prices moving even if the older history-detail API stalls.
+        await Promise.allSettled([detailRequest, priceRequest]);
       } catch {
         // Keep the last verified crypto price and lifecycle visible during transient failures.
       }

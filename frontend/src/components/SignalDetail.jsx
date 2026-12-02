@@ -72,7 +72,7 @@ export function SignalFacts({ rr, validity, regime, result = null }) {
       {result ? (
         <div><dt>Result</dt><dd>{result.r || result.label}{result.r ? <small>{result.label}</small> : null}</dd></div>
       ) : (
-        <div><dt>Valid until</dt><dd>{validity ? validity.when : "48h from entry"}{validity ? <small>{validity.left}</small> : null}</dd></div>
+          <div><dt>Valid until</dt><dd>{validity ? validity.when : "Unavailable"}{validity ? <small>{validity.left}</small> : null}</dd></div>
       )}
       {regime ? <div className="sd-facts-wide"><dt>Market regime</dt><dd>{regime}</dd></div> : null}
     </dl>
@@ -85,7 +85,7 @@ export function AnalystNote({ text, invalidation }) {
       <span id="sd-note-title" className="sd-eyebrow">Why this trade</span>
       {text ? <p>{text}</p> : null}
       {invalidation ? (
-        <p className="sd-invalidation"><strong>Invalidated if</strong> {invalidation}</p>
+        <p className="sd-invalidation"><strong>Invalidated if</strong> {String(invalidation).replace(/^(?:invalidated|invalid)\s+if\s*/i, "")}</p>
       ) : null}
     </section>
   );

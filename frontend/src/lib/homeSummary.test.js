@@ -34,3 +34,18 @@ test("R values and recency format cleanly", () => {
   assert.equal(timeAgo("2026-11-26T09:00:00Z", now), "3h ago");
   assert.equal(timeAgo("2026-11-24T12:00:00Z", now), "2d ago");
 });
+
+test("missing or null regime fields stay unknown instead of becoming zero", () => {
+  assert.equal(regimeFromScanStats({ global_regime_score: null }).key, "unknown");
+  assert.equal(regimeFromScanStats({ global_regime_score: 30, breadth_above_ma_pct: null }).breadth, null);
+});
+
+test("older history responses preserve unknown R and prefer before-cost results", () => {
+  const rows = normalizeOutcomes([
+    { id: 1, result: "LOSS", gross_r_multiple: null, pnl_r_multiple: null },
+    { id: 2, result: "WIN", gross_r_multiple: 2, pnl_r_multiple: 1.8 },
+  ]);
+  assert.equal(rows.find((row) => row.id === 1).r, null);
+  assert.equal(rows.find((row) => row.id === 2).r, 2);
+  assert.deepEqual(normalizeOutcomes(null), []);
+});

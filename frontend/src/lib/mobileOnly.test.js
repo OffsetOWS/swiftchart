@@ -77,9 +77,12 @@ test("the canonical mobile UI remains visible on desktop-width viewports", () =>
   );
 });
 
-test("frontend deployments advance and verify the public custom domain", () => {
-  assert.match(deployScript, /--prod --yes --json/);
-  assert.match(deployScript, /DEPLOYMENT_URL=[\s\S]*?result\.deployment\.url/);
+test("frontend deployments default to protected preview and gate custom-domain promotion", () => {
+  assert.match(deployScript, /TARGET="\$\{1:-preview\}"/);
+  assert.match(deployScript, /vercel deploy --environment preview/);
+  assert.match(deployScript, /APPROVED_FRONTEND_PRODUCTION_SHA/);
+  assert.match(deployScript, /vercel promote "\$DEPLOYMENT_URL"/);
+  assert.doesNotMatch(deployScript, /vercel --prod/);
   assert.match(deployScript, /vercel alias set[\s\\\n]*"\$DEPLOYMENT_URL"[\s\\\n]*swiftchart\.xyz/);
   assert.match(deployScript, /PUBLIC_RELEASE=.*swiftchart\.xyz\/release\.json/);
   assert.deepEqual(vercelConfig.headers, [

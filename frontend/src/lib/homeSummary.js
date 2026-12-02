@@ -2,15 +2,21 @@
 
 const CLOSED_RESULTS = new Set(["WIN", "PARTIAL_WIN", "PARTIAL_LOSS", "LOSS", "BREAK_EVEN"]);
 
+function finiteNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
 export function regimeFromScanStats(scanStats) {
-  const score = Number(scanStats?.global_regime_score);
-  const breadth = Number(scanStats?.breadth_above_ma_pct);
-  const hasBreadth = Number.isFinite(breadth);
-  if (!Number.isFinite(score)) {
+  const score = finiteNumber(scanStats?.global_regime_score);
+  const breadth = finiteNumber(scanStats?.breadth_above_ma_pct);
+  const hasBreadth = breadth !== null;
+  if (score === null) {
     return {
       key: "unknown",
-      label: "Reading the market",
-      summary: "The first scan is still running. The read shows up as soon as it finishes.",
+      label: "Market read unavailable",
+      summary: "The market-wide read is unavailable. Signals appear below when they qualify.",
       position: null,
       breadth: hasBreadth ? Math.round(breadth) : null,
     };
@@ -66,10 +72,10 @@ function outcomeEvent(record) {
 }
 
 export function normalizeOutcomes(records = [], limit = 5) {
-  return records
+  return (Array.isArray(records) ? records : [])
     .filter((record) => CLOSED_RESULTS.has(String(record?.result || "").toUpperCase()))
     .map((record) => {
-      const rValue = Number(record.pnl_r_multiple ?? record.gross_r_multiple);
+      const rValue = finiteNumber(record.gross_r_multiple) ?? finiteNumber(record.pnl_r_multiple);
       const closedAt = record.closed_at || record.sl_hit_at || record.tp2_hit_at || record.tp1_hit_at || record.outcome_checked_at;
       const direction = /short|sell/i.test(String(record.direction || "")) ? "short" : "long";
       return {
@@ -77,7 +83,7 @@ export function normalizeOutcomes(records = [], limit = 5) {
         symbol: String(record.symbol || "").replace(/USDT$|USD$|-PERP$/i, ""),
         direction,
         event: outcomeEvent(record),
-        r: Number.isFinite(rValue) ? rValue : null,
+        r: rValue,
         closedAt,
       };
     })

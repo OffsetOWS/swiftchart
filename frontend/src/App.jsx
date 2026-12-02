@@ -69,32 +69,35 @@ export default function App() {
     if (!silent && topIdeas.length === 0 && pendingSetups.length === 0) setLoadingTopIdeas(true);
     try {
       if (manual) await refreshTopIdeasCache({ exchange: "all", timeframe: "4h" });
-      const [ideasResult, activeResult, historyResult, btcResult] = await Promise.allSettled([
-        getTopIdeas({ exchange: "all", timeframe: "4h" }),
-        getActiveCryptoTrades("all"),
-        getTradeHistory({ limit: 40, sort: "desc" }),
-        getCandles({ exchange: "hyperliquid", symbol: "BTCUSDT", timeframe: "1h" }),
-      ]);
-      if (btcResult.status === "fulfilled") {
-        const summary = summariseBtcCandles(btcResult.value);
-        if (summary) setBtcMarket(summary);
-      }
-      if (ideasResult.status === "fulfilled") {
-        const value = ideasResult.value || {};
+      // A slow optional history/active-trades response must not hold the scan
+      // and ticker behind a 30-second Promise.allSettled barrier.
+      const ideasRequest = getTopIdeas({ exchange: "all", timeframe: "4h" }).then((result) => {
+        const value = result || {};
         setTopIdeas(value.ideas || []);
         setPendingSetups(value.pending_setups || []);
         setScanMeta({
           scanStats: value.scan_stats || null,
           lastScanAt: value.last_refresh_finished_at || null,
           refreshing: Boolean(value.refresh_in_progress),
+          unavailable: false,
         });
-      }
-      if (historyResult.status === "fulfilled") {
-        setRecentOutcomes(normalizeOutcomes(historyResult.value?.records || []));
-      }
-      if (activeResult.status === "fulfilled") {
-        setActiveCryptoTrades(activeResult.value.trades || []);
-      }
+      }).catch((error) => {
+        setScanMeta((current) => ({ ...current, unavailable: true }));
+        throw error;
+      }).finally(() => setLoadingTopIdeas(false));
+      const activeRequest = getActiveCryptoTrades("all").then((value) => {
+        setActiveCryptoTrades(Array.isArray(value) ? value : value?.trades || []);
+      });
+      const historyRequest = getTradeHistory({ limit: 40, sort: "desc" }).then((value) => {
+        setRecentOutcomes(normalizeOutcomes(Array.isArray(value) ? value : value?.records || []));
+      });
+      const btcRequest = getCandles({ exchange: "hyperliquid", symbol: "BTCUSDT", timeframe: "1h" }).then((value) => {
+        const summary = summariseBtcCandles(value);
+        if (summary) setBtcMarket(summary);
+      });
+      const [ideasResult, activeResult] = await Promise.allSettled([
+        ideasRequest, activeRequest, historyRequest, btcRequest,
+      ]);
       return ideasResult.status === "fulfilled" || activeResult.status === "fulfilled";
     } catch {
       return false;
