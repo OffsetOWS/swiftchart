@@ -77,3 +77,6 @@ exports/
 
 agent/.runtime/
 agent/.hermes/
+
+# Private operational announcement ledgers (never version recipient identities).
+.paid-plan-announcement*.json

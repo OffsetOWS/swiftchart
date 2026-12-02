@@ -1,3 +1,4 @@
+import { supabase } from "./supabase.js";
 const configuredApiBase = import.meta.env.VITE_API_BASE || "";
 const isLocalApiBase = /^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(?::\d+)?/i.test(configuredApiBase);
 const API_BASE = configuredApiBase && (!isLocalApiBase || import.meta.env.DEV)
@@ -35,18 +36,28 @@ function friendlyErrorMessage(message) {
   return text;
 }
 
+const REQUEST_TIMEOUT_MS = 30_000;
+
 async function request(path, options = {}) {
-  const { accessToken, ...fetchOptions } = options;
+  const paymentRequest = /^\/api\/(?:payments(?:\/|$)|me\/plan(?:\/|$))/.test(path);
+  const { accessToken, timeoutMs = REQUEST_TIMEOUT_MS, ...fetchOptions } = options;
+  const sessionToken = accessToken || (supabase ? (await supabase.auth.getSession()).data.session?.access_token : null)
+    || (import.meta.env.DEV && import.meta.env.VITE_DEV_AUTH_BYPASS === 'true' ? 'swiftchart-local-preview' : null);
   const headers = { "Content-Type": "application/json", ...(fetchOptions.headers || {}) };
-  if (accessToken) {
-    headers.Authorization = `Bearer ${accessToken}`;
+  if (sessionToken) {
+    headers.Authorization = `Bearer ${sessionToken}`;
   }
+  const controller = fetchOptions.signal ? null : new AbortController();
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       ...fetchOptions,
       headers,
+      signal: fetchOptions.signal || controller.signal,
     });
     if (!response.ok) {
+      if (response.status === 402) window.dispatchEvent(new CustomEvent('swiftchart:plan-required'));
+      if (response.status === 401 && !paymentRequest) window.dispatchEvent(new CustomEvent('swiftchart:login-required'));
       const detail = await response.text().then((text) => {
         if (!text) return response.statusText;
         try {
@@ -55,8 +66,13 @@ async function request(path, options = {}) {
           return text;
         }
       });
-      const requestError = new Error(friendlyErrorMessage(detail || response.statusText || `Request failed (${response.status})`));
+      const genericPaymentFailure = paymentRequest && response.status >= 500
+        && /internal server error|server error ['"]?50\d/i.test(readableErrorText(detail));
+      const requestError = new Error(genericPaymentFailure
+        ? "Payment service is temporarily unavailable. Try again shortly."
+        : friendlyErrorMessage(detail || response.statusText || `Request failed (${response.status})`));
       requestError.status = response.status;
+      requestError.retryAfter = Number(response.headers.get("Retry-After")) || null;
       requestError.kind = response.status === 401 || response.status === 403
         ? "authentication"
         : response.status >= 500
@@ -64,15 +80,35 @@ async function request(path, options = {}) {
           : "request";
       throw requestError;
     }
-    return response.json();
+    const data = await response.json();
+    if ((path === '/api/payments/submissions' && data.status === 'verified') || path === '/api/payments/admin/complimentary') {
+      window.dispatchEvent(new CustomEvent('swiftchart:access-changed'));
+    }
+    return data;
   } catch (error) {
     if (error?.status) throw error;
-    const requestError = new Error(friendlyErrorMessage(error?.message));
+    if (error?.name === "AbortError" && controller?.signal.aborted) {
+      const timeoutError = new Error(paymentRequest
+        ? "The payment service is taking too long to respond. Try again shortly."
+        : "SwiftChart is taking too long to respond. Check your connection and try again.");
+      timeoutError.kind = "network";
+      throw timeoutError;
+    }
+    const requestError = new Error(paymentRequest && /Failed to fetch|NetworkError|Load failed/i.test(String(error?.message || ""))
+      ? "Could not reach the payment service. Check your connection and try again."
+      : friendlyErrorMessage(error?.message));
     requestError.kind = /Failed to fetch|NetworkError|Load failed/i.test(String(error?.message || ""))
       ? "network"
       : "request";
     throw requestError;
+  } finally {
+    if (timer) clearTimeout(timer);
   }
+}
+
+// Public: closed results only (coin, direction, outcome, R before costs).
+export function getPublicRecentOutcomes(limit = 6) {
+  return request(`/api/public/recent-outcomes?limit=${Number(limit) || 6}`);
 }
 
 export function getCandles({ exchange, symbol, timeframe }) {
@@ -89,7 +125,7 @@ export function getAnalysis({ exchange, symbol, timeframe, risk }) {
     min_rr: risk.minRR,
     max_open_trades: risk.maxOpenTrades,
   });
-  return request(`/api/analyze?${params.toString()}`);
+  return request(`/api/analyze?${params.toString()}`, { timeoutMs: 90_000 });
 }
 
 export function getTopIdeas({ exchange, timeframe }) {
@@ -153,7 +189,7 @@ export function getTradeHistoryDetail(id) {
 }
 
 export function checkTradeHistory() {
-  return request("/api/trade-history/check", { method: "POST" });
+  return request("/api/trade-history/check", { method: "POST", timeoutMs: 120_000 });
 }
 
 export function getTradeStats() {
@@ -182,6 +218,7 @@ export function runForexScan(timeframe, accessToken) {
   return request(`/api/forex/scan?timeframe=${encodeURIComponent(timeframe)}`, {
     method: "POST",
     accessToken,
+    timeoutMs: 180_000,
   });
 }
 
@@ -213,6 +250,14 @@ export function submitPaymentApi(payload, accessToken) {
   });
 }
 
+export function createPaymentIntentApi(plan, accessToken) {
+  return request("/api/payments/intents", { method: "POST", body: JSON.stringify({ plan }), accessToken });
+}
+
+export function getMyPlanApi(accessToken) {
+  return request("/api/me/plan", { accessToken });
+}
+
 export function listMyPaymentsApi(accessToken) {
   return request("/api/payments/submissions/me", { accessToken });
 }
@@ -231,4 +276,18 @@ export function reviewPaymentApi(submissionId, payload, accessToken) {
     body: JSON.stringify(payload),
     accessToken,
   });
+}
+
+
+export function createTelegramLinkApi(accessToken) {
+  return request("/api/me/telegram/link", { method: "POST", accessToken });
+}
+
+export function unlinkTelegramApi(accessToken) {
+  return request("/api/me/telegram", { method: "DELETE", accessToken });
+}
+
+
+export function grantComplimentaryApi(payload, accessToken) {
+  return request('/api/payments/admin/complimentary', { method: 'POST', accessToken, body: JSON.stringify(payload) });
 }

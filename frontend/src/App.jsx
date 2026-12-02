@@ -1,17 +1,28 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Analytics } from "@vercel/analytics/react";
 import MobileDemo from "./components/MobileDemo.jsx";
-import Auth from "./pages/Auth.jsx";
-import Docs from "./pages/Docs.jsx";
-import LaunchFlow from "./pages/LaunchFlow.jsx";
-import PairChartScreen from "./pages/ForexPairPage.jsx";
-import CurrencyStrengthPage from "./pages/CurrencyStrengthPage.jsx";
+import usePlanAccess from "./lib/usePlanAccess.js";
+import { requiresPaidScreen } from "./lib/accessPolicy.js";
+import PaymentLayout from "./components/PaymentLayout.jsx";
+import { PAYMENTS_ENABLED } from "./lib/featureFlags.js";
+import { paymentRoute } from "./lib/paymentRoutes.js";
 import { AuthProvider, useAuth } from "./lib/AuthContext.jsx";
 import { getCanonicalRedirectUrl } from "./lib/siteUrl.js";
-import { getActiveCryptoTrades, getTopIdeas, refreshTopIdeasCache } from "./lib/api.js";
-import swiftChartLogo from "./assets/swiftchart-logo.png";
+import { FOREX_ENABLED } from "./lib/markets.js";
+import { getActiveCryptoTrades, getCandles, getTopIdeas, getTradeHistory, refreshTopIdeasCache } from "./lib/api.js";
+import { summariseBtcCandles } from "./lib/btcMarket.js";
+import { normalizeOutcomes } from "./lib/homeSummary.js";
 import "./styles/global.css";
+import "./styles/terminal.css";
+
+const Auth = lazy(() => import("./pages/Auth.jsx"));
+const Docs = lazy(() => import("./pages/Docs.jsx"));
+const LaunchFlow = lazy(() => import("./pages/LaunchFlow.jsx"));
+const PaymentCheckout = lazy(() => import("./pages/PaymentCheckout.jsx"));
+const AdminPayments = lazy(() => import("./pages/AdminPayments.jsx"));
+const PairChartScreen = lazy(() => import("./pages/ForexPairPage.jsx"));
+const CurrencyStrengthPage = lazy(() => import("./pages/CurrencyStrengthPage.jsx"));
 
 function appTabFromPath(pathname) {
   const match = String(pathname || "").match(/^\/app\/(home|scan|history|account|notifications)$/i);
@@ -25,31 +36,32 @@ function safeReturnTo(value, fallback = "/app/home") {
 
 export default function App() {
   const auth = useAuth();
+  const access = usePlanAccess(auth);
   const [path, setPath] = useState(window.location.pathname);
   const [topIdeas, setTopIdeas] = useState([]);
   const [pendingSetups, setPendingSetups] = useState([]);
   const [activeCryptoTrades, setActiveCryptoTrades] = useState([]);
   const [loadingTopIdeas, setLoadingTopIdeas] = useState(false);
+  const [scanMeta, setScanMeta] = useState(null);
+  const [recentOutcomes, setRecentOutcomes] = useState([]);
+  const [btcMarket, setBtcMarket] = useState(null);
 
   const isLandingPage = path === "/";
   const isLaunchPage = path === "/launch";
   const isPreviewPage = path === "/preview";
   const isMobileAlias = path === "/mobile-demo";
+  const commerce = paymentRoute(path, PAYMENTS_ENABLED);
   const isAppPage = path === "/app"
     || /^\/app\/(home|scan|history|account|notifications)$/.test(path)
-    || /^\/app\/signal\/[^/]+$/.test(path)
-    || path === "/app/forex/currency-strength"
-    || /^\/app\/forex\/[A-Z0-9]+$/i.test(path);
-  const isPublicReadOnlyAppPage = /^\/app\/(?:home|scan)(?:\/|$)/i.test(path)
-    || /^\/app\/signal\/[^/]+$/i.test(path)
-    || path === "/app/forex/currency-strength"
-    || /^\/app\/forex\/[A-Z0-9]+$/i.test(path);
-  const isDisabledCommercePage = /^\/(?:admin\/payments?|payments?|pricing|billing|subscribe)(?:\/|$)/i.test(path)
-    || /^\/app\/(?:upgrade|payments?|pricing|billing|subscribe)(?:\/|$)/i.test(path);
+    || (FOREX_ENABLED && /^\/app\/signal\/[^/]+$/.test(path))
+    || (FOREX_ENABLED && path === "/app/forex/currency-strength")
+    || (FOREX_ENABLED && /^\/app\/forex\/[A-Z0-9]+$/i.test(path));
+  const isDisabledCommercePage = commerce.blocked;
   const isAuthPage = ["/auth", "/login", "/signup", "/forgot-password", "/reset-password"].includes(path);
   const isCredentialEntryPage = ["/auth", "/login", "/signup"].includes(path);
   const isDocsPage = path === "/docs" || path.startsWith("/docs/");
-  const isProtectedPage = (isAppPage && !isPublicReadOnlyAppPage) || isMobileAlias;
+  const dataScreen = requiresPaidScreen(path);
+  const isProtectedPage = isAppPage || isMobileAlias || isPreviewPage || commerce.enabled;
 
   function navigate(nextPath, { replace = false } = {}) {
     const nextUrl = new URL(nextPath, window.location.origin);
@@ -63,13 +75,28 @@ export default function App() {
     if (!silent && topIdeas.length === 0 && pendingSetups.length === 0) setLoadingTopIdeas(true);
     try {
       if (manual) await refreshTopIdeasCache({ exchange: "all", timeframe: "4h" });
-      const [ideasResult, activeResult] = await Promise.allSettled([
+      const [ideasResult, activeResult, historyResult, btcResult] = await Promise.allSettled([
         getTopIdeas({ exchange: "all", timeframe: "4h" }),
         getActiveCryptoTrades("all"),
+        getTradeHistory({ limit: 40, sort: "desc" }),
+        getCandles({ exchange: "hyperliquid", symbol: "BTCUSDT", timeframe: "1h" }),
       ]);
+      if (btcResult.status === "fulfilled") {
+        const summary = summariseBtcCandles(btcResult.value);
+        if (summary) setBtcMarket(summary);
+      }
       if (ideasResult.status === "fulfilled") {
-        setTopIdeas(ideasResult.value.ideas || []);
-        setPendingSetups(ideasResult.value.pending_setups || []);
+        const value = ideasResult.value || {};
+        setTopIdeas(value.ideas || []);
+        setPendingSetups(value.pending_setups || []);
+        setScanMeta({
+          scanStats: value.scan_stats || null,
+          lastScanAt: value.last_refresh_finished_at || null,
+          refreshing: Boolean(value.refresh_in_progress),
+        });
+      }
+      if (historyResult.status === "fulfilled") {
+        setRecentOutcomes(normalizeOutcomes(historyResult.value?.records || []));
       }
       if (activeResult.status === "fulfilled") {
         setActiveCryptoTrades(activeResult.value.trades || []);
@@ -83,20 +110,29 @@ export default function App() {
   }
 
   useEffect(() => {
+    if (!access.active || !dataScreen) { setTopIdeas([]); setPendingSetups([]); setActiveCryptoTrades([]); return; }
     refreshTopIdeas();
     const timer = window.setInterval(() => refreshTopIdeas({ silent: true }), 60_000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [access.active, dataScreen]);
 
   useEffect(() => {
     const syncPath = () => setPath(window.location.pathname);
+    const required = () => navigate('/app/upgrade', { replace: true });
+    const login = () => navigate('/login?returnTo=%2Fapp%2Fupgrade', { replace: true });
+    window.addEventListener('swiftchart:plan-required', required);
+    window.addEventListener('swiftchart:login-required', login);
     window.addEventListener("popstate", syncPath);
-    return () => window.removeEventListener("popstate", syncPath);
+    return () => {
+      window.removeEventListener("popstate", syncPath);
+      window.removeEventListener('swiftchart:plan-required', required);
+      window.removeEventListener('swiftchart:login-required', login);
+    };
   }, []);
 
   useEffect(() => {
     if (auth.loading) return;
-    if (isLandingPage) {
+    if (isLandingPage && auth.isAuthenticated) {
       navigate("/app/home", { replace: true });
       return;
     }
@@ -105,8 +141,12 @@ export default function App() {
       return;
     }
     if (isProtectedPage && !auth.isAuthenticated) {
-      const returnTo = `${window.location.pathname}${window.location.search}`;
+      const returnTo = "/app/upgrade";
       navigate(`/login?returnTo=${encodeURIComponent(returnTo)}`, { replace: true });
+      return;
+    }
+    if (dataScreen && auth.isAuthenticated && !access.loading && !access.error && !access.active) {
+      navigate('/app/upgrade', { replace: true });
       return;
     }
     if (isCredentialEntryPage && auth.isAuthenticated) {
@@ -123,11 +163,11 @@ export default function App() {
       return;
     }
     const knownRoute = isLandingPage || isLaunchPage || isDocsPage || isAuthPage
-      || isPreviewPage || isMobileAlias || isAppPage;
+      || isPreviewPage || isMobileAlias || isAppPage || commerce.enabled;
     if (!knownRoute) navigate("/app/home", { replace: true });
   }, [
     auth.loading,
-    auth.isAuthenticated,
+    auth.isAuthenticated, access.active, access.loading, access.error, dataScreen,
     isAppPage,
     isAuthPage,
     isCredentialEntryPage,
@@ -141,7 +181,7 @@ export default function App() {
     path,
   ]);
 
-  if (isLandingPage) return <AuthLoading />;
+  if (isLandingPage) return auth.loading || auth.isAuthenticated ? <AuthLoading /> : <><LaunchFlow /><Analytics /></>;
   if (isLaunchPage) return <><LaunchFlow /><Analytics /></>;
   if (isDocsPage) return <><Docs /><Analytics /></>;
   if (isAuthPage && auth.loading) return <><AuthLoading /><Analytics /></>;
@@ -149,7 +189,16 @@ export default function App() {
   if (isProtectedPage && (auth.loading || auth.profileLoading || !auth.isAuthenticated)) {
     return <><AuthLoading /><Analytics /></>;
   }
+  if (dataScreen && auth.isAuthenticated) {
+    if (access.loading || (!access.active && !access.error)) return <AuthLoading />;
+    if (access.error) return <PaymentLayout onNavigate={navigate}><div className="payment-heading"><h1>Access check unavailable</h1><p>{access.error}</p><button className="payment-button" onClick={access.refresh}>Retry access check</button><button className="payment-button" onClick={() => navigate('/app/account')}>Account and support</button></div></PaymentLayout>;
+  }
   if (isDisabledCommercePage || path.startsWith("/analysis/")) return <AuthLoading />;
+  if (commerce.paused) return <PaymentLayout onNavigate={navigate}><div className="payment-heading"><h1>Checkout is temporarily unavailable.</h1><p>Paid access is required. You can manage your account or contact support while checkout is paused.</p><button className="payment-button" onClick={() => navigate('/app/account')}>Account and support</button></div></PaymentLayout>;
+  if (commerce.checkout) return <><PaymentCheckout onNavigate={navigate} /><Analytics /></>;
+  if (commerce.admin) return <><AdminPayments onNavigate={navigate} /><Analytics /></>;
+
+  if (!isAppPage && path.startsWith("/app/")) return <AuthLoading />;
 
   if (path === "/app/forex/currency-strength") {
     return (
@@ -178,11 +227,15 @@ export default function App() {
     <>
       <main className="app-shell dark-mode app-view mobile-only-app">
         <MobileDemo
+          dataAccess={access.active}
           topIdeas={topIdeas}
           pendingSetups={pendingSetups}
           activeCryptoTrades={activeCryptoTrades}
           initialConfigLoading={loadingTopIdeas}
           initialTab={appTabFromPath(path)}
+          scanMeta={scanMeta}
+          btcMarket={btcMarket}
+          recentOutcomes={recentOutcomes}
           onRefreshCrypto={() => refreshTopIdeas({ manual: true })}
           onNavigate={navigate}
         />
@@ -196,11 +249,9 @@ function AuthLoading() {
   return (
     <main className="auth-shell auth-graphite">
       <section className="auth-card auth-loading-card" aria-live="polite">
-        <div className="launch-mark" aria-hidden="true"><img src={swiftChartLogo} alt="" /></div>
+        <span className="auth-wordmark">swiftchart</span>
         <div className="auth-copy">
-          <span className="eyebrow">SwiftChart account</span>
-          <h1>Restoring session</h1>
-          <p>Loading your dashboard, profile, and saved SwiftChart access.</p>
+          <p>Signing you in…</p>
         </div>
         <div className="launch-progress"><span /></div>
       </section>
@@ -216,5 +267,5 @@ const canonicalRedirectUrl = getCanonicalRedirectUrl();
 if (canonicalRedirectUrl) {
   window.location.replace(canonicalRedirectUrl);
 } else {
-  appRoot.render(<AuthProvider><App /></AuthProvider>);
+  appRoot.render(<AuthProvider><Suspense fallback={<div className="app-suspense" />}><App /></Suspense></AuthProvider>);
 }

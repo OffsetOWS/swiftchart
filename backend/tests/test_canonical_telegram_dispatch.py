@@ -38,6 +38,22 @@ def configure_db(monkeypatch, tmp_path, subscribers: str = "101") -> None:
     get_settings.cache_clear()
     database._INITIALIZED = False
     database.init_db()
+    paid_chats = {int(item) for item in subscribers.split(",") if item.strip()}
+    mark_chats_paid(monkeypatch, paid_chats)
+
+
+def mark_chats_paid(monkeypatch, paid_chats: set[int]) -> None:
+    """Treat these chats as linked to an active paid plan (no Supabase in tests)."""
+    from app.services import telegram_paid_dispatch
+
+    async def recipients():
+        return set(paid_chats)
+
+    async def has_access(chat_id, feature, *, delivery=False):
+        return chat_id is not None and int(chat_id) in paid_chats
+
+    monkeypatch.setattr(telegram_paid_dispatch, "signal_chat_ids", recipients)
+    monkeypatch.setattr(telegram_paid_dispatch, "has_access", has_access)
 
 
 def idea(
@@ -368,19 +384,36 @@ def test_old_independent_scanner_cannot_double_dispatch(monkeypatch, tmp_path):
     assert asyncio.run(run_alert_scan(bot))["sent"] == 1
 
 
-def test_production_crypto_subscriber_preferences_are_preserved(monkeypatch):
+def test_crypto_signals_go_only_to_paid_linked_chats(monkeypatch):
     from bot import alerts
 
-    requested_markets: list[str] = []
-
-    def preferred_subscribers(market: str):
-        requested_markets.append(market)
+    async def paid_recipients():
         return {101, 202}
 
-    monkeypatch.setattr(alerts, "get_subscribers", preferred_subscribers)
+    monkeypatch.setattr(alerts, "get_subscribers", paid_recipients)
 
-    assert alerts._crypto_subscribers() == {101, 202}
-    assert requested_markets == ["crypto"]
+    assert asyncio.run(alerts._crypto_subscribers()) == {101, 202}
+
+
+def test_lapsed_plan_closes_only_that_delivery_without_blocking_the_chat(monkeypatch, tmp_path):
+    from bot.alerts import run_alert_scan
+
+    configure_db(monkeypatch, tmp_path, subscribers="101")
+    save(idea())
+    from app.services import telegram_paid_dispatch
+
+    async def lapsed(chat_id, feature, *, delivery=False):
+        return False
+
+    monkeypatch.setattr(telegram_paid_dispatch, "has_access", lapsed)
+    bot = FakeBot()
+    result = asyncio.run(run_alert_scan(bot))
+    assert result["sent"] == 0
+    with database.get_connection() as connection:
+        blocked = connection.execute("SELECT COUNT(*) FROM telegram_dispatch_recipient_blocks WHERE chat_id='101' AND cleared_at IS NULL").fetchone()[0]
+        status = connection.execute("SELECT status, last_error FROM telegram_dispatch_recipients WHERE chat_id='101'").fetchone()
+    assert blocked == 0
+    assert tuple(status) == ("FAILED_PERMANENT", "NOT_PAID")
 
 
 def test_telegram_failure_does_not_change_execution_eligibility(monkeypatch, tmp_path):

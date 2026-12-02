@@ -15,7 +15,8 @@ from bot.formatter import format_analysis, format_history, format_paper_trades, 
 from bot.keyboards import command_keyboard, main_menu_keyboard
 from bot.paper_trading import create_paper_trade, list_open_paper_trades, list_paper_trades, supabase_enabled
 from bot.scanner import scan_top_ideas
-from bot.storage import add_subscriber, get_latest_signal, get_signal, get_subscribers, remove_subscriber
+from bot.storage import get_latest_signal, get_signal
+from app.services.telegram_access import handle_link_start, require_access, set_alerts, has_access
 
 logger = logging.getLogger(__name__)
 
@@ -78,6 +79,8 @@ async def run_analysis(symbol: str, timeframe: str, exchange: str | None = None)
 
 
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if await handle_link_start(update, context):
+        return
     message = (
         "Welcome to SwiftChart Bot.\n\n"
         "SwiftChart helps traders detect support, resistance, liquidity sweeps, range conditions, "
@@ -92,6 +95,8 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     if len(context.args) < 2:
         await update.effective_message.reply_text("Usage: /analyze SOLUSDT 4h")
         return
@@ -112,6 +117,8 @@ async def analyze(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def top(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     args = getattr(context, "args", None) or []
     timeframe = validate_timeframe(args[0]) if args else get_settings().default_timeframe
     if timeframe is None:
@@ -128,27 +135,21 @@ async def top(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def subscribe(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat_id = update.effective_chat.id
-    add_subscriber(chat_id)
-    clear_crypto_recipient_block(chat_id)
-    await update.effective_message.reply_text(
-        "Alerts enabled.\n\n"
-        "SwiftChart will notify this chat when a new valid setup appears. "
-        "Only confirmed setups meeting the liquidity and signal limits are eligible.\n\n"
-        "Use /unsubscribe to stop alerts.\n\n"
-        "Not financial advice. Manage your risk."
-    )
+    if not await has_access(update.effective_chat.id, 'signals'):
+        await require_access(update, 'signals')
+        return
+    clear_crypto_recipient_block(update.effective_chat.id)
+    await set_alerts(update, True)
 
 
 async def unsubscribe(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    chat_id = update.effective_chat.id
-    remove_subscriber(chat_id)
-    await update.effective_message.reply_text("Alerts disabled for this chat.")
+    await set_alerts(update, False)
 
 
 async def alerts_status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
-    subscribers = get_subscribers()
-    enabled = update.effective_chat.id in subscribers
+    if not await require_access(update, 'signals'):
+        return
+    enabled = await has_access(update.effective_chat.id, 'signals', delivery=True)
     await update.effective_message.reply_text(
         f"Alert status: {'enabled' if enabled else 'disabled'}\n"
         "\n"
@@ -157,6 +158,8 @@ async def alerts_status(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
 
 async def history(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     records = list_trade_history({})[:5]
     await update.effective_message.reply_text(format_history(records))
 
@@ -166,6 +169,8 @@ async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> N
 
 
 async def check_trades(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     status = await update.effective_message.reply_text("Checking saved trade outcomes...")
     try:
         await check_trade_outcomes()
@@ -184,6 +189,8 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
 
 
 async def my_trades(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     if not supabase_enabled():
         await update.effective_message.reply_text("Paper trading is temporarily unavailable.")
         return
@@ -196,6 +203,8 @@ async def my_trades(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
 
 
 async def open_trades(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     if not supabase_enabled():
         await update.effective_message.reply_text("Paper trading is temporarily unavailable.")
         return
@@ -208,6 +217,8 @@ async def open_trades(update: Update, context: ContextTypes.DEFAULT_TYPE) -> Non
 
 
 async def signal_analysis(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    if not await require_access(update, 'signals'):
+        return
     args = getattr(context, "args", None) or []
     selector = args[0] if args else None
     signal = get_latest_signal(selector)
@@ -230,6 +241,8 @@ async def button_handler(update: Update, context: ContextTypes.DEFAULT_TYPE) -> 
     await query.answer()
     data = query.data or ""
     if data.startswith("paper:"):
+        if not await require_access(update, 'signals'):
+            return
         signal = get_signal(data.removeprefix("paper:"))
         if not signal:
             await query.message.reply_text("This signal has expired. Wait for the next alert.")

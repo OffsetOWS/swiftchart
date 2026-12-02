@@ -1,160 +1,99 @@
-import { Check, Chrome, Circle, Dot, Lock, TrendingDown, TrendingUp, Zap } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
+import { getPublicRecentOutcomes } from "../lib/api.js";
 import { useAuth } from "../lib/AuthContext.jsx";
+import { formatR, normalizeOutcomes, timeAgo } from "../lib/homeSummary.js";
+import "../styles/welcome.css";
 
-const loadingSteps = [
-  "Connecting to market data",
-  "Loading market structure",
-  "Analyzing live bias",
-  "Fetching latest signals",
-  "Preparing your dashboard",
-];
-
-const navLinks = [
-  ["Docs", "/docs"],
-  ["X / Twitter", "https://x.com/swiftchart_"],
-  ["Telegram", "https://t.me/SwiftChartBot"],
-  ["Discord", "#discord"],
-];
-
-const signals = [
-  { symbol: "BTCUSDT", direction: "Short", detail: "Bearish structure active" },
-  { symbol: "ETHUSDT", direction: "Wait", detail: "Reclaim not confirmed" },
-  { symbol: "SOLUSDT", direction: "Long", detail: "Reversal watch only" },
-];
+const TELEGRAM_BOT_URL = import.meta.env.VITE_TELEGRAM_BOT_URL || "https://t.me/SwiftChartBot";
 
 export default function LaunchFlow() {
   const auth = useAuth();
-  const [step, setStep] = useState(0);
-  const [ready, setReady] = useState(false);
+  const [outcomes, setOutcomes] = useState([]);
 
   useEffect(() => {
-    const stepTimer = window.setInterval(() => {
-      setStep((current) => Math.min(current + 1, loadingSteps.length - 1));
-    }, 650);
-    const readyTimer = window.setTimeout(() => setReady(true), 3600);
+    let cancelled = false;
+    getPublicRecentOutcomes(6)
+      .then((result) => {
+        if (!cancelled) setOutcomes(normalizeOutcomes(result?.records || [], 6));
+      })
+      .catch(() => {
+        // The page still works without the results list.
+      });
     return () => {
-      window.clearInterval(stepTimer);
-      window.clearTimeout(readyTimer);
+      cancelled = true;
     };
   }, []);
 
   return (
-    <main className={ready ? "launch-flow ready" : "launch-flow"}>
-      <section className="launch-loading" aria-hidden={ready}>
-        <header className="launch-loading-nav">
-          <a href="/" className="launch-loading-brand" aria-label="SwiftChart home">
-            <Zap size={28} fill="currentColor" />
-            <span>SwiftChart</span>
+    <main className="welcome">
+      <header className="welcome-nav">
+        <a href="/" className="welcome-brand">swiftchart</a>
+        <a className="welcome-signin" href="/login">Sign in</a>
+      </header>
+
+      <section className="welcome-hero">
+        <h1>Crypto signals from a scanner that would rather skip a trade than force one.</h1>
+        <p>
+          SwiftChart reads the market regime, looks for liquidity sweeps at real levels, and only sends a setup when entry, stop and targets all make sense. Every signal comes with the reasoning behind it.
+        </p>
+        <div className="welcome-actions">
+          <button
+            className="welcome-primary"
+            type="button"
+            onClick={() => auth.signInWithGoogle("/app/upgrade").catch(() => {})}
+            disabled={!auth.isSupabaseConfigured || auth.loading}
+          >
+            {auth.loading ? "Checking session…" : "Continue with Google"}
+          </button>
+          <a className="welcome-secondary" href="/signup">
+            Sign up with email <ArrowRight size={16} aria-hidden="true" />
           </a>
-          <nav aria-label="SwiftChart links">
-            {navLinks.map(([label, href]) => (
-              <a key={label} href={href}>
-                {label}
-              </a>
-            ))}
-          </nav>
-        </header>
+        </div>
+        {auth.error ? <p className="welcome-error" role="alert">{auth.error}</p> : null}
+      </section>
 
-        <div className="launch-initializer">
-          <div className="launch-mark" aria-hidden="true">
-            <Zap size={34} fill="currentColor" />
+      {outcomes.length ? (
+        <section className="welcome-tape" aria-labelledby="welcome-tape-title">
+          <div className="welcome-tape-head">
+            <h2 id="welcome-tape-title">Recently closed</h2>
+            <span>R before fees and funding</span>
           </div>
-          <h1>Initializing SwiftChart</h1>
-
-          <ul className="launch-step-list" aria-label="SwiftChart initialization steps">
-            {loadingSteps.map((label, index) => {
-              const complete = index < step;
-              const active = index === step;
+          <ul>
+            {outcomes.map((item) => {
+              const tone = item.r === null ? "" : item.r > 0.05 ? "up" : item.r < -0.05 ? "down" : "";
               return (
-                <li key={label} className={complete ? "complete" : active ? "active" : ""}>
-                  <span>
-                    {complete ? <Check size={14} strokeWidth={3} /> : active ? <Dot size={26} strokeWidth={4} /> : <Circle size={20} strokeWidth={2} />}
+                <li key={item.id}>
+                  <span className="welcome-tape-left">
+                    <b>{item.symbol}</b>
+                    <span className={item.direction === "short" ? "down" : "up"}>{item.direction}</span>
+                    <span className="welcome-muted">{item.event}</span>
                   </span>
-                  {label}
+                  <span className="welcome-tape-right">
+                    <b className={tone}>{formatR(item.r)}</b>
+                    <span className="welcome-muted">{timeAgo(item.closedAt).replace(" ago", "")}</span>
+                  </span>
                 </li>
               );
             })}
           </ul>
-
-          <div className="launch-progress-row">
-            <div className="launch-progress" aria-label="Loading progress">
-              <span style={{ width: `${Math.min(96, 16 + step * 20)}%` }} />
-            </div>
-            <b>{Math.min(96, 16 + step * 20)}%</b>
-          </div>
-        </div>
-      </section>
-
-      <section className="launch-preview" aria-label="SwiftChart preview">
-        <div className="launch-preview-grid">
-          <article className="launch-preview-card bias-card">
-            <span className="eyebrow">Live Bias</span>
-            <div className="bias-row">
-              <TrendingDown size={26} />
-              <h2>Bearish</h2>
-            </div>
-            <p>Structure break confirmed. Long setups require reclaim.</p>
-          </article>
-
-          <article className="launch-preview-card confidence-card">
-            <span>Confidence</span>
-            <b>84%</b>
-            <div className="confidence-meter">
-              <i />
-            </div>
-          </article>
-
-          <article className="launch-preview-card locked-card">
-            <div>
-              <span className="eyebrow">Market Structure</span>
-              <h3>Lower high / lower low detected</h3>
-            </div>
-            <Lock size={20} />
-          </article>
-
-          <article className="launch-preview-card signal-card">
-            <div className="panel-head">
-              <div>
-                <span className="eyebrow">Recent Signals</span>
-                <h3>Signal history</h3>
-              </div>
-              <Lock size={18} />
-            </div>
-            <div className="launch-signal-list">
-              {signals.map((signal) => (
-                <div key={signal.symbol} className={signal.direction.toLowerCase()}>
-                  <span>{signal.symbol}</span>
-                  <b>{signal.direction}</b>
-                  <small>{signal.detail}</small>
-                  <em>{signal.direction}</em>
-                </div>
-              ))}
-            </div>
-          </article>
-
-          <article className="launch-preview-card mini-preview locked-soft">
-            <TrendingUp size={20} />
-            <span>Watchlist soon</span>
-          </article>
-
-          <article className="launch-preview-card mini-preview locked-soft">
-            <Lock size={20} />
-            <span>Telegram alerts soon</span>
-          </article>
-        </div>
-
-        <section className="unlock-card" aria-labelledby="unlock-title">
-          <span className="eyebrow">SwiftChart account</span>
-          <h1 id="unlock-title">Unlock Full Access</h1>
-          <p>Sign in to access live market bias, signal history, and future alerts.</p>
-          <button className="google-auth-button" type="button" onClick={() => auth.signInWithGoogle("/app/home").catch(() => {})} disabled={auth.loading || !auth.isSupabaseConfigured}>
-            <Chrome size={18} aria-hidden="true" />
-            <span>{auth.loading ? "Checking session" : auth.isSupabaseConfigured ? "Continue with Google" : "Configure Supabase to sign in"}</span>
-          </button>
-          {auth.error ? <p className="auth-error" role="alert">{auth.error}</p> : null}
+          <p className="welcome-note">Losses stay on the list. Signals are tracked until they hit a target, the stop, or the 48-hour window closes.</p>
         </section>
+      ) : null}
+
+      <section className="welcome-how" aria-label="How SwiftChart works">
+        <p><b>The regime comes first.</b> Trending, ranging or breaking down decides which side SwiftChart is allowed to trade.</p>
+        <p><b>Then the level.</b> Setups need a sweep and a reclaim at a level that matters, with room to the next target.</p>
+        <p><b>Then the plan.</b> You get entry, stop, two targets and the reasoning, on Telegram and in the app.</p>
+        <p className="welcome-price"><span>9.99</span> USDC for 30 days, paid on Base. Nothing renews on its own.</p>
       </section>
+
+      <footer className="welcome-footer">
+        <a href="/docs">Docs</a>
+        <a href={TELEGRAM_BOT_URL} target="_blank" rel="noreferrer">Telegram</a>
+        <a href="https://x.com/swiftchart_" target="_blank" rel="noreferrer">X</a>
+        <span>Analysis, not financial advice.</span>
+      </footer>
     </main>
   );
 }

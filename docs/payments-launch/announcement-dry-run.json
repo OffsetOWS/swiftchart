@@ -1,0 +1,10 @@
+{
+  "observed_at_utc": "2026-12-01T19:22:09.472174+00:00",
+  "source": "swiftchart-vps:/opt/swiftchart/.swiftchart_bot_state.json",
+  "recipient_count": 31,
+  "extra_env_count": 0,
+  "message": "SwiftChart is moving to paid plans  <TBA>.",
+  "dry_run": true,
+  "sent": 0,
+  "campaign": "paid-plans-migration-v1"
+}
