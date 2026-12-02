@@ -1,0 +1,59 @@
+.graphite-app .sentinel-screen { color: var(--tm-ink); }
+.sentinel-intro { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 14px 0 24px; }
+.sentinel-eyebrow { color: var(--tm-muted); font-size: 11px; }
+.graphite-app .sentinel-intro h1 { margin: 9px 0; font-family: var(--tm-display); font-size: clamp(24px, 5vw, 32px); line-height: 1.12; letter-spacing: -.04em; }
+.sentinel-intro p, .sentinel-detail > p { color: var(--tm-muted); font-size: 12px; line-height: 1.6; }
+.sentinel-scan { flex-shrink: 0; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 12px; border: 1px solid var(--tm-line-strong); border-radius: 9px; background: var(--tm-ink); color: var(--tm-on-ink); font-size: 11px; }
+.sentinel-scan:disabled { opacity: .5; cursor: default; }
+.sentinel-overview { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 18px 0; margin-bottom: 20px; border-block: 1px solid var(--tm-line); }
+.sentinel-overview > div { display: grid; gap: 6px; padding-left: 12px; border-left: 1px solid var(--tm-line); }
+.sentinel-overview > div:first-child { padding-left: 0; border-left: 0; }
+.sentinel-overview strong { font-family: var(--tm-mono); font-size: 24px; font-weight: 500; }
+.sentinel-overview span { color: var(--tm-muted); font-size: 10px; }
+.graphite-app .sentinel-search { width: 100%; min-height: 44px; margin-bottom: 16px; }
+.sentinel-search input { min-width: 0; width: 100%; }
+.sentinel-categories { display: flex; flex-wrap: wrap; gap: 7px; padding-bottom: 18px; }
+.sentinel-categories button, .sentinel-timeframes button { min-height: 36px; padding: 0 10px; border: 1px solid var(--tm-line); border-radius: 7px; background: transparent; color: var(--tm-muted); font-size: 11px; }
+.sentinel-categories button[aria-pressed="true"], .sentinel-timeframes button[aria-pressed="true"] { background: var(--tm-hover); border-color: var(--tm-line-strong); color: var(--tm-ink); }
+.sentinel-section-title { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 50px; border-bottom: 1px solid var(--tm-line); }
+.graphite-app .sentinel-section-title h2, .sentinel-identifiers h2 { margin: 0; color: var(--tm-ink); font-size: 14px; font-weight: 550; }
+.sentinel-sort { display: flex; align-items: center; gap: 6px; color: var(--tm-muted); font-size: 10px; }
+.sentinel-sort select { min-height: 36px; max-width: 105px; color: var(--tm-ink); background: var(--tm-bg); border: 0; font-size: 11px; }
+.sentinel-asset { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 12px; width: 100%; gap: 10px; align-items: center; min-height: 84px; padding: 12px 0; color: var(--tm-ink); background: transparent; border: 0; border-bottom: 1px solid var(--tm-row-line); text-align: left; }
+.sentinel-token-mark { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--tm-line-strong); border-radius: 50%; font-size: 10px; }
+.sentinel-token-name, .sentinel-token-values { display: grid; gap: 5px; min-width: 0; }
+.sentinel-token-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 550; }
+.sentinel-token-name > span { color: var(--tm-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 100%; font-size: 11px; }
+.sentinel-token-name small, .sentinel-token-values small { color: var(--tm-muted); font-size: 9px; }
+.sentinel-token-values { text-align: right; }
+.sentinel-token-values strong { font-family: var(--tm-mono); font-size: 12px; font-weight: 450; }
+.sentinel-token-values > span { color: var(--tm-muted); font-size: 10px; }
+.sentinel-note { margin-block: 18px; color: var(--tm-muted); font-size: 11px; line-height: 1.7; }
+.sentinel-attribution { display: grid; gap: 6px; padding-top: 24px; font-size: 10px; color: var(--tm-muted); }
+.sentinel-attribution a { width: fit-content; color: var(--tm-soft); text-decoration: underline; text-underline-offset: 3px; }
+.sentinel-back { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; border: 0; background: none; color: var(--tm-muted); font-size: 12px; }
+.sentinel-asset-title { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding-top: 16px; }
+.sentinel-asset-title h1 { min-width: 0; overflow-wrap: anywhere; font-family: var(--tm-display); font-size: 30px; margin: 0; }
+.sentinel-asset-title span { font-size: 11px; color: var(--tm-muted); }
+.sentinel-price { display: block; margin-block: 18px; font-family: var(--tm-mono); font-size: 28px; font-weight: 450; overflow-wrap: anywhere; }
+.sentinel-metrics { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 20px 10px; margin: 0; padding: 22px 0; border-block: 1px solid var(--tm-line); }
+.sentinel-metrics dt { color: var(--tm-muted); font-size: 11px; margin-bottom: 7px; }
+.sentinel-metrics dd { margin: 0; font-family: var(--tm-mono); font-size: 13px; overflow-wrap: anywhere; }
+.sentinel-qualification { padding: 20px 0; }
+.sentinel-status { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; color: var(--tm-soft); }
+.sentinel-status.qualified { color: var(--tm-up); }
+.sentinel-qualification ul { display: grid; gap: 8px; padding-left: 17px; font-size: 12px; line-height: 1.5; color: var(--tm-muted); }
+.sentinel-qualification > p { font-size: 10px; color: var(--tm-muted); }
+.sentinel-timeframes { display: flex; gap: 6px; }
+.sentinel-detail .forex-live-chart { position: relative; height: 240px; margin-block: 16px; }
+.sentinel-detail .forex-chart-host, .sentinel-detail .forex-chart-overlay { position: absolute; inset: 0; }
+.sentinel-detail .forex-chart-overlay { pointer-events: none; }
+.sentinel-detail section > p, .sentinel-history p { font-size: 12px; color: var(--tm-soft); line-height: 1.6; }
+.sentinel-opportunity { padding-block: 18px; }
+.sentinel-opportunity h3 { color: var(--tm-up); font-size: 14px; }
+.sentinel-identifiers { display: grid; gap: 10px; padding-block: 22px; border-block: 1px solid var(--tm-line); }
+.sentinel-identifiers > span { font-size: 10px; color: var(--tm-muted); }
+.sentinel-identifiers code { overflow-wrap: anywhere; font-family: var(--tm-mono); font-size: 10px; color: var(--tm-soft); }
+.sentinel-history { padding-block: 20px; color: var(--tm-muted); font-size: 12px; }
+.sentinel-screen button:focus-visible, .sentinel-screen select:focus-visible, .sentinel-screen a:focus-visible { outline: 2px solid var(--tm-ink); outline-offset: 3px; }
+@media (max-width: 380px) { .sentinel-intro { flex-direction: column; gap: 14px; } .sentinel-token-values small { font-size: 8px; } }

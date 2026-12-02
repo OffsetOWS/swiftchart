@@ -2815,13 +2815,14 @@ button:disabled {
 
   .graphite-nav {
     --active-index: 0;
+    --nav-count: 5;
     position: absolute;
     left: 50%;
     width: min(calc(100% - 28px), 430px);
     bottom: max(10px, env(safe-area-inset-bottom));
     z-index: 60;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(var(--nav-count), minmax(0, 1fr));
     gap: 0;
     padding: 7px;
     border: 1px solid var(--graphite-line);
@@ -2842,7 +2843,7 @@ button:disabled {
     bottom: 7px;
     left: 7px;
     z-index: -1;
-    width: calc((100% - 14px) / 4);
+    width: calc((100% - 14px) / var(--nav-count));
     border: 1px solid rgba(255,255,255,0.075);
     border-radius: 999px;
     background: rgba(255,255,255,0.1);

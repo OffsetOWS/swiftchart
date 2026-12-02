@@ -14,6 +14,7 @@ import {
   Moon,
   Sun,
   ScanLine,
+  ShieldCheck,
   Search,
   Settings,
   UserRound,
@@ -46,6 +47,7 @@ import { regimeFromScanStats } from "../lib/homeSummary.js";
 import InstrumentLogo from "./InstrumentLogo.jsx";
 import NotificationCenter from "./NotificationCenter.jsx";
 import SettingsSupport from "./SettingsSupport.jsx";
+import SentinelScreen from "./SentinelScreen.jsx";
 import { normalizeCryptoSymbol } from "../lib/instruments.js";
 import { executionLadderState } from "../lib/executionLadder.js";
 import {
@@ -1227,6 +1229,7 @@ function AccountScreen({ onSettings, onSupport }) {
 const navItems = [
   ["home", "Home", House],
   ["scan", "Scan", ScanLine],
+  ["sentinel", "Sentinel", ShieldCheck],
   ["history", "History", History],
   ["account", "Account", UserRound],
 ];
@@ -1258,7 +1261,7 @@ export default function MobileDemo({
   });
   const [tab, setTab] = useState(() => {
     if (validTabs.has(initialTab)) return initialTab;
-    const pathTab = window.location.pathname.match(/^\/app\/(home|scan|history|account|notifications)$/i)?.[1]?.toLowerCase();
+    const pathTab = window.location.pathname.match(/^\/app\/(home|scan|sentinel|history|account|notifications)$/i)?.[1]?.toLowerCase();
     if (validTabs.has(pathTab)) return pathTab;
     const requestedTab = new URLSearchParams(window.location.search).get("tab");
     return validTabs.has(requestedTab) ? requestedTab : "home";
@@ -1496,7 +1499,7 @@ export default function MobileDemo({
   useEffect(() => {
     const onPopState = () => {
       setActiveMarketState(marketFromSearch(window.location.search));
-      const pathTab = window.location.pathname.match(/^\/app\/(home|scan|history|account|notifications)$/i)?.[1]?.toLowerCase();
+      const pathTab = window.location.pathname.match(/^\/app\/(home|scan|sentinel|history|account|notifications)$/i)?.[1]?.toLowerCase();
       const queryTab = new URLSearchParams(window.location.search).get("tab");
       if (pathTab === "notifications") {
         setNotificationsOpen(true);
@@ -1752,7 +1755,11 @@ export default function MobileDemo({
     } else {
       nextUrl.searchParams.set("tab", nextTab);
     }
-    window.history.replaceState({}, "", `${nextUrl.pathname}${nextUrl.search}`);
+    nextUrl.searchParams.delete("detail");
+    nextUrl.searchParams.delete("view");
+    const destination = `${nextUrl.pathname}${nextUrl.search}`;
+    if (onNavigate) onNavigate(destination);
+    else if (`${window.location.pathname}${window.location.search}` !== destination) window.history.pushState({}, "", destination);
   }
 
   function navigateAccountView(nextView, { replace = false } = {}) {
@@ -1810,7 +1817,7 @@ export default function MobileDemo({
 
     const nextUrl = new URL(notification.actionUrl, window.location.origin);
     const nextMarket = normalizeMarket(nextUrl.searchParams.get("market") || activeMarket);
-    const nextTab = nextUrl.pathname.match(/^\/app\/(home|scan|history|account)$/i)?.[1]?.toLowerCase() || "home";
+    const nextTab = nextUrl.pathname.match(/^\/app\/(home|scan|sentinel|history|account)$/i)?.[1]?.toLowerCase() || "home";
     const detailSymbol = nextUrl.searchParams.get("detail");
 
     setActiveMarketState(nextMarket);
@@ -1884,6 +1891,7 @@ export default function MobileDemo({
           <main className="graphite-content">
             {tab === "home" ? <HomeScreen activeSignals={activeSignals} onSelect={setSelectedSignal} onViewAll={() => selectTab("scan")} market={activeMarket} scanMeta={scanMeta} btc={btcMarket} loading={initialConfigLoading} forexSignals={forexSignals} forexOverview={forexOverview} forexStrength={forexStrength} onViewStrength={() => onNavigate?.("/app/forex/currency-strength")} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
             {tab === "scan" ? <ScanScreen signals={signals} onSelect={setSelectedSignal} market={activeMarket} forexSignals={forexSignals} onCryptoScan={onRefreshCrypto} onForexScan={scanForexNow} cryptoLoading={initialConfigLoading} scanningForex={forexScanLoading} forexScanResult={forexScanResult} forexFeedState={forexFeedState} forexScanError={forexScanError} onRetryForex={() => setForexReloadVersion((value) => value + 1)} tradingPreferences={preferences.trading} forexPairs={forexPairs} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
+            {tab === "sentinel" ? <SentinelScreen light={preferences.appearance.theme === "light"} onNavigate={onNavigate} /> : null}
             {tab === "history" ? <HistoryScreen market={activeMarket} paperTrades={paperTrades} outcomes={recentOutcomes} onSelect={openHistoryTrade} /> : null}
             {tab === "account" && accountView === "main" ? (
               <AccountScreen
@@ -1903,7 +1911,7 @@ export default function MobileDemo({
           <nav
             className="graphite-nav"
             aria-label="SwiftChart mobile demo tabs"
-            style={{ "--active-index": Math.max(0, activeNavIndex) }}
+            style={{ "--active-index": Math.max(0, activeNavIndex), "--nav-count": navItems.length }}
           >
             {navItems.map(([key, label, Icon]) => (
               <button

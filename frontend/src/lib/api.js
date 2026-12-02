@@ -172,6 +172,18 @@ export function getTradeStats() {
   return request("/api/trade-stats");
 }
 
+export function getSentinelUniverse() {
+  return request("/api/sentinel/universe");
+}
+
+export function getSentinelAsset(mint) {
+  return request(`/api/sentinel/assets/${encodeURIComponent(mint)}`);
+}
+
+export function runSentinelScan(accessToken) {
+  return request("/api/sentinel/scan", { method: "POST", accessToken });
+}
+
 export function getForexOverview() {
   return request("/api/forex/overview");
 }

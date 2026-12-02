@@ -27,9 +27,10 @@ test("mobile Take Trade and History flows remain present", () => {
   assert.match(mobileApp, /async function takeTrade/);
 });
 
-test("SwiftChart Refined preserves the four-item navigation and market branches", () => {
+test("SwiftChart Refined includes the center Sentinel navigation and market branches", () => {
   assert.match(mobileApp, /\["home", "Home", House\]/);
   assert.match(mobileApp, /\["scan", "Scan", ScanLine\]/);
+  assert.match(mobileApp, /\["sentinel", "Sentinel", ShieldCheck\]/);
   assert.match(mobileApp, /\["history", "History", History\]/);
   assert.match(mobileApp, /\["account", "Account", UserRound\]/);
   assert.doesNotMatch(mobileApp, /\["trades",\s*"Trades"/i);

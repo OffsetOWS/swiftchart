@@ -17,6 +17,8 @@ from app.services.crypto_lifecycle import start_crypto_lifecycle_worker
 from app.services.scanner import start_background_scanner
 from app.utils.database import init_db
 from app.utils.secure_logging import install_secure_logging
+from app.routes.sentinel import router as sentinel_router
+from app.sentinel.service import start_sentinel_worker, stop_sentinel_worker
 
 settings = get_settings()
 
@@ -43,6 +45,12 @@ async def startup() -> None:
     start_crypto_lifecycle_worker()
     await verify_oanda_startup()
     start_forex_worker()
+    start_sentinel_worker()
+
+
+@app.on_event("shutdown")
+async def shutdown_sentinel() -> None:
+    await stop_sentinel_worker()
 
 
 @app.get("/health")
@@ -60,6 +68,7 @@ app.include_router(trade_history_router, prefix="/api", tags=["trade-history"])
 app.include_router(genlayer_router, prefix="/api", tags=["genlayer-ai"])
 app.include_router(market_intelligence_router, prefix="/api", tags=["market-intelligence"])
 app.include_router(forex_router, prefix="/api", tags=["forex"])
+app.include_router(sentinel_router, prefix="/api", tags=["sentinel"])
 
 # The private router also rejects proxy headers; nginx blocks /internal/ at ingress.
 from app.routes.agent_internal import router as agent_internal_router

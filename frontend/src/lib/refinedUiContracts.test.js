@@ -32,9 +32,9 @@ test("Refined motion is scoped and reduced-motion aware", () => {
   assert.doesNotMatch(refinedStyles, /\bease-in\b(?!-out)/);
 });
 
-test("navigation remains four items and Active Trades remains in Home", () => {
+test("navigation has five ordered items and Active Trades remains in Home", () => {
   const navItemsBlock = mobileApp.match(/const navItems = \[([\s\S]*?)\];/)?.[1] || "";
-  assert.equal((navItemsBlock.match(/^\s*\[/gm) || []).length, 4);
+  assert.deepEqual([...navItemsBlock.matchAll(/\["([a-z]+)"/g)].map((match) => match[1]), ["home", "scan", "sentinel", "history", "account"]);
   assert.doesNotMatch(navItemsBlock, /trades/i);
   assert.match(mobileApp, /activeSignals\.slice/);
   assert.doesNotMatch(mobileApp, /\/app\/trades/);

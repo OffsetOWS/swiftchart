@@ -18,7 +18,7 @@ import "./styles/global.css";
 import "./styles/terminal.css";
 
 function appTabFromPath(pathname) {
-  const match = String(pathname || "").match(/^\/app\/(home|scan|history|account|notifications)$/i);
+  const match = String(pathname || "").match(/^\/app\/(home|scan|sentinel|history|account|notifications)$/i);
   if (match) return match[1].toLowerCase();
   return /^\/app\/signal\/[^/]+$/i.test(String(pathname || "")) ? "scan" : "home";
 }
@@ -39,11 +39,11 @@ export default function App() {
   const isPreviewPage = path === "/preview";
   const isMobileAlias = path === "/mobile-demo";
   const isAppPage = path === "/app"
-    || /^\/app\/(home|scan|history|account|notifications)$/.test(path)
+    || /^\/app\/(home|scan|sentinel|history|account|notifications)$/.test(path)
     || (FOREX_ENABLED && /^\/app\/signal\/[^/]+$/.test(path))
     || (FOREX_ENABLED && path === "/app/forex/currency-strength")
     || (FOREX_ENABLED && /^\/app\/forex\/[A-Z0-9]+$/i.test(path));
-  const isPublicReadOnlyAppPage = /^\/app\/(?:home|scan)(?:\/|$)/i.test(path)
+  const isPublicReadOnlyAppPage = /^\/app\/(?:home|scan|sentinel)(?:\/|$)/i.test(path)
     || (FOREX_ENABLED && /^\/app\/signal\/[^/]+$/i.test(path))
     || (FOREX_ENABLED && path === "/app/forex/currency-strength")
     || (FOREX_ENABLED && /^\/app\/forex\/[A-Z0-9]+$/i.test(path));
