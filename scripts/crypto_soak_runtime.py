@@ -159,10 +159,18 @@ class StoredExchange:
 
 
 exchange = StoredExchange(Path(os.environ['SOAK_CANDLES']))
+# The gate keeps real authentication and entitlement dependencies enabled.
+# Only the Supabase network boundary is an isolated loopback fixture.
+os.environ['SUPABASE_URL'] = f"http://127.0.0.1:{os.environ['SOAK_PORT']}/offline-supabase"
+os.environ['SUPABASE_SERVICE_ROLE_KEY'] = os.environ['SOAK_SERVICE_TOKEN']
+os.environ['SUPABASE_ANON_KEY'] = os.environ['SOAK_SERVICE_TOKEN']
+os.environ['PRO_PLAN_ENABLED'] = 'false'
 from app.exchanges import factory
 from app.services import market_data, scanner, crypto_lifecycle
 from app.services import tracking_funding
 from app import main
+from scripts.crypto_soak_auth import install as install_offline_auth
+install_offline_auth(main.app, os.environ['SOAK_USER_TOKEN'], os.environ['SOAK_SERVICE_TOKEN'])
 factory.get_exchange = lambda _: exchange
 market_data.get_exchange = lambda _: exchange
 

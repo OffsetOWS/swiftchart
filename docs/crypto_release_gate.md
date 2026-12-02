@@ -17,4 +17,13 @@ The gate requires at least 40,000 trade records, 1,000,000 reviews, 45 stored ma
 
 The harness clears the application environment, starts no bot or executor, disables Forex startup in the harness without editing Forex source, and blocks external socket connections. It keeps the real crypto scanner, tracker, score archive, SQLite population and HTTP server. Stored 4h candles drive the normal rotating scan window; daily fixture bars are aggregated from those real candles. Fixture market volumes are fixed load inputs, not historical liquidity evidence. Missing intrabar/funding data stays unavailable/unknown; no prices or costs are invented. The report cannot establish live exchange availability, VPS-specific capacity, Telegram delivery or production sign-in. Raw database/profile/log artifacts stay private, outside the repository.
 
+For the paid candidate, real `payment_context` authentication and `require_plan`
+remain enabled. The harness uses a loopback-only Auth/profile fixture with an
+active Basic, an unpaid and an expired user; it has no hosted Supabase keys or
+dependency overrides. Normal workload probes carry the disposable active user's
+bearer. Fifteen negative probes must reject anonymous (401), unpaid (402) and
+expired-but-still-active-status (402) callers across the five representative data
+feeds. Both packing and preparation require this evidence. This fixture verifies
+the HTTP entitlement boundary offline; it does not prove real Supabase sign-in.
+
 After a passed gate and explicit deployment approval, use the normal backup → schema → immediate API/bot restart procedure. Confirm source directories, internal API and sustained health through active worker startup before publishing the frontend. Roll back on failure and preserve post-deploy writes; do not automatically try another deployment. This local soak complements live health checks.

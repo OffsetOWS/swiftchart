@@ -13,10 +13,25 @@ fi
 
 RELEASE_SHA="$(git rev-parse HEAD)"
 BRANCH_NAME="$(git branch --show-current)"
-if [ "$BRANCH_NAME" != "main" ] && [[ "$BRANCH_NAME" != codex/mobile-only-* ]]; then
+if [ "$BRANCH_NAME" != "main" ] && [ "$BRANCH_NAME" != "launch/paid-plans" ] && [[ "$BRANCH_NAME" != codex/paid-* ]]; then
   echo "Refusing frontend deployment from unexpected branch: $BRANCH_NAME" >&2
   exit 1
 fi
+
+# No Vercel action before explicit approval of this exact release and fresh soak.
+if [ "${APPROVED_RELEASE_SHA:-}" != "$RELEASE_SHA" ] || [ -z "${RELEASE_SOAK_REPORT:-}" ]; then
+  echo "Explicit approval of RELEASE_SHA and RELEASE_SOAK_REPORT are required." >&2
+  exit 1
+fi
+python3 - "$RELEASE_SOAK_REPORT" "$RELEASE_SHA" <<'PY'
+import json, sys
+from pathlib import Path
+from scripts.crypto_soak_gate import source_identity, validate
+sha, fingerprint = source_identity(Path.cwd())
+if sha != sys.argv[2]:
+    raise ValueError('Release changed before deployment')
+validate(json.loads(Path(sys.argv[1]).read_text()), sha, fingerprint)
+PY
 
 npx vercel link --yes --scope offsetows-projects --project swiftchart
 LINKED_PROJECT_ID="$(node -e 'console.log(require("./.vercel/project.json").projectId)')"
@@ -27,7 +42,7 @@ fi
 
 cd frontend
 npm test
-SWIFTCHART_RELEASE_SHA="$RELEASE_SHA" npm run build
+VERCEL_ENV=production SWIFTCHART_RELEASE_SHA="$RELEASE_SHA" npm run build
 cd "$REPOSITORY_ROOT"
 
 DEPLOYMENT_JSON="$(npx vercel --prod --yes --json --scope offsetows-projects \

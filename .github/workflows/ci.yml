@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'launch/paid-plans', 'codex/paid-launch-readiness']
   pull_request:
-    branches: [main]
+    branches: [main, 'launch/paid-plans']
   workflow_dispatch:
 
 concurrency:

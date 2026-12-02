@@ -6,7 +6,7 @@ const app = readFileSync(new URL("../App.jsx", import.meta.url), "utf8");
 const mobileApp = readFileSync(new URL("../components/MobileDemo.jsx", import.meta.url), "utf8");
 const signalDetail = readFileSync(new URL("../components/SignalDetail.jsx", import.meta.url), "utf8");
 const deployScript = readFileSync(new URL("../../../scripts/deploy_frontend.sh", import.meta.url), "utf8");
-process.env.SWIFTCHART_BACKEND_ORIGIN = "http://localhost:8000";
+process.env.SWIFTCHART_BACKEND_ORIGIN = "https://api.example.test";
 const { config: vercelConfig } = await import("../../../vercel.ts");
 
 test("the active application has no legacy desktop view", () => {
@@ -97,7 +97,7 @@ test("Git publication stays disabled without build-only configuration", async ()
   try {
     const {config}=await import("../../../vercel.ts?without-origin");
     assert.equal(config.git.deploymentEnabled,false);
-    assert.match(config.rewrites[0].destination,/backend-origin-required\.invalid/);
+    assert.deepEqual(config.rewrites,[{source:'/(.*)',destination:'/index.html'}]);
   } finally {
     if (prior===undefined) delete process.env.SWIFTCHART_BACKEND_ORIGIN;
     else process.env.SWIFTCHART_BACKEND_ORIGIN=prior;

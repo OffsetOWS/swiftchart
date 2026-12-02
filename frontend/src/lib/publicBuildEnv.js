@@ -1,8 +1,11 @@
 import { isIP } from "node:net";
+import { apiOrigin } from '../../../config/vercel-policy.mjs';
 
 export function validatePublicBuildEnv(env) {
-  if (env.VERCEL_ENV === "production" && !env.SWIFTCHART_BACKEND_ORIGIN) {
-    throw new Error("Production backend origin must be configured before building assets.");
+  const production = env.VERCEL_ENV === "production";
+  const backend = apiOrigin(env.SWIFTCHART_BACKEND_ORIGIN || env.API_ORIGIN, production);
+  if (env.SWIFTCHART_BACKEND_ORIGIN && env.API_ORIGIN && apiOrigin(env.API_ORIGIN) !== backend) {
+    throw new Error('API_ORIGIN and SWIFTCHART_BACKEND_ORIGIN must agree.');
   }
   const url = env.VITE_SUPABASE_URL || "";
   const key = env.VITE_SUPABASE_ANON_KEY || "";
@@ -15,8 +18,12 @@ export function validatePublicBuildEnv(env) {
       throw new Error("Public build URLs must not contain credentials, query data or IP addresses.");
     }
   }
-  if (env.VERCEL_ENV === "production" && env.VITE_API_BASE) {
-    throw new Error("Production must use the same-origin API proxy.");
+  if (production) {
+    if ((env.API_TRANSPORT || 'direct') !== 'direct' || apiOrigin(env.VITE_API_BASE, true) !== backend) {
+      throw new Error('Production requires VITE_API_BASE matching the direct HTTPS backend origin.');
+    }
+    if (env.VITE_DEV_AUTH_BYPASS === 'true') throw new Error('Production authentication bypass is forbidden.');
+    if (String(env.VITE_PRO_PLAN_ENABLED || '').trim().toLowerCase() === 'true') throw new Error('Pro is excluded from this Basic-only launch.');
   }
   if (key && !key.startsWith("sb_publishable_")) {
     let claims;
@@ -29,5 +36,5 @@ export function validatePublicBuildEnv(env) {
     }
     if (claims.role !== "anon") throw new Error("An elevated key cannot be included in frontend assets.");
   }
-  return { authenticationConfigured: Boolean(url && key), api: "same-origin" };
+  return { authenticationConfigured: Boolean(url && key), api: env.VITE_API_BASE ? 'direct' : 'same-origin' };
 }

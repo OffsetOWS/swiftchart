@@ -1,0 +1,48 @@
+"""Loopback-only Auth/profile fixture for the offline release harness.
+
+The real payment_context and require_plan execute over HTTP. No production
+credentials, dependency overrides or entitlement bypass are used. This module
+is not part of the backend deployment payload.
+"""
+from datetime import UTC, datetime, timedelta
+import secrets
+
+from fastapi import Request
+from fastapi.responses import JSONResponse
+
+USERS = {kind: f'00000000-0000-4000-8000-{index:012d}'
+         for index, kind in enumerate(('active', 'free', 'expired'), 1)}
+
+
+def install(app, token: str, service_key: str):
+    def service_request(request):
+        return secrets.compare_digest(request.headers.get('apikey', ''), service_key)
+
+    @app.get('/offline-supabase/auth/v1/user', include_in_schema=False)
+    async def auth_user(request: Request):
+        if not service_request(request):
+            return JSONResponse({'message': 'Denied'}, status_code=401)
+        bearer = request.headers.get('authorization', '')
+        for kind, user_id in USERS.items():
+            if secrets.compare_digest(bearer, f'Bearer {token}-{kind}'):
+                return {'id': user_id}
+        return JSONResponse({'message': 'Denied'}, status_code=401)
+
+    @app.post('/offline-supabase/rest/v1/rpc/consume_payment_rate_limit', include_in_schema=False)
+    async def rate_limit(request: Request):
+        if not service_request(request):
+            return JSONResponse({'message': 'Denied'}, status_code=401)
+        return True
+
+    @app.get('/offline-supabase/rest/v1/profiles', include_in_schema=False)
+    async def profile(request: Request):
+        if not service_request(request):
+            return JSONResponse({'message': 'Denied'}, status_code=401)
+        for kind, user_id in USERS.items():
+            if request.query_params.get('id') != f'eq.{user_id}':
+                continue
+            return [{'id': user_id, 'plan': 'basic' if kind != 'free' else None,
+                # Expired intentionally retains active status to catch status-only gates.
+                'subscription_status': 'free' if kind == 'free' else 'active',
+                'subscription_expires_at': (datetime.now(UTC) + timedelta(days=1 if kind == 'active' else -1)).isoformat()}]
+        return []

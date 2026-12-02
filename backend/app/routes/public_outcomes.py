@@ -1,4 +1,4 @@
-"""Public, read-only proof feed for the welcome page.
+"""Read-only closed outcomes, protected by the shared paid-plan dependency.
 
 Only closed trades are returned, with the coin, direction, outcome and R before
 fees and funding. Entries, stops, targets and anything still open stay behind
@@ -59,5 +59,5 @@ async def recent_outcomes(response: Response, limit: int = Query(default=6, ge=1
     if now - float(_cache["at"]) > _CACHE_SECONDS:
         _cache["items"] = await run_crypto_work(_load_recent, 10)
         _cache["at"] = now
-    response.headers["Cache-Control"] = "public, max-age=60"
+    response.headers["Cache-Control"] = "private, no-store"
     return {"records": list(_cache["items"])[:limit]}

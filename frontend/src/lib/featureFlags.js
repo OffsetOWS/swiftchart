@@ -5,4 +5,4 @@ export const PAYMENTS_ENABLED =
 export const PRO_PLAN_ENABLED =
   String(import.meta.env.VITE_PRO_PLAN_ENABLED || "").trim().toLowerCase() === "true";
 
-export const PAYMENTS_COMING_SOON_MESSAGE = "SwiftChart Pro payments are coming soon.";
+export const PAYMENTS_COMING_SOON_MESSAGE = "SwiftChart payments are coming soon.";

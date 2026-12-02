@@ -16,7 +16,7 @@ from app.services.payment_config import PaymentSettings
 
 def public_route(path):
     return (path == '/health' or path.startswith('/api/payments/')
-            or path in {'/api/me/plan','/api/me/telegram','/api/me/telegram/link','/api/public/recent-outcomes'}
+            or path in {'/api/me/plan','/api/me/telegram','/api/me/telegram/link'}
             or internal_route(path))
 
 

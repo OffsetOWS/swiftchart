@@ -1,3 +1,9 @@
+> **Current Basic-only launch:** use [the readiness runbook](docs/payments-launch/basic-launch-readiness.md).
+> Candidate base: `launch/paid-plans` (PR #18). `feat/payments` is retired.
+> API: `https://api.swiftchart.xyz`, direct browser requests; CORS: `https://swiftchart.xyz` only.
+> `PRO_PLAN_ENABLED=false` and `VITE_PRO_PLAN_ENABLED=false`. All data, including closed outcomes, is paid.
+> The older stage notes below are historical and do not authorize a deployment.
+
 # SwiftChart VPS Deployment
 
 This guide replaces the old Render bot workflow with a Contabo Ubuntu VPS workflow.
@@ -434,7 +440,7 @@ VARIATIONAL_ENABLED=true
 VARIATIONAL_API_BASE_URL=https://omni-client-api.prod.ap-northeast-1.variational.io
 VARIATIONAL_API_KEY=
 VARIATIONAL_CANDLES_PATH=/candles
-FRONTEND_ORIGINS=http://YOUR_SERVER_IP,https://YOUR_DOMAIN
+FRONTEND_ORIGINS=https://YOUR_DOMAIN
 LIVE_TRADING_ENABLED=false
 DEFAULT_EXCHANGE=all
 DEFAULT_TIMEFRAME=4h
@@ -633,7 +639,7 @@ curl http://127.0.0.1:8000/health
 Check website from the VPS:
 
 ```bash
-curl http://YOUR_SERVER_IP
+curl "${SWIFTCHART_BACKEND_ORIGIN}/health"
 ```
 
 Check Nginx:
@@ -937,7 +943,7 @@ The main project root stays on its preservation branch with the unrelated work
 and 26 deletions unchanged. See the [owner's exact DNS/Nginx/Vercel worksheet](docs/payments-launch/production-domain.md)
 for the selected **direct HTTPS API** topology and its maintenance rollback.
 
-Use the exact green `feat/payments` SHA. Automatic Vercel deployment is disabled
+Use the exact green `launch/paid-plans` candidate SHA. Automatic Vercel deployment is disabled
 for this branch: push runs CI only. Manual staging is Step 5; manual production
 is Step 7 after explicit approval. Preserve the independent dirty checkout and
 all 26 analysis-output deletions. The background-alert worker on

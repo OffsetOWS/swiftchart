@@ -59,9 +59,17 @@ def validate(report, commit, source_fingerprint, *, now=None):
     successful_endpoints = {p['endpoint'] for p in report.get('api_probes', []) if p.get('ok')}
     if not required <= successful_endpoints:
         raise ValueError('Every release API probe must be exercised successfully')
+    entitlement_required = {(kind, path, status) for kind, status in [('anonymous', 401), ('free', 402), ('expired', 402)]
+                            for path in required | {'/api/public/recent-outcomes'}}
+    entitlement_rows = report.get('entitlement_probes', [])
+    entitlement_passed = {(row.get('kind'), row.get('endpoint'), row.get('status'))
+                          for row in entitlement_rows if row.get('ok') is True}
+    if not entitlement_required <= entitlement_passed or any(not row.get('ok') for row in entitlement_rows):
+        raise ValueError('Offline auth, unpaid and expired entitlement probes must all pass')
     if report.get('failures') or report.get('api_probe_failures'):
         raise ValueError('API/workload probes must all pass')
     return {'agent_load': report.get('agent_load'), 'passed': True, 'source_commit': commit, 'source_fingerprint': source_fingerprint,
+            'entitlement_checks': len(entitlement_required),
             'elapsed_seconds': report['elapsed_seconds'], 'completed_at': report['completed_at'],
             'health_successes': health['successes'], 'worst_health_seconds': health['worst_seconds'],
             'scans_completed': runtime['scans_completed'], 'lifecycle_completed': runtime['lifecycle_completed']}
@@ -70,7 +78,7 @@ def validate(report, commit, source_fingerprint, *, now=None):
 def validate_summary(summary, commit, hashes):
     if not summary or summary.get('passed') is not True or summary.get('source_commit') != commit or summary.get('source_fingerprint') != fingerprint(hashes):
         raise ValueError('Payload lacks matching passed soak evidence')
-    if summary.get('elapsed_seconds', 0) < 900 or summary.get('health_successes', 0) < 850 or summary.get('worst_health_seconds', 99) > 2 or summary.get('scans_completed', 0) < 1 or summary.get('lifecycle_completed', 0) < 1:
+    if summary.get('elapsed_seconds', 0) < 900 or summary.get('health_successes', 0) < 850 or summary.get('worst_health_seconds', 99) > 2 or summary.get('scans_completed', 0) < 1 or summary.get('lifecycle_completed', 0) < 1 or summary.get('entitlement_checks', 0) < 15:
         raise ValueError('Payload soak evidence is incomplete')
     age = datetime.now(UTC) - datetime.fromisoformat(summary['completed_at'])
     if not timedelta(0) <= age <= timedelta(hours=72):

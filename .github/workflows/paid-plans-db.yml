@@ -10,7 +10,7 @@ on:
       - 'backend/**'
       - 'backend/app/services/telegram*.py'
       - 'bot/**'
-      - 'trading_agent_bot/**'
+      - 'agent/**'
       - 'backend/app/trading_agent/config.py'
       - 'backend/app/services/base_payments.py'
       - 'backend/app/routes/payments.py'
@@ -20,7 +20,7 @@ on:
       - 'backend/requirements-payments-test.txt'
       - '.github/workflows/paid-plans-db.yml'
   push:
-    branches: [main, master, 'feat/payments']
+    branches: [main, master, 'launch/paid-plans', 'codex/paid-launch-readiness']
     paths:
       - 'supabase/**'
       - 'config/**'
@@ -29,7 +29,7 @@ on:
       - 'backend/**'
       - 'backend/app/services/telegram*.py'
       - 'bot/**'
-      - 'trading_agent_bot/**'
+      - 'agent/**'
       - 'backend/app/trading_agent/config.py'
       - 'backend/app/services/base_payments.py'
       - 'backend/app/routes/payments.py'

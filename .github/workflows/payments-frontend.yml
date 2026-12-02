@@ -4,7 +4,7 @@ on:
   pull_request:
     paths: ['frontend/**', 'supabase/**', 'backend/app/services/supabase_headers.py', 'backend/app/routes/payments.py', 'backend/app/services/telegram_access.py', 'config/**', 'vercel.json', 'scripts/generate_vercel_config.mjs', '.github/workflows/payments-frontend.yml']
   push:
-    branches: [main, master, 'feat/payments']
+    branches: [main, master, 'launch/paid-plans', 'codex/paid-launch-readiness']
     paths: ['frontend/**', 'supabase/**', 'backend/app/services/supabase_headers.py', 'backend/app/routes/payments.py', 'backend/app/services/telegram_access.py', 'config/**', 'vercel.json', 'scripts/generate_vercel_config.mjs', '.github/workflows/payments-frontend.yml']
   workflow_dispatch:
 
@@ -42,12 +42,16 @@ jobs:
           VITE_PAYMENTS_ENABLED=false VITE_DEV_AUTH_BYPASS=true VITE_API_BASE=http://127.0.0.1:5189 npm run dev -- --host 127.0.0.1 --port 5189 --strictPort > "$RUNNER_TEMP/payments-disabled-server.txt" 2>&1 &
       - name: Start real-client login test preview
         run: VITE_PAYMENTS_ENABLED=true VITE_DEV_AUTH_BYPASS=false VITE_SUPABASE_URL=https://supabase.invalid VITE_SUPABASE_ANON_KEY=public-test-key VITE_API_BASE=http://127.0.0.1:5193 npm run dev -- --host 127.0.0.1 --port 5193 --strictPort > "$RUNNER_TEMP/payments-login-server.txt" 2>&1 &
+      - name: Start Basic-only launch preview
+        run: VITE_PAYMENTS_ENABLED=true VITE_PRO_PLAN_ENABLED=false VITE_DEV_AUTH_BYPASS=true VITE_API_BASE=http://127.0.0.1:5194 npm run dev -- --host 127.0.0.1 --port 5194 --strictPort > "$RUNNER_TEMP/payments-basic-server.txt" 2>&1 &
       - name: Desktop and mobile checkout/admin browser checks
         run: node verification/payments.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots"
       - name: Hard paywall, expiry and complimentary access browser checks
         run: node verification/paywall.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots/paywall"
       - name: Signed-out login to checkout using the real auth client
         run: node verification/loginCheckout.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" http://127.0.0.1:5193 "$RUNNER_TEMP/payments-screenshots/paywall"
+      - name: Basic-only quote, retry, expiry and renewal
+        run: node verification/basicLaunch.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots/basic"
       - uses: actions/upload-artifact@v4
         if: always()
         with:

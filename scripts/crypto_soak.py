@@ -16,7 +16,8 @@ import sqlite3
 import subprocess
 import sys
 import time
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
+from urllib.error import HTTPError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -59,6 +60,9 @@ def run(args):
                SOAK_PROFILE=str(args.profile).lower(), SOAK_PORT=str(port), SOAK_OUTCOMES=args.outcomes)
     token = secrets.token_urlsafe(32)
     env['AGENT_INTERNAL_API_TOKEN'] = token
+    user_token = secrets.token_urlsafe(32)
+    env['SOAK_USER_TOKEN'] = user_token
+    env['SOAK_SERVICE_TOKEN'] = secrets.token_urlsafe(32)
     if getattr(args, 'agent_forex_fixtures', None):
         env['SOAK_AGENT_FOREX_FIXTURES'] = str(args.agent_forex_fixtures.resolve())
     logs = open(output / 'runtime.private.log', 'w')
@@ -69,19 +73,25 @@ def run(args):
     started = None
     elapsed = 0
     api_probes = []
+    entitlement_probes = []
     probe_pool = ThreadPoolExecutor(max_workers=3)
     pending_probes = []
     agent_pool = ThreadPoolExecutor(max_workers=1)
     agent_future = None
     agent_load = None
-    def api_probe(path, timeout):
+    def api_probe(path, timeout, kind='active', expected=200):
         t = time.monotonic()
+        request = Request(f'http://127.0.0.1:{port}' + path,
+            headers={'Authorization': f'Bearer {user_token}-{kind}'} if kind != 'anonymous' else {})
         try:
-            with urlopen(f'http://127.0.0.1:{port}' + path, timeout=timeout) as response:
-                assert response.status == 200
+            with urlopen(request, timeout=timeout) as response:
+                assert response.status == expected
                 # Consume but never retain or print private response contents.
                 json.load(response)
             return {'endpoint': path.split('?')[0], 'ok': True, 'seconds': time.monotonic()-t}
+        except HTTPError as exc:
+            return {'endpoint': path.split('?')[0], 'kind': kind, 'ok': exc.code == expected,
+                    'status': exc.code, 'seconds': time.monotonic()-t}
         except Exception as exc:
             return {'endpoint': path.split('?')[0], 'ok': False, 'reason': type(exc).__name__, 'seconds': time.monotonic()-t}
     try:
@@ -98,6 +108,14 @@ def run(args):
         if started is None:
             raise RuntimeError('Isolated API did not become ready')
         print(json.dumps({'ready': True, 'archive': args.archive, 'outcomes': args.outcomes, 'database_rows': sizes}), flush=True)
+        if not args.diagnose:
+            for kind, expected in [('anonymous', 401), ('free', 402), ('expired', 402)]:
+                for path in ['/api/top-ideas', '/api/active-crypto-trades', '/api/trade-history', '/api/trade-stats', '/api/public/recent-outcomes']:
+                    row = api_probe(path, args.max_latency, kind, expected)
+                    row['kind'] = kind
+                    entitlement_probes.append(row)
+            if any(not row['ok'] for row in entitlement_probes):
+                failures.append({'reason': 'entitlement-probes-failed'})
         if getattr(args, 'agent_questions', 0):
             import importlib.util
             spec = importlib.util.spec_from_file_location('swiftchart_agent_soak_load', ROOT / 'agent/soak_load.py')
@@ -176,6 +194,7 @@ def run(args):
               'release_gate': not args.diagnose, 'requested_seconds': args.seconds, 'elapsed_seconds': elapsed, 'source_fingerprint': identity[1], 'cpu_seconds': cpu_seconds,
               'archive': args.archive, 'outcomes': args.outcomes, 'database_rows': sizes,
               'new_score_evaluations': new_evaluations, 'new_market_snapshots': new_snapshots, 'api_probes': api_probes, 'api_probe_failures': api_failures,
+              'entitlement_probes': entitlement_probes,
               'health': {'successes': len(observed), 'failures': sum(f['reason'] not in {'full-scan-and-lifecycle-not-completed', 'workload-errors', 'event-loop-lag', 'source-changed-during-soak', 'source-dirty-after-soak'} for f in failures), 'worst_seconds': max(observed, default=None),
                          'p95_seconds': sorted(observed)[int((len(observed)-1)*.95)] if observed else None},
               'passed': not failures and not api_failures, 'failures': failures, 'runtime': runtime}

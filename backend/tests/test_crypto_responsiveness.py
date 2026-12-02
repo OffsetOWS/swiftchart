@@ -79,6 +79,9 @@ def receipt():
             'completed_at': datetime.now(UTC).isoformat(), 'archive': 'on', 'outcomes': 'on',
             'database_rows': {'trade_ideas': 40526, 'signal_reviews': 1648802},
             'new_score_evaluations': 1, 'new_market_snapshots': 1,
+            'entitlement_probes': [{'kind': kind, 'endpoint': path, 'status': status, 'ok': True}
+                for kind, status in [('anonymous', 401), ('free', 402), ('expired', 402)]
+                for path in ['/api/top-ideas', '/api/active-crypto-trades', '/api/trade-history', '/api/trade-stats', '/api/public/recent-outcomes']],
             'health': {'successes': 900, 'failures': 0, 'worst_seconds': .2},
             'runtime': {'scans_completed': 2, 'lifecycle_completed': 1, 'stored_markets': 45,
                         'max_lifecycle_checked': 652, 'max_event_loop_lag_seconds': .1, 'errors': 0},
@@ -89,6 +92,7 @@ def receipt():
     {'release_gate': False}, {'elapsed_seconds': 899}, {'archive': 'off'},
     {'source_commit': 'different'}, {'source_fingerprint': 'changed-code'},
     {'new_score_evaluations': 0}, {'api_probe_failures': [{'ok': False}]},
+    {'entitlement_probes': []},
     {'health': {'successes': 899, 'failures': 1, 'worst_seconds': .1}},
     {'runtime': {'scans_completed': 0, 'lifecycle_completed': 1}},
 ])
