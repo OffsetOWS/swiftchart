@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ensureUserProfile } from "./profile.js";
 import { isSupabaseConfigured, supabase } from "./supabase.js";
-import { getPublicOrigin } from "./siteUrl.js";
+import { getAuthOrigin } from "./siteUrl.js";
+import { buildAuthRedirectUrl, safeReturnTo } from "./authRedirects.js";
 
 const AuthContext = createContext(null);
 // Shown to users. The developer detail goes to the console instead.
@@ -25,10 +26,6 @@ const DEV_PROFILE = DEV_AUTH_BYPASS ? {
   profile_storage_ready: false,
 } : null;
 
-function safeReturnTo(value, fallback = "/app/home") {
-  return value?.startsWith("/") && !value.startsWith("//") ? value : fallback;
-}
-
 function friendlyAuthError(error) {
   const message = String(error?.message || error || "").toLowerCase();
   if (/(token|otp).*(expired|invalid)|(expired|invalid).*(token|otp)/.test(message)) return "That verification code is invalid or expired. Enter the latest code sent to your email.";
@@ -46,7 +43,7 @@ function getAuthRedirectUrl(returnToOverride) {
   const currentPath = `${window.location.pathname}${window.location.search}`;
   const fallback = ["/auth", "/login", "/signup"].includes(window.location.pathname) ? "/app/home" : currentPath;
   const returnTo = safeReturnTo(returnToOverride || queryReturnTo, fallback);
-  return `${getPublicOrigin()}/auth?returnTo=${encodeURIComponent(returnTo)}`;
+  return buildAuthRedirectUrl(getAuthOrigin(), returnTo);
 }
 
 export function AuthProvider({ children }) {
@@ -150,7 +147,7 @@ export function AuthProvider({ children }) {
   async function sendPasswordReset(email, returnTo) {
     requireSupabase();
     setError("");
-    const redirectTo = `${getPublicOrigin()}/reset-password?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`;
+    const redirectTo = buildAuthRedirectUrl(getAuthOrigin(), returnTo, "/reset-password");
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
     if (resetError) {
       const safeError = friendlyAuthError(resetError);

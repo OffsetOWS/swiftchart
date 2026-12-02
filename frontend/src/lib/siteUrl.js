@@ -1,3 +1,5 @@
+import { resolveAuthOrigin } from "./authRedirects.js";
+
 const DEFAULT_PUBLIC_ORIGIN = "https://swiftchart.xyz";
 const LEGACY_PRODUCTION_HOST = "swiftchart.vercel.app";
 
@@ -13,4 +15,8 @@ export function getCanonicalRedirectUrl() {
   canonicalUrl.protocol = "https:";
   canonicalUrl.host = new URL(getPublicOrigin()).host;
   return canonicalUrl.toString();
+}
+
+export function getAuthOrigin() {
+  return resolveAuthOrigin(window.location.origin, getPublicOrigin());
 }

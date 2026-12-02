@@ -2,13 +2,14 @@ import { Chrome, Eye, EyeOff, LockKeyhole, Mail, UserRound } from "lucide-react"
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "../lib/AuthContext.jsx";
 import { FOREX_ENABLED } from "../lib/markets.js";
+import { safeReturnTo as safeReturnPath } from "../lib/authRedirects.js";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const APP_SPLASH_SESSION_KEY = "swiftchart.appSplashSeen.v1";
 
 function safeReturnTo() {
   const value = new URLSearchParams(window.location.search).get("returnTo");
-  return value?.startsWith("/") && !value.startsWith("//") ? value : "/app/home";
+  return safeReturnPath(value);
 }
 
 function pageMode() {

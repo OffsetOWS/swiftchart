@@ -9,6 +9,7 @@ const PairChartScreen = lazy(() => import("./pages/ForexPairPage.jsx"));
 const CurrencyStrengthPage = lazy(() => import("./pages/CurrencyStrengthPage.jsx"));
 import { AuthProvider, useAuth } from "./lib/AuthContext.jsx";
 import { getCanonicalRedirectUrl } from "./lib/siteUrl.js";
+import { safeReturnTo } from "./lib/authRedirects.js";
 import { FOREX_ENABLED } from "./lib/markets.js";
 import { getActiveCryptoTrades, getCandles, getTopIdeas, getTradeHistory, refreshTopIdeasCache } from "./lib/api.js";
 import { summariseBtcCandles } from "./lib/btcMarket.js";
@@ -20,10 +21,6 @@ function appTabFromPath(pathname) {
   const match = String(pathname || "").match(/^\/app\/(home|scan|history|account|notifications)$/i);
   if (match) return match[1].toLowerCase();
   return /^\/app\/signal\/[^/]+$/i.test(String(pathname || "")) ? "scan" : "home";
-}
-
-function safeReturnTo(value, fallback = "/app/home") {
-  return value?.startsWith("/") && !value.startsWith("//") ? value : fallback;
 }
 
 export default function App() {
