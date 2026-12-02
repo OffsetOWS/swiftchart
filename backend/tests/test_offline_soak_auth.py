@@ -6,7 +6,7 @@ import pytest
 from app.routes import payments
 from app.services.entitlements import PlanRequired, plan_required_response, require_plan
 from app.services.payment_config import PaymentSettings
-from scripts.crypto_soak_auth import install
+from scripts.crypto_soak_auth import guard_request, install
 
 
 @pytest.mark.parametrize('kind,status', [('active', 200), ('free', 402), ('expired', 402), ('invalid', 401), ('anonymous', 401)])
@@ -26,3 +26,17 @@ def test_offline_fixture_uses_real_auth_and_live_entitlement(monkeypatch, kind, 
     headers = {} if kind == 'anonymous' else {'Authorization': f'Bearer local-fixture-token-{kind}'}
     response = TestClient(app).get('/data', headers=headers)
     assert response.status_code == status
+
+
+@pytest.mark.parametrize('url', ['profiles?id=eq.owner', 'rpc/consume_payment_rate_limit',
+    '/auth/v1/user', 'http://127.0.0.1:8000/api/me/plan', 'http://[::1]:8000/health'])
+def test_loopback_network_guard_resolves_relative_httpx_requests(url):
+    with httpx.Client(base_url='http://127.0.0.1:8000/offline-supabase/rest/v1/') as client:
+        guard_request(client, url)
+
+
+@pytest.mark.parametrize('url', ['https://external.example/path', '//external.example/path', 'http://192.0.2.1/', 'https://user:pass@external.example/'])
+def test_loopback_network_guard_still_rejects_external_destinations(url):
+    with httpx.Client(base_url='http://127.0.0.1:8000/') as client:
+        with pytest.raises(RuntimeError, match='external'):
+            guard_request(client, url)

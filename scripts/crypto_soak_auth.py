@@ -14,6 +14,13 @@ USERS = {kind: f'00000000-0000-4000-8000-{index:012d}'
          for index, kind in enumerate(('active', 'free', 'expired'), 1)}
 
 
+def guard_request(client, url):
+    # PaymentStore uses relative paths. Resolve exactly as httpx does before
+    # checking the destination; missing/remote hosts still fail closed.
+    if client.base_url.join(url).host not in {'127.0.0.1', 'localhost', '::1'}:
+        raise RuntimeError('Offline soak prohibits external connections')
+
+
 def install(app, token: str, service_key: str):
     def service_request(request):
         return secrets.compare_digest(request.headers.get('apikey', ''), service_key)

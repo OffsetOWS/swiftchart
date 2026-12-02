@@ -47,18 +47,18 @@ socket.socket.connect_ex = connect_ex
 # Also guard HTTP libraries when an optional native event loop bypasses Python's
 # socket.connect method. Fixtures need no external HTTP requests.
 import httpx
-from urllib.parse import urlparse
+from scripts.crypto_soak_auth import guard_request
 _original_http_request = httpx.Client.request
 _original_async_http_request = httpx.AsyncClient.request
 
 
 def http_request(self, method, url, *args, **kwargs):
-    local_only((urlparse(str(url)).hostname, 0))
+    guard_request(self, url)
     return _original_http_request(self, method, url, *args, **kwargs)
 
 
 async def async_http_request(self, method, url, *args, **kwargs):
-    local_only((urlparse(str(url)).hostname, 0))
+    guard_request(self, url)
     return await _original_async_http_request(self, method, url, *args, **kwargs)
 
 
