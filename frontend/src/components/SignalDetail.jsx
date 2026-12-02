@@ -1,4 +1,4 @@
-import { Check, ChevronLeft } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { buildTradeLadder } from "../lib/tradeLadder.js";
 import InstrumentLogo from "./InstrumentLogo.jsx";
 import "../styles/signalDetail.css";
@@ -13,8 +13,8 @@ export function SignalTopBar({ signal, onBack, recency }) {
   const isShort = /short|sell/i.test(String(signal.direction || ""));
   return (
     <header className="sd-top">
-      <button type="button" className="sd-back" onClick={onBack} aria-label="Back to signals">
-        <ChevronLeft size={20} aria-hidden="true" />
+      <button type="button" className="sd-back" onClick={onBack} aria-label="Close trade details">
+        <X size={20} aria-hidden="true" />
       </button>
       <InstrumentLogo symbol={signal.symbol} marketType={signal.market} />
       <div className="sd-title">

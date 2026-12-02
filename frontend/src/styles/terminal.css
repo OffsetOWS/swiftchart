@@ -1458,3 +1458,70 @@ main.auth-shell.auth-graphite .auth-brand {
   width: min(400px, 100%);
   margin: 0 auto;
 }
+
+
+/* Trade details stay in a half-height sheet above the current screen. */
+.graphite-app .trade-sheet {
+  position: fixed;
+  inset: auto 0 0;
+  box-sizing: border-box;
+  width: min(100%, 620px);
+  max-width: 100%;
+  height: 50vh;
+  height: 50dvh;
+  max-height: none;
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--tm-line-strong);
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  color: var(--tm-ink);
+  background: var(--tm-bg);
+}
+
+.graphite-app .trade-sheet[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.graphite-app .trade-sheet::backdrop {
+  background: rgba(0, 0, 0, 0.48);
+}
+
+.graphite-app .trade-sheet-handle {
+  flex: none;
+  width: 36px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 4px;
+  background: var(--tm-line-strong);
+}
+
+.graphite-app .trade-sheet .graphite-detail-screen {
+  width: 100%;
+  min-height: 0;
+  padding-top: 0;
+  touch-action: pan-y;
+}
+
+.graphite-app .trade-sheet .sd-top {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  padding: 12px 0;
+  background: var(--tm-bg);
+}
+
+.graphite-app .trade-sheet .graphite-detail.sd-wrap {
+  padding-bottom: 0;
+}
+
+.graphite-app:has(.trade-sheet[open]) .graphite-content {
+  overflow: hidden;
+}
+
+.graphite-app .trade-sheet button:focus-visible {
+  outline: 2px solid var(--tm-ink);
+  outline-offset: 2px;
+}

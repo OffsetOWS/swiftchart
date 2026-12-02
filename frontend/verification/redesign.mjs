@@ -104,10 +104,36 @@ try {
     });
     await scenario(width,'scan-detail',{missingDetail:true},async(page)=>{
       await page.goto(base+'/app/scan?market=crypto&detail='+encodeURIComponent(sample.symbol));
-      await page.getByRole('main',{name:sample.symbol+' trade analysis'}).waitFor({timeout:8000});
+      await page.getByRole('dialog',{name:sample.symbol+' trade analysis'}).waitFor({timeout:8000});
+      const bounds=await page.locator('.trade-sheet').boundingBox();
+      const viewport=page.viewportSize();
+      assert.ok(Math.abs(bounds.height-viewport.height/2)<=2,'Trade sheet occupies half the viewport');
+      assert.ok(Math.abs(bounds.y-viewport.height/2)<=2,'Trade sheet stays at the bottom');
       await page.getByRole('region',{name:'Trade plan'}).waitFor();
       if(signalCandles.length)await page.waitForFunction(()=>document.querySelector('.sd-price')?.textContent!=='—');
       assert.ok(await page.getByText('Risk / reward',{exact:true}).isVisible());
+    });
+    await scenario(width,'trade-sheet-dismissal',{},async(page)=>{
+      await page.goto(base+'/app/scan');
+      const row=page.locator('.market-pair-row').first();
+      await row.click();
+      const sheet=page.getByRole('dialog');
+      await sheet.waitFor();
+      assert.equal(await page.locator('.graphite-content h1').textContent(),'Scan','Keep the screen underneath');
+      await page.keyboard.press('Shift+Tab');
+      assert.ok(await page.evaluate(()=>document.querySelector('.trade-sheet').contains(document.activeElement)),'Focus stays in the modal');
+      const scroll=page.locator('.graphite-detail-screen');
+      await scroll.evaluate((element)=>{element.scrollTop=element.scrollHeight;});
+      assert.ok(await scroll.evaluate((element)=>element.scrollTop>0),'Full trade plan scrolls inside the half sheet');
+      await page.getByRole('button',{name:'Close trade details',exact:true}).click();
+      await sheet.waitFor({state:'detached'});
+      assert.ok(await row.evaluate((element)=>element===document.activeElement),'Closing restores focus to the trade');
+      await row.click();
+      await page.keyboard.press('Escape');
+      await sheet.waitFor({state:'detached'});
+      await row.click();
+      await page.mouse.click(width/2,100);
+      await sheet.waitFor({state:'detached'});
     });
     await scenario(width,'history-auth-boundary',{},async(page)=>{
       await page.goto(base+'/app/history');await page.waitForURL('**/login?**');

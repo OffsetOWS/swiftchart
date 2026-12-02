@@ -1001,6 +1001,22 @@ function detailRecency(signal) {
 }
 
 function TradeAnalysis({ signal, onClose, onTakeTrade, tradeSaveState }) {
+  const sheetRef = useRef(null);
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!sheet) return undefined;
+    const previousFocus = document.activeElement;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    sheet.showModal();
+    sheet.querySelector(".sd-back")?.focus({ preventScroll: true });
+    return () => {
+      sheet.close();
+      document.body.style.overflow = previousOverflow;
+      previousFocus?.focus({ preventScroll: true });
+    };
+  }, []);
+
   if (!signal) return null;
   const isForex = signal.market === MARKET_TYPES.forex;
   const activeTradeSaveState = tradeSaveState?.symbol === signal.symbol ? tradeSaveState : { status: "idle" };
@@ -1010,28 +1026,54 @@ function TradeAnalysis({ signal, onClose, onTakeTrade, tradeSaveState }) {
   const validity = formatValidUntil(trackingDeadline);
   const saveStatus = activeTradeSaveState.status;
   return (
-    <main className="graphite-detail-screen" aria-label={`${signal.symbol} trade analysis`}>
-      <article className="graphite-detail sd-wrap">
-        <SignalTopBar signal={signal} onBack={onClose} recency={detailRecency(signal)} />
-        <TradeLadder signal={signal} progress={progress} />
-        {tradeReasoning(signal, { isForex }) || signal.rawIdea?.invalidation ? (
-          <AnalystNote text={tradeReasoning(signal, { isForex })} invalidation={signal.rawIdea?.invalidation} />
-        ) : null}
-        <SignalFacts rr={signal.rr} validity={isForex || signal.isHistory ? null : validity} regime={humanRegime(signal.regime)} result={signal.isHistory ? { label: signal.historyResult, r: signal.historyResultR === null || signal.historyResultR === undefined ? "" : formatR(Number(signal.historyResultR)) } : null} />
-        {!signal.isHistory ? (
-          <div className="sd-actions">
-            <button
-              type="button"
-              disabled={saveStatus === "saving" || saveStatus === "saved" || terminalForexStatus}
-              onClick={() => onTakeTrade(signal)}
-            >
-              {terminalForexStatus ? "Signal closed" : saveStatus === "saving" ? "Saving to History..." : saveStatus === "saved" ? "Saved to History" : "Take Trade"}
-            </button>
-            {saveStatus === "error" ? <p className="graphite-action-error" role="alert">{activeTradeSaveState.message}</p> : null}
-          </div>
-        ) : null}
-      </article>
-    </main>
+    <dialog
+      ref={sheetRef}
+      className="trade-sheet"
+      aria-label={`${signal.symbol} trade analysis`}
+      onCancel={(event) => { event.preventDefault(); onClose(); }}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab") return;
+        const controls = event.currentTarget.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])');
+        const first = controls[0];
+        const last = controls[controls.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last?.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first?.focus();
+        }
+      }}
+      onClick={(event) => {
+        if (event.target !== event.currentTarget) return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) onClose();
+      }}
+    >
+      <span className="trade-sheet-handle" aria-hidden="true" />
+      <main className="graphite-detail-screen" aria-label={`${signal.symbol} trade analysis`}>
+        <article className="graphite-detail sd-wrap">
+          <SignalTopBar signal={signal} onBack={onClose} recency={detailRecency(signal)} />
+          <TradeLadder signal={signal} progress={progress} />
+          {tradeReasoning(signal, { isForex }) || signal.rawIdea?.invalidation ? (
+            <AnalystNote text={tradeReasoning(signal, { isForex })} invalidation={signal.rawIdea?.invalidation} />
+          ) : null}
+          <SignalFacts rr={signal.rr} validity={isForex || signal.isHistory ? null : validity} regime={humanRegime(signal.regime)} result={signal.isHistory ? { label: signal.historyResult, r: signal.historyResultR === null || signal.historyResultR === undefined ? "" : formatR(Number(signal.historyResultR)) } : null} />
+          {!signal.isHistory ? (
+            <div className="sd-actions">
+              <button
+                type="button"
+                disabled={saveStatus === "saving" || saveStatus === "saved" || terminalForexStatus}
+                onClick={() => onTakeTrade(signal)}
+              >
+                {terminalForexStatus ? "Signal closed" : saveStatus === "saving" ? "Saving to History..." : saveStatus === "saved" ? "Saved to History" : "Take Trade"}
+              </button>
+              {saveStatus === "error" ? <p className="graphite-action-error" role="alert">{activeTradeSaveState.message}</p> : null}
+            </div>
+          ) : null}
+        </article>
+      </main>
+    </dialog>
   );
 }
 
@@ -1824,14 +1866,6 @@ export default function MobileDemo({
               </aside>
             </div>
           ) : null}
-          {selectedSignal ? (
-            <TradeAnalysis
-              signal={selectedSignal}
-              onClose={closeTradeAnalysis}
-              onTakeTrade={takeTrade}
-              tradeSaveState={tradeSaveState}
-            />
-          ) : <>
           <main className="graphite-content">
             {tab === "home" ? <HomeScreen activeSignals={activeSignals} onSelect={setSelectedSignal} onViewAll={() => selectTab("scan")} market={activeMarket} scanMeta={scanMeta} btc={btcMarket} loading={initialConfigLoading} forexSignals={forexSignals} forexOverview={forexOverview} forexStrength={forexStrength} onViewStrength={() => onNavigate?.("/app/forex/currency-strength")} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
             {tab === "scan" ? <ScanScreen signals={signals} onSelect={setSelectedSignal} market={activeMarket} forexSignals={forexSignals} onCryptoScan={onRefreshCrypto} onForexScan={scanForexNow} cryptoLoading={initialConfigLoading} scanningForex={forexScanLoading} forexScanResult={forexScanResult} forexFeedState={forexFeedState} forexScanError={forexScanError} onRetryForex={() => setForexReloadVersion((value) => value + 1)} tradingPreferences={preferences.trading} forexPairs={forexPairs} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
@@ -1870,7 +1904,14 @@ export default function MobileDemo({
               </button>
             ))}
           </nav>
-          </>}
+          {selectedSignal ? (
+            <TradeAnalysis
+              signal={selectedSignal}
+              onClose={closeTradeAnalysis}
+              onTakeTrade={takeTrade}
+              tradeSaveState={tradeSaveState}
+            />
+          ) : null}
       </>
     </section>
   );
