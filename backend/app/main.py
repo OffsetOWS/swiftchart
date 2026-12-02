@@ -25,13 +25,13 @@ settings = get_settings()
 
 app = FastAPI(title=settings.app_name, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_exception_handler(PlanRequired, plan_required_response)
-frontend_origins = [origin.strip() for origin in settings.frontend_origins.split(",") if origin.strip()]
+frontend_origins = settings.cors_origins()
 
 app.add_middleware(InMemoryRateLimitMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=frontend_origins,
-    allow_credentials="*" not in frontend_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -74,8 +74,8 @@ app.include_router(genlayer_router, dependencies=[Depends(require_plan("app"))],
 app.include_router(market_intelligence_router, dependencies=[Depends(require_plan("app"))], prefix="/api", tags=["market-intelligence"])
 app.include_router(forex_router, dependencies=[Depends(require_plan("app"))], prefix="/api", tags=["forex"])
 app.include_router(payments_router, prefix="/api", tags=["payments"])
-# Closed results only (no entries, stops or open signals) for the public welcome page.
-app.include_router(public_outcomes_router, prefix="/api", tags=["public"])
+# Closed results are market data too: the Basic launch has no free data feed.
+app.include_router(public_outcomes_router, dependencies=[Depends(require_plan("app"))], prefix="/api", tags=["outcomes"])
 
 # The private router also rejects proxy headers; nginx blocks /internal/ at ingress.
 from app.routes.agent_internal import router as agent_internal_router

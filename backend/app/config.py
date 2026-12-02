@@ -1,4 +1,6 @@
 from functools import lru_cache
+from ipaddress import ip_address
+from urllib.parse import urlsplit
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -29,8 +31,8 @@ class Settings(BaseSettings):
     hyperliquid_candle_fetch_backoff_seconds: float = Field(default=0.7, ge=0)
     hyperliquid_candle_request_delay_seconds: float = Field(default=0.8, ge=0)
     hyperliquid_candle_concurrency: int = Field(default=1, ge=1, le=20)
-    api_rate_limit_per_minute: int = Field(default=120, ge=1)
-    scanner_rate_limit_per_minute: int = Field(default=20, ge=1)
+    api_rate_limit_per_minute: int = Field(default=240, ge=1)
+    scanner_rate_limit_per_minute: int = Field(default=120, ge=1)
     signal_max_age_minutes: int = Field(default=1440, ge=5)
     signal_max_entry_deviation_percent: float = Field(default=1.5, ge=0)
     trade_history_expiry_bars: int = Field(default=12, ge=1)
@@ -112,6 +114,27 @@ class Settings(BaseSettings):
     bounce_long_market_filter_mode: str = "F1"
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    def cors_origins(self) -> list[str]:
+        origins = [item.strip() for item in self.frontend_origins.split(',') if item.strip()]
+        production = self.environment.lower() == 'production'
+        if production and not origins:
+            raise ValueError('Production FRONTEND_ORIGINS must list the exact HTTPS site origins')
+        for origin in origins:
+            parsed = urlsplit(origin)
+            if (parsed.scheme not in {'http', 'https'} or not parsed.hostname or parsed.username
+                or parsed.password or parsed.path or parsed.query or parsed.fragment or '*' in origin):
+                raise ValueError('FRONTEND_ORIGINS must contain exact origins without paths or wildcards')
+            if production:
+                try:
+                    ip_address(parsed.hostname)
+                except ValueError:
+                    pass
+                else:
+                    raise ValueError('Production CORS requires HTTPS hostnames, not IP addresses')
+                if parsed.scheme != 'https' or parsed.hostname == 'localhost':
+                    raise ValueError('Production CORS requires HTTPS site origins')
+        return list(dict.fromkeys(origins))
 
 
 SUPPORTED_TIMEFRAMES = ["30m", "1h", "2h", "4h", "6h", "8h", "12h", "1d"]

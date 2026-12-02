@@ -1,29 +1,11 @@
 import { ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
-import { getPublicRecentOutcomes } from "../lib/api.js";
 import { useAuth } from "../lib/AuthContext.jsx";
-import { formatR, normalizeOutcomes, timeAgo } from "../lib/homeSummary.js";
 import "../styles/welcome.css";
 
 const TELEGRAM_BOT_URL = import.meta.env.VITE_TELEGRAM_BOT_URL || "https://t.me/SwiftChartBot";
 
 export default function LaunchFlow() {
   const auth = useAuth();
-  const [outcomes, setOutcomes] = useState([]);
-
-  useEffect(() => {
-    let cancelled = false;
-    getPublicRecentOutcomes(6)
-      .then((result) => {
-        if (!cancelled) setOutcomes(normalizeOutcomes(result?.records || [], 6));
-      })
-      .catch(() => {
-        // The page still works without the results list.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   return (
     <main className="welcome">
@@ -53,33 +35,6 @@ export default function LaunchFlow() {
         {auth.error ? <p className="welcome-error" role="alert">{auth.error}</p> : null}
       </section>
 
-      {outcomes.length ? (
-        <section className="welcome-tape" aria-labelledby="welcome-tape-title">
-          <div className="welcome-tape-head">
-            <h2 id="welcome-tape-title">Recently closed</h2>
-            <span>R before fees and funding</span>
-          </div>
-          <ul>
-            {outcomes.map((item) => {
-              const tone = item.r === null ? "" : item.r > 0.05 ? "up" : item.r < -0.05 ? "down" : "";
-              return (
-                <li key={item.id}>
-                  <span className="welcome-tape-left">
-                    <b>{item.symbol}</b>
-                    <span className={item.direction === "short" ? "down" : "up"}>{item.direction}</span>
-                    <span className="welcome-muted">{item.event}</span>
-                  </span>
-                  <span className="welcome-tape-right">
-                    <b className={tone}>{formatR(item.r)}</b>
-                    <span className="welcome-muted">{timeAgo(item.closedAt).replace(" ago", "")}</span>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          <p className="welcome-note">Losses stay on the list. Signals are tracked until they hit a target, the stop, or the 48-hour window closes.</p>
-        </section>
-      ) : null}
 
       <section className="welcome-how" aria-label="How SwiftChart works">
         <p><b>The regime comes first.</b> Trending, ranging or breaking down decides which side SwiftChart is allowed to trade.</p>

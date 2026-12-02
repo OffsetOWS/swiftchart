@@ -44,8 +44,6 @@
     }
   ],
   "git": {
-    "deploymentEnabled": {
-      "feat/payments": false
-    }
+    "deploymentEnabled": false
   }
 }

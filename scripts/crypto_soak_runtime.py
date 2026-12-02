@@ -47,18 +47,18 @@ socket.socket.connect_ex = connect_ex
 # Also guard HTTP libraries when an optional native event loop bypasses Python's
 # socket.connect method. Fixtures need no external HTTP requests.
 import httpx
-from urllib.parse import urlparse
+from scripts.crypto_soak_auth import guard_request
 _original_http_request = httpx.Client.request
 _original_async_http_request = httpx.AsyncClient.request
 
 
 def http_request(self, method, url, *args, **kwargs):
-    local_only((urlparse(str(url)).hostname, 0))
+    guard_request(self, url)
     return _original_http_request(self, method, url, *args, **kwargs)
 
 
 async def async_http_request(self, method, url, *args, **kwargs):
-    local_only((urlparse(str(url)).hostname, 0))
+    guard_request(self, url)
     return await _original_async_http_request(self, method, url, *args, **kwargs)
 
 
@@ -159,10 +159,19 @@ class StoredExchange:
 
 
 exchange = StoredExchange(Path(os.environ['SOAK_CANDLES']))
+# The gate keeps real authentication and entitlement dependencies enabled.
+# Only the Supabase network boundary is an isolated loopback fixture.
+os.environ['SUPABASE_URL'] = f"http://127.0.0.1:{os.environ['SOAK_PORT']}/offline-supabase"
+os.environ['SUPABASE_SERVICE_ROLE_KEY'] = os.environ['SOAK_SERVICE_TOKEN']
+os.environ['SUPABASE_ANON_KEY'] = os.environ['SOAK_SERVICE_TOKEN']
+os.environ['PRO_PLAN_ENABLED'] = 'false'
 from app.exchanges import factory
 from app.services import market_data, scanner, crypto_lifecycle
 from app.services import tracking_funding
 from app import main
+from scripts.crypto_soak_auth import install as install_offline_auth
+install_offline_auth(main.app, os.environ['SOAK_USER_TOKEN'], os.environ['SOAK_SERVICE_TOKEN'],
+                     int(os.environ['SOAK_TOKEN_EXPIRES_AT']))
 factory.get_exchange = lambda _: exchange
 market_data.get_exchange = lambda _: exchange
 

@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'launch/paid-plans', 'codex/paid-launch-readiness']
   pull_request:
-    branches: [main]
+    branches: [main, 'launch/paid-plans']
   workflow_dispatch:
 
 concurrency:
@@ -35,6 +35,11 @@ jobs:
             backend/requirements.txt
             execution_bot/requirements.txt
             bot/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install PostgreSQL test runtime
+        run: npm install --prefix "$RUNNER_TEMP/payments-db" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
@@ -42,6 +47,7 @@ jobs:
       - name: Run tests
         env:
           PYTHONPATH: ${{ github.workspace }}/backend:${{ github.workspace }}
+          SWIFTCHART_TEST_PGLITE: '${{ runner.temp }}/payments-db/node_modules/@electric-sql/pglite/dist/index.js'
         run: python -m pytest backend/tests execution_bot/tests -q -p no:cacheprovider
       - name: Compile check (bot, execution bot, api)
         run: python -m compileall -q bot execution_bot api

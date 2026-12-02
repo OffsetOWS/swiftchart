@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import time
+import hashlib
 from collections import defaultdict, deque
 from collections.abc import Callable
 
@@ -25,7 +26,17 @@ class InMemoryRateLimitMiddleware(BaseHTTPMiddleware):
         if request.url.path in {"/api/analyze", "/api/top-ideas", "/api/candles"}:
             limit = settings.scanner_rate_limit_per_minute
 
-        key = f"{self._client_ip(request)}:{request.url.path}"
+        authorization = request.headers.get('authorization', '')
+        is_data = not (request.url.path.startswith('/api/payments/') or request.url.path.startswith('/api/me/'))
+        user_id = None
+        if is_data and authorization.lower().startswith('bearer ') and len(authorization) <= 16400:
+            cache = getattr(request.app.state, 'entitlement_cache', None)
+            digest = hashlib.sha256(authorization.split(' ', 1)[1].strip().encode()).hexdigest()
+            user_id = cache.rate_limit_user(digest) if cache is not None else None
+        # Only a previously verified identity gets its own polling bucket. Random
+        # forged tokens cannot evade the anonymous IP bucket by changing tokens.
+        identity = 'user:' + user_id if user_id else 'ip:' + self._client_ip(request)
+        key = f"{identity}:{request.url.path}"
         now = time.monotonic()
         bucket = self.requests[key]
         while bucket and now - bucket[0] > self.window_seconds:
