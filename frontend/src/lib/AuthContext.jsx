@@ -1,10 +1,15 @@
 import { createContext, useContext, useEffect, useMemo, useState } from "react";
 import { ensureUserProfile } from "./profile.js";
 import { isSupabaseConfigured, supabase } from "./supabase.js";
-import { getPublicOrigin } from "./siteUrl.js";
+import { getAuthOrigin } from "./siteUrl.js";
+import { buildAuthRedirectUrl, safeReturnTo } from "./authRedirects.js";
 
 const AuthContext = createContext(null);
-const SUPABASE_CONFIG_ERROR = "Supabase is not configured yet. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY.";
+// Shown to users. The developer detail goes to the console instead.
+const SUPABASE_CONFIG_ERROR = "Sign-in is unavailable right now. Please try again later.";
+if (!isSupabaseConfigured && typeof console !== "undefined") {
+  console.warn("SwiftChart auth: set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to enable sign-in.");
+}
 const DEV_AUTH_BYPASS = import.meta.env.DEV && import.meta.env.VITE_DEV_AUTH_BYPASS === "true";
 const DEV_SESSION = DEV_AUTH_BYPASS ? {
   access_token: "swiftchart-local-preview",
@@ -20,10 +25,6 @@ const DEV_PROFILE = DEV_AUTH_BYPASS ? {
   subscription_status: "free",
   profile_storage_ready: false,
 } : null;
-
-function safeReturnTo(value, fallback = "/app/home") {
-  return value?.startsWith("/") && !value.startsWith("//") ? value : fallback;
-}
 
 function friendlyAuthError(error) {
   const message = String(error?.message || error || "").toLowerCase();
@@ -42,7 +43,7 @@ function getAuthRedirectUrl(returnToOverride) {
   const currentPath = `${window.location.pathname}${window.location.search}`;
   const fallback = ["/auth", "/login", "/signup"].includes(window.location.pathname) ? "/app/home" : currentPath;
   const returnTo = safeReturnTo(returnToOverride || queryReturnTo, fallback);
-  return `${getPublicOrigin()}/auth?returnTo=${encodeURIComponent(returnTo)}`;
+  return buildAuthRedirectUrl(getAuthOrigin(), returnTo);
 }
 
 export function AuthProvider({ children }) {
@@ -146,7 +147,7 @@ export function AuthProvider({ children }) {
   async function sendPasswordReset(email, returnTo) {
     requireSupabase();
     setError("");
-    const redirectTo = `${getPublicOrigin()}/reset-password?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`;
+    const redirectTo = buildAuthRedirectUrl(getAuthOrigin(), returnTo, "/reset-password");
     const { error: resetError } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
     if (resetError) {
       const safeError = friendlyAuthError(resetError);
