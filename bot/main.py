@@ -32,11 +32,17 @@ from bot.handlers import (  # noqa: E402
 )
 from bot.alerts import alert_loop, forex_alert_loop  # noqa: E402
 from bot.paper_trading import paper_trade_worker  # noqa: E402
+from app.services.telegram_paid_dispatch import install_legacy_recipient_adapter  # noqa: E402
+from app.services.telegram_subscriptions import daily_subscription_loop  # noqa: E402
 from app.utils.database import init_db  # noqa: E402
+from app.services.telegram_runtime import ensure_polling, polling_startup
 from app.utils.secure_logging import install_secure_logging  # noqa: E402
 
 
 async def post_init(application: Application) -> None:
+    await polling_startup(application, "signals")
+    install_legacy_recipient_adapter()
+    application.bot_data["subscription_worker"] = asyncio.create_task(daily_subscription_loop(application.bot))
     await application.bot.set_my_commands(
         [
             BotCommand("start", "Open the main menu"),
@@ -59,15 +65,23 @@ async def post_init(application: Application) -> None:
     asyncio.create_task(paper_trade_worker())
 
 
+async def post_shutdown(application):
+    worker = application.bot_data.get("subscription_worker")
+    if worker:
+        worker.cancel()
+        await asyncio.gather(worker, return_exceptions=True)
+
+
 def build_application() -> Application:
     load_dotenv(ROOT / ".env")
     load_dotenv(ROOT / "bot" / ".env")
     init_db()
+    ensure_polling("signals")
     token = os.getenv("TELEGRAM_BOT_TOKEN")
     if not token:
         raise RuntimeError("TELEGRAM_BOT_TOKEN is required.")
 
-    application = Application.builder().token(token).post_init(post_init).build()
+    application = Application.builder().token(token).post_init(post_init).post_shutdown(post_shutdown).build()
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CommandHandler("analyze", analyze))
     application.add_handler(CommandHandler("analysis", signal_analysis))
@@ -95,7 +109,7 @@ def main() -> None:
     logging.getLogger("httpx").setLevel(logging.WARNING)
     asyncio.set_event_loop(asyncio.new_event_loop())
     application = build_application()
-    application.run_polling(allowed_updates=["message", "callback_query"], drop_pending_updates=True)
+    application.run_polling(allowed_updates=["message", "callback_query"], drop_pending_updates=False)
 
 
 if __name__ == "__main__":

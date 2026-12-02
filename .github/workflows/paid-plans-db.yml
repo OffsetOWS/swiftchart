@@ -1,0 +1,81 @@
+name: Paid plans database
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+      - 'config/**'
+      - 'vercel.json'
+      - 'scripts/generate_vercel_config.mjs'
+      - 'backend/**'
+      - 'backend/app/services/telegram*.py'
+      - 'bot/**'
+      - 'trading_agent_bot/**'
+      - 'backend/app/trading_agent/config.py'
+      - 'backend/app/services/base_payments.py'
+      - 'backend/app/routes/payments.py'
+      - 'backend/app/main.py'
+      - 'backend/tests/test_payment*.py'
+      - 'backend/tests/test_telegram_access.py'
+      - 'backend/requirements-payments-test.txt'
+      - '.github/workflows/paid-plans-db.yml'
+  push:
+    branches: [main, master, 'feat/payments']
+    paths:
+      - 'supabase/**'
+      - 'config/**'
+      - 'vercel.json'
+      - 'scripts/generate_vercel_config.mjs'
+      - 'backend/**'
+      - 'backend/app/services/telegram*.py'
+      - 'bot/**'
+      - 'trading_agent_bot/**'
+      - 'backend/app/trading_agent/config.py'
+      - 'backend/app/services/base_payments.py'
+      - 'backend/app/routes/payments.py'
+      - 'backend/app/main.py'
+      - 'backend/tests/test_payment*.py'
+      - 'backend/tests/test_telegram_access.py'
+      - 'backend/requirements-payments-test.txt'
+      - '.github/workflows/paid-plans-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  migration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated PostgreSQL runtime
+        run: npm install --prefix "$RUNNER_TEMP/payments-db" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
+      - name: Test paid-plan migration and permissions
+        run: node supabase/tests/paid_plans.test.mjs "$RUNNER_TEMP/payments-db/node_modules/@electric-sql/pglite/dist/index.js"
+
+  intent-service:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated PostgreSQL runtime
+        run: npm install --prefix "$RUNNER_TEMP/payments-db" --no-audit --no-fund --ignore-scripts @electric-sql/pglite@0.6.1
+      - name: Test Telegram linking, entitlements and reminder claims
+        run: node supabase/tests/telegram_access.test.mjs "$RUNNER_TEMP/payments-db/node_modules/@electric-sql/pglite/dist/index.js"
+      - name: Install backend and bot test dependencies
+        run: python -m pip install -r backend/requirements.txt -r backend/requirements-payments-test.txt
+      - name: Test all backend and bot routes, gates and settlement
+        env:
+          PYTHONPATH: backend:.
+          SWIFTCHART_TEST_PGLITE: '${{ runner.temp }}/payments-db/node_modules/@electric-sql/pglite/dist/index.js'
+        run: python -m pytest backend/tests -q

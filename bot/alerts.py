@@ -6,6 +6,8 @@ from time import monotonic
 from telegram import Bot
 from telegram.error import Forbidden
 
+from app.services.telegram_paid_dispatch import TelegramAccessDenied, paid_signal_bot
+
 from app.config import get_settings
 
 from app.models.schemas import TradeIdea
@@ -21,6 +23,7 @@ from app.services.telegram_dispatch import (
     suppress_telegram_dispatch_for_dedupe,
     permanent_telegram_failure_reason,
     recipient_is_claimed,
+    mark_telegram_recipient_unpaid,
 )
 from bot.formatter import format_trade_alert
 from bot.scanner import _btc_context
@@ -41,17 +44,15 @@ def is_limit_order_alertable(idea: TradeIdea) -> bool:
     )
 
 
-def _crypto_subscribers() -> set[int]:
-    """Use production market preferences when present without coupling to Forex code."""
-    try:
-        return {int(chat_id) for chat_id in get_subscribers("crypto")}
-    except TypeError:
-        return {int(chat_id) for chat_id in get_subscribers()}
+async def _crypto_subscribers() -> set[int]:
+    """Only chats linked to an active paid plan receive crypto signals."""
+    return {int(chat_id) for chat_id in await get_subscribers()}
 
 
 async def dispatch_crypto_outbox(bot: Bot) -> dict[str, int | str]:
     """Drain the existing canonical outbox; never scan markets or poll Forex."""
-    subscribers = _crypto_subscribers()
+    bot = paid_signal_bot(bot)
+    subscribers = await _crypto_subscribers()
     candidates = claim_telegram_dispatches(subscribers)
     sent = 0
     failed = 0
@@ -111,6 +112,9 @@ async def dispatch_crypto_outbox(bot: Bot) -> dict[str, int | str]:
                     telegram_message_id=getattr(response, "message_id", None),
                     now=getattr(response, "date", None),
                 )
+            except TelegramAccessDenied:
+                # The plan lapsed after the claim: close this delivery only, never block the chat.
+                final_status = mark_telegram_recipient_unpaid(candidate.dispatch_id, chat_id)
             except Exception as exc:
                 failed += 1
                 reason = "FORBIDDEN" if isinstance(exc, Forbidden) else permanent_telegram_failure_reason(f"{type(exc).__name__}: {exc}")
@@ -158,6 +162,7 @@ async def dispatch_crypto_outcomes(bot):
     from app.services.outcome_events import claim,recipient_claimed,finish
     from bot.formatter import format_outcome_event
     from telegram.error import RetryAfter,BadRequest
+    bot=paid_signal_bot(bot)
     result={"sent":0,"failed":0}
     for item in claim():
         if not recipient_claimed(item["recipient_id"]):continue
@@ -167,6 +172,8 @@ async def dispatch_crypto_outcomes(bot):
         except RetryAfter as exc:
             delay=exc.retry_after.total_seconds() if hasattr(exc.retry_after,"total_seconds") else float(exc.retry_after)
             finish(item["recipient_id"],failure="RATE_LIMIT",retry_after=delay);result["failed"]+=1
+        except TelegramAccessDenied:
+            finish(item["recipient_id"],failure="NOT_PAID");result["failed"]+=1
         except Forbidden:
             finish(item["recipient_id"],failure="FORBIDDEN");result["failed"]+=1
         except BadRequest as exc:
@@ -180,8 +187,10 @@ async def dispatch_crypto_outcomes(bot):
 
 async def run_alert_scan(bot: Bot) -> dict:
     """Keep the existing manual combined entry point; scheduled crypto is separate."""
-    forex_dispatch = await dispatch_pending_forex(bot)
-    forex_limit_dispatch = await dispatch_pending_forex_limits(bot)
+    from app.services.telegram_paid_dispatch import prepare_signal_dispatch
+    await prepare_signal_dispatch()
+    forex_dispatch = await dispatch_pending_forex(paid_signal_bot(bot))
+    forex_limit_dispatch = await dispatch_pending_forex_limits(paid_signal_bot(bot))
     result = await dispatch_crypto_outbox(bot)
     return {**result,"forex_dispatch":forex_dispatch,"forex_limit_dispatch":forex_limit_dispatch}
 
@@ -200,10 +209,12 @@ async def alert_loop(bot: Bot) -> None:
 
 
 async def forex_alert_loop(bot: Bot) -> None:
+    bot = paid_signal_bot(bot)
     interval = int(os.getenv("FOREX_TELEGRAM_DISPATCH_INTERVAL_SECONDS", "60"))
     await asyncio.sleep(int(os.getenv("FOREX_TELEGRAM_DISPATCH_STARTUP_DELAY_SECONDS", "10")))
     while True:
         try:
+            await prepare_signal_dispatch()
             result = await dispatch_pending_forex(bot)
             limit_result = await dispatch_pending_forex_limits(bot)
             logger.info("Forex Telegram dispatch complete: signals=%s limits=%s", result, limit_result)

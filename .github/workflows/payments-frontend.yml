@@ -1,0 +1,59 @@
+name: Payments website
+
+on:
+  pull_request:
+    paths: ['frontend/**', 'supabase/**', 'backend/app/services/supabase_headers.py', 'backend/app/routes/payments.py', 'backend/app/services/telegram_access.py', 'config/**', 'vercel.json', 'scripts/generate_vercel_config.mjs', '.github/workflows/payments-frontend.yml']
+  push:
+    branches: [main, master, 'feat/payments']
+    paths: ['frontend/**', 'supabase/**', 'backend/app/services/supabase_headers.py', 'backend/app/routes/payments.py', 'backend/app/services/telegram_access.py', 'config/**', 'vercel.json', 'scripts/generate_vercel_config.mjs', '.github/workflows/payments-frontend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checkout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - name: State machine and frontend regression tests
+        run: npm test
+      - name: Build with payments enabled and disabled
+        run: |
+          VITE_PAYMENTS_ENABLED=true npm run build
+          VITE_PAYMENTS_ENABLED=false npm run build -- --outDir "$RUNNER_TEMP/payments-disabled"
+      - name: Install isolated browser driver
+        run: |
+          npm install --prefix "$RUNNER_TEMP/payments-browser" --no-audit --no-fund --ignore-scripts playwright@1.58.2
+          node "$RUNNER_TEMP/payments-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Start local previews with existing development auth
+        run: |
+          VITE_PAYMENTS_ENABLED=true VITE_DEV_AUTH_BYPASS=true VITE_API_BASE=http://127.0.0.1:5188 npm run dev -- --host 127.0.0.1 --port 5188 --strictPort > "$RUNNER_TEMP/payments-enabled-server.txt" 2>&1 &
+          VITE_PAYMENTS_ENABLED=false VITE_DEV_AUTH_BYPASS=true VITE_API_BASE=http://127.0.0.1:5189 npm run dev -- --host 127.0.0.1 --port 5189 --strictPort > "$RUNNER_TEMP/payments-disabled-server.txt" 2>&1 &
+      - name: Start unauthenticated font-audit preview
+        run: VITE_PAYMENTS_ENABLED=false VITE_DEV_AUTH_BYPASS=false VITE_API_BASE=http://127.0.0.1:5192 npm run dev -- --host 127.0.0.1 --port 5192 --strictPort > "$RUNNER_TEMP/payments-font-audit-server.txt" 2>&1 &
+      - name: Start real-client login test preview
+        run: VITE_PAYMENTS_ENABLED=true VITE_DEV_AUTH_BYPASS=false VITE_SUPABASE_URL=https://supabase.invalid VITE_SUPABASE_ANON_KEY=public-test-key VITE_API_BASE=http://127.0.0.1:5193 npm run dev -- --host 127.0.0.1 --port 5193 --strictPort > "$RUNNER_TEMP/payments-login-server.txt" 2>&1 &
+      - name: Audit global font isolation and Home/Scan comparisons
+        run: node verification/paymentFontScope.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots/font-review"
+      - name: Desktop and mobile checkout/admin browser checks
+        run: node verification/payments.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots"
+      - name: Hard paywall, expiry and complimentary access browser checks
+        run: node verification/paywall.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" "$RUNNER_TEMP/payments-screenshots/paywall"
+      - name: Signed-out login to checkout using the real auth client
+        run: node verification/loginCheckout.mjs "$RUNNER_TEMP/payments-browser/node_modules/playwright/index.mjs" http://127.0.0.1:5193 "$RUNNER_TEMP/payments-screenshots/paywall"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: payment-checkout-screenshots
+          path: '${{ runner.temp }}/payments-screenshots'

@@ -396,6 +396,17 @@ def mark_telegram_recipient_failure(
         return _refresh_dispatch(connection,dispatch_id,timestamp)
 
 
+def mark_telegram_recipient_unpaid(dispatch_id: int, chat_id: int, now: datetime | None = None) -> str:
+    """Close one delivery for a chat whose paid plan lapsed, without blocking the chat."""
+    timestamp = _iso(now)
+    with get_connection() as connection:
+        connection.execute("""UPDATE telegram_dispatch_recipients
+            SET status='FAILED_PERMANENT', last_error='NOT_PAID', next_attempt_at=NULL, updated_at=?
+            WHERE dispatch_id=? AND chat_id=? AND status != 'SENT'""",
+            (timestamp, dispatch_id, str(int(chat_id))))
+        return _refresh_dispatch(connection, dispatch_id, timestamp)
+
+
 def recipient_is_claimed(dispatch_id: int, chat_id: int) -> bool:
     with get_connection() as connection:
         return connection.execute("""SELECT 1 FROM telegram_dispatch_recipients r

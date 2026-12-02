@@ -82,7 +82,32 @@ def _analysis(*, with_trade: bool = True) -> AnalysisResponse:
 
 
 def _client() -> TestClient:
+    """A client whose caller holds an active paid plan (no Supabase in tests)."""
+    from datetime import UTC, datetime, timedelta
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from app.services.payment_config import PaymentSettings
+    from app.routes.payments import PaymentContext, payment_context
+
+    profile = {"plan": "basic", "subscription_status": "active",
+               "subscription_expires_at": (datetime.now(UTC) + timedelta(days=5)).isoformat()}
+    store = SimpleNamespace(query=AsyncMock(return_value=[profile]))
+
+    async def paid_context():
+        yield PaymentContext("paid-test-user", store, PaymentSettings(_env_file=None))
+
+    app.dependency_overrides[payment_context] = paid_context
     return TestClient(app)
+
+
+import pytest  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _clear_overrides():
+    yield
+    app.dependency_overrides.clear()
 
 
 def test_existing_analyze_route_still_persists_ideas_and_reviews(monkeypatch):

@@ -1,0 +1,31 @@
+{
+  "scope": "local mocked verification only; no live migrations/payments/bot messages",
+  "backend_bot_tests": 448,
+  "postgres_tests": {
+    "schema": 100,
+    "settlement": 45,
+    "telegram_and_grants": 33
+  },
+  "frontend_unit_tests": 66,
+  "browser_tests": {
+    "checkout": 35,
+    "hard_paywall": 22,
+    "real_auth_client_mocked_login": 2
+  },
+  "font_routes_audited": 32,
+  "payments_flag_builds": [
+    "true",
+    "false"
+  ],
+  "announcement_dry_run": {
+    "recipients": 31,
+    "sent": 0
+  },
+  "staging_real_payment": "not run",
+  "production": "unchanged",
+  "unrelated_worktree": {
+    "entries": 227,
+    "deletions": 26,
+    "preserved": true
+  }
+}

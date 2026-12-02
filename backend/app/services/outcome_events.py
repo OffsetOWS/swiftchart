@@ -315,6 +315,7 @@ def finish(
                         "DEACTIVATED",
                         "REPLY_NOT_FOUND",
                         "REJECTED",
+                        "NOT_PAID",
                     }
                     else "DELIVERY_UNCERTAIN"
                 )

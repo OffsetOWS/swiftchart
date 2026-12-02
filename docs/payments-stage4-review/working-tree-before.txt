@@ -1,0 +1,1063 @@
+Recorded before Stage 4 review edits. HEAD c118386f, branch feat/payments.
+
+ M .env.example
+ M Dockerfile.trading-agent
+ D analysis_outputs/forex_ta_oos_readiness_2026-08-18/export_oanda_validation_data.py
+ D analysis_outputs/forex_ta_oos_readiness_2026-08-18/oanda_candles.json
+ D analysis_outputs/forex_ta_oos_readiness_2026-08-18/swiftchart_forex_ta_final_readiness.md
+ D analysis_outputs/forex_ta_oos_readiness_2026-08-18/validate_oos_readiness.py
+ D analysis_outputs/forex_ta_oos_readiness_2026-08-18/validation_evidence.json
+ D analysis_outputs/forex_ta_stateful_validation_2026-08-18/swiftchart_stateful_zone_engine_validation.md
+ D analysis_outputs/forex_ta_stateful_validation_2026-08-18/validation_evidence.json
+ D analysis_outputs/forex_ta_validation_2026-08-18/swiftchart_forex_ta_validation.md
+ D analysis_outputs/forex_ta_validation_2026-08-18/validate_forex_ta.py
+ D analysis_outputs/forex_ta_validation_2026-08-18/validation_evidence.json
+ D analysis_outputs/mfe_v1_crypto_2026-08-16/v1_crypto_sl_mfe_detail.csv
+ D analysis_outputs/mfe_v1_crypto_2026-08-16/v1_crypto_sl_mfe_report.md
+ D analysis_outputs/mfe_v1_crypto_2026-08-16/v1_crypto_sl_mfe_results.json
+ D analysis_outputs/mfe_v1_crypto_2026-08-16/v1_crypto_sl_mfe_summary.csv
+ D analysis_outputs/swiftchart_crypto_decisions_2026-08-13_to_2026-08-19/swiftchart_crypto_decision_ledger_7d.csv
+ D analysis_outputs/swiftchart_crypto_decisions_2026-08-13_to_2026-08-19/swiftchart_crypto_decision_ledger_7d.json
+ D analysis_outputs/swiftchart_crypto_decisions_2026-08-13_to_2026-08-19/swiftchart_crypto_decisions_summary_7d.json
+ D analysis_outputs/swiftchart_crypto_decisions_2026-08-13_to_2026-08-19/swiftchart_generated_opportunities_7d.csv
+ D analysis_outputs/swiftchart_crypto_decisions_2026-08-13_to_2026-08-19/swiftchart_generated_opportunities_7d.json
+ D analysis_outputs/swiftchart_missed_longs_validation_2026-08-19/active_trade_lock_audit.csv
+ D analysis_outputs/swiftchart_missed_longs_validation_2026-08-19/active_trade_lock_audit.json
+ D analysis_outputs/swiftchart_missed_longs_validation_2026-08-19/generated_long_outcomes_7d.csv
+ D analysis_outputs/swiftchart_missed_longs_validation_2026-08-19/generated_long_outcomes_7d.json
+ D analysis_outputs/swiftchart_missed_longs_validation_2026-08-19/missed_long_validation_summary.json
+ D analysis_outputs/swiftchart_missed_longs_validation_2026-08-19/rejected_long_sample_outcomes_7d.csv
+ D analysis_outputs/swiftchart_missed_longs_validation_2026-08-19/rejected_long_sample_outcomes_7d.json
+ M backend/.env.example
+ M backend/app/config.py
+ M backend/app/exchanges/hyperliquid.py
+ M backend/app/forex/lifecycle.py
+ M backend/app/forex/market_data.py
+ M backend/app/forex/models.py
+ M backend/app/forex/storage.py
+ M backend/app/main.py
+ M backend/app/models/schemas.py
+ M backend/app/routes/paper_trades.py
+ M backend/app/services/market_data.py
+ M backend/app/services/trade_history.py
+ M backend/app/strategy/trade_ideas.py
+ M backend/app/trading_agent/hermes.py
+ M backend/app/trading_agent/response_context.py
+ M backend/app/trading_agent/scope.py
+ M backend/app/trading_agent/service.py
+ M backend/app/trading_agent/tools.py
+ M backend/app/utils/database.py
+ M backend/tests/test_forex_signal_architecture.py
+ M backend/tests/test_market_regime.py
+ M backend/tests/test_telegram_independent_alerts.py
+ M backend/tests/test_trade_lifecycle.py
+ M backend/tests/test_trading_agent_bot.py
+ M bot/alerts.py
+ M bot/formatter.py
+ M bot/scanner.py
+ M docs/sample_telegram_alerts.md
+ M frontend/src/App.jsx
+ M frontend/src/components/MobileDemo.jsx
+ M frontend/src/lib/paperTrades.js
+ M frontend/vite.config.js
+ M infra/trading-agent/lib/swiftchart-trading-agent-stack.ts
+ M trading_agent_bot/README.md
+ M trading_agent_bot/handlers.py
+ M trading_agent_bot/main.py
+ M tradingview/indicators/SwiftChart_Forex_TA_V1.pine
+ M tradingview/parity/SwiftChart_Forex_TA_V1_parity.json
+ M tradingview/parity/check_swiftchart_v1_parity.py
+?? .srl
+?? analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/
+?? analysis_outputs/swiftchart_v3_stage3_experiment_b_2026-11-10/
+?? analysis_outputs/swiftchart_v3_stage4_2026-11-10/
+?? analysis_outputs/swiftchart_v3_stage5_2026-11-10/
+?? backend/app/accounting/
+?? backend/app/services/crypto_lifecycle.py
+?? backend/app/services/tracking_costs.py
+?? backend/app/services/tracking_intrabar.py
+?? backend/app/services/tracking_ledger.py
+?? backend/app/services/tracking_rules.py
+?? backend/app/strategy/bounce_long.py
+?? backend/app/strategy/edge_registry.py
+?? backend/app/trading_agent/analysis.py
+?? backend/app/trading_agent/conditional_alerts.py
+?? backend/app/trading_agent/conversation_analysis.py
+?? backend/app/trading_agent/eligibility.py
+?? backend/app/trading_agent/history.py
+?? backend/tests/test_bounce_long.py
+?? backend/tests/test_conversational_analysis.py
+?? backend/tests/test_conversational_completion.py
+?? backend/tests/test_conversational_release_validation.py
+?? backend/tests/test_crypto_lifecycle_worker.py
+?? backend/tests/test_crypto_signal_formatting.py
+?? backend/tests/test_paper_trade_history_availability.py
+?? backend/tests/test_stage1_accounting.py
+?? backend/tests/test_stage3_experiment_b.py
+?? backend/tests/test_stage3_regime_eligibility.py
+?? backend/tests/test_stage4_research_framework.py
+?? backend/tests/test_stage5_structured_pullback.py
+?? backend/tests/test_stage6_shadow.py
+?? backend/tests/test_stage7_readiness.py
+?? backend/tests/test_stage7b_infrastructure.py
+?? backend/tests/test_stage7c_qualification.py
+?? backend/tests/test_stage7d_qualification.py
+?? backend/tests/test_telegram_smoke_presentation.py
+?? backend/tests/test_tracking_corrections.py
+?? backend/tests/test_tracking_costs.py
+?? backend/tests/test_tracking_intrabar.py
+?? backend/tests/test_tracking_reliability.py
+?? deliverables/
+?? docs/controlled_release_2463ada.md
+?? docs/conversational_market_analysis.md
+?? docs/conversational_release_readiness.md
+?? docs/swiftchart_v3_stage1.md
+?? docs/swiftchart_v3_stage2.md
+?? docs/swiftchart_v3_stage3.md
+?? docs/swiftchart_v3_stage3_experiment_b.md
+?? docs/swiftchart_v3_stage3_experiment_c.md
+?? docs/swiftchart_v3_stage4.md
+?? docs/swiftchart_v3_stage5.md
+?? docs/swiftchart_v3_stage6.md
+?? docs/swiftchart_v3_stage7.md
+?? docs/swiftchart_v3_stage7b.md
+?? docs/swiftchart_v3_stage7c.md
+?? docs/swiftchart_v3_stage7d.md
+?? docs/telegram_dedicated_chat_smoke_test.md
+?? docs/telegram_smoke_observations.md
+?? experiments/
+?? exports/
+?? frontend/public/
+?? portfolio/
+?? scripts/amend_stage6_verification.py
+?? scripts/analyze_stage2_strategy_failures.py
+?? scripts/build_conversational_validation_report.py
+?? scripts/finalize_stage7_package.py
+?? scripts/finalize_stage7d.py
+?? scripts/freeze_stage3_baseline.py
+?? scripts/freeze_stage3_experiment_b.py
+?? scripts/freeze_stage5_experiment.py
+?? scripts/freeze_stage5_quantity_fix.py
+?? scripts/freeze_stage6_shadow.py
+?? scripts/incremental_signal_audit.py
+?? scripts/new_resolved_trades_audit.py
+?? scripts/prepare_stage4_research.py
+?? scripts/prepare_stage5_report_assets.py
+?? scripts/prepare_stage6_shadow.py
+?? scripts/prepare_stage7_pilot.py
+?? scripts/prepare_stage7b_package.py
+?? scripts/prepare_stage7b_runtime.py
+?? scripts/probe_oanda_redirect.py
+?? scripts/recalculate_tracking_audits.py
+?? scripts/reconcile_stage1_accounting.py
+?? scripts/run_stage3_experiment_b.py
+?? scripts/run_stage3_regime_experiment.py
+?? scripts/run_stage5_experiment.py
+?? scripts/stage6_shadow.py
+?? scripts/stage7_connectivity_probe.py
+?? scripts/stage7_pilot_runner.py
+?? scripts/stage7_remote_inspect.py
+?? scripts/stage7_storage_probe.py
+?? scripts/stage7b_api_capacity.py
+?? scripts/stage7b_capacity_inspect.py
+?? scripts/stage7b_endurance.py
+?? scripts/stage7b_health.py
+?? scripts/stage7b_remote_inspect.py
+?? scripts/stage7b_runtime_probe.py
+?? scripts/stage7b_shadow.py
+?? scripts/stage7c_boundary_probe.py
+?? scripts/stage7c_corrected_engine_worker.py
+?? scripts/stage7c_current_rates.py
+?? scripts/stage7c_empirical_schedule.py
+?? scripts/stage7c_engine_probe.py
+?? scripts/stage7c_latency_worker.py
+?? scripts/stage7c_linux_worker.py
+?? scripts/stage7c_public_probe.py
+?? scripts/stage7c_target_setup.py
+?? scripts/stage7d_accounting_load.py
+?? scripts/stage7d_cache_probe.py
+?? scripts/stage7d_continue_probe.py
+?? scripts/stage7d_continue_target.py
+?? scripts/stage7d_continue_worker.py
+?? scripts/stage7d_engine_probe.py
+?? scripts/stage7d_extract.py
+?? scripts/stage7d_full_engine_1g.py
+?? scripts/stage7d_full_target.py
+?? scripts/stage7d_full_worker.py
+?? scripts/stage7d_historical_recovery.py
+?? scripts/stage7d_interval_review.py
+?? scripts/stage7d_linux_worker.py
+?? scripts/stage7d_quote_trace.py
+?? scripts/stage7d_quote_use_check.py
+?? scripts/stage7d_recovery_probe.py
+?? scripts/stage7d_remote.py
+?? scripts/stage7d_resume_1g.py
+?? scripts/stage7d_reuse_engine.py
+?? scripts/stage7d_reuse_resume.py
+?? scripts/stage7d_reuse_target.py
+?? scripts/stage7d_reuse_worker.py
+?? scripts/stage7d_target_setup.py
+?? scripts/summarize_stage3_experiment_b.py
+?? scripts/summarize_stage7b.py
+?? scripts/summarize_stage7c.py
+?? scripts/summarize_stage7d.py
+?? scripts/telegram_authorized_smoke.py
+?? scripts/validate_conversational_fixtures.py
+?? scripts/validate_conversational_live.py
+?? scripts/validate_stage2_analysis.py
+?? scripts/validate_stage5_experiment.py
+?? scripts/validate_stage6_shadow.py
+?? scripts/verify_stage3_experiment.py
+?? scripts/verify_stage3_experiment_b.py
+?? scripts/verify_stage4_research.py
+?? scripts/verify_stage5_delivery.py
+?? scripts/verify_stage7_delivery.py
+?? scripts/verify_stage7b_delivery.py
+?? scripts/verify_stage7c_delivery.py
+?? scripts/verify_stage7d.py
+?? squeek-colony/
+?? swiftchart-ecosystem/
+?? swiftchart-product-hub/
+?? "swiftchart-showcase 2/"
+?? swiftchart-showcase-core-files.zip
+?? swiftchart-showcase-core-files/
+?? swiftchart-showcase.zip
+?? swiftchart-showcase/
+?? tmp/
+?? tradingview/tests/test_setup_lifecycle_ux.py
+?? tradingview/validation/
+?? wallet_tracker/
+
+Expanded untracked file inventory:
+.srl
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/baseline_config.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/baseline_manifest.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/config.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/forex/config.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/forex/lifecycle.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/forex/limit_service.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/forex/scanner.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/services/execution_signals.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/services/scanner.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/services/telegram_dispatch.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/services/trade_history.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/strategy/decision_engine.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/strategy/edge_registry.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/captured_v2_source/backend/app/strategy/trade_ideas.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/accounting/__init__.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/accounting/adapters.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/accounting/ledger.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/accounting/model.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/accounting/replay.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/config.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/exchanges/hyperliquid.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/models/schemas.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/services/execution_signals.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/services/market_data.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/services/scanner.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/strategy/liquidity_sweep.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/strategy/market_regime.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/strategy/market_structure.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/strategy/support_resistance.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/backend/app/strategy/trade_ideas.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/bot/alerts.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/bot/scanner.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/execution_bot/config.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/local_source_reference/execution_bot/risk.py
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/0GUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/2ZUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/AAVEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ACEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ADAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/AEROUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/AIXBTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ALGOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ALTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ANIMEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/APEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/APEXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/APTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ARBUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ARUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ASTERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ATOMUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/AVAXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/AVNTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/AXSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/AZTECUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BABYUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BANANAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BCHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BERAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BIGTIMEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BIOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BLURUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BNBUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BOMEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BRETTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BSVUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/BTCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/CAKEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/CASHCATUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/CCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/CELOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/CFXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/CHIPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/COMPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/CRVUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/DASHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/DOGEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/DOTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/DYDXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/DYMUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/EIGENUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ENAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ENSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ETCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ETHFIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ETHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/FARTCOINUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/FETUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/FILUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/FOGOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/GALAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/GMTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/GMXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/GOATUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/GRAMUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/GRASSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/GRIFFAINUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/HBARUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/HEMIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/HMSTRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/HYPERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/HYPEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ICPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/IMXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/INITUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/INJUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/IOTAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/IOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/JTOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/JUPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/KAITOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/KASUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/LAYERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/LDOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/LINEAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/LINKUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/LITUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/LTCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MANTAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MEGAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MELANIAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MEMEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MERLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/METUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MINAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MNTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MONUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MOODENGUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MORPHOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/MOVEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/NEARUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/NEOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/NILUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/NOTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/NXPCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ONDOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/OPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ORDIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PAXGUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PENDLEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PENGUUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PEOPLEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PNUTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/POLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/POLYXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PONSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/POPCATUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PROVEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PUMPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PURRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/PYTHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/RENDERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/RESOLVUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/REZUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/RSRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/RUNEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SAGAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SANDUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SEIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SKRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SKYUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SNXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SOLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SOPHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SPXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/STABLEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/STBLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/STRKUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/STXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SUIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SUPERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SUSHIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/SYRUPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/TAOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/TIAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/TNSRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/TRBUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/TRUMPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/TRXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/TURBOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/UMAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/UNIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/USELESSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/USUALUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/VIRTUALUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/VVVUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/WCTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/WIFUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/WLDUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/WLFIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/WUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/XAIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/XLMUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/XMRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/XPLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/XRPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/YGGUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ZECUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ZENUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ZETAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ZKUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ZORAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/market_candles/ZROUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/opportunities.jsonl
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/outcomes.jsonl
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/specifications/stage3_experiment_specifications.md
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/specifications/swiftchart_v3_stage1.md
+analysis_outputs/swiftchart_v3_stage3_experiment_a_2026-11-10/baseline/specifications/swiftchart_v3_stage2.md
+analysis_outputs/swiftchart_v3_stage3_experiment_b_2026-11-10/design/experiment_b.json
+analysis_outputs/swiftchart_v3_stage3_experiment_b_2026-11-10/design/freeze_manifest.json
+analysis_outputs/swiftchart_v3_stage3_experiment_b_2026-11-10/design/partitions.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/DATASET_FROZEN
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/0GUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/2ZUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/AAVEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ACEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ADAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/AEROUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/AIXBTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ALGOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ALTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ANIMEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/APEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/APEXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/APTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ARBUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ARUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ASTERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ATOMUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/AVAXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/AVNTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/AXSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/AZTECUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BABYUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BANANAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BCHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BERAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BIGTIMEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BIOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BLURUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BNBUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BOMEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BRETTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BSVUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/BTCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/CAKEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/CASHCATUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/CCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/CELOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/CFXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/CHIPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/COMPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/CRVUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/DASHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/DOGEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/DOTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/DYDXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/DYMUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/EIGENUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ENAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ENSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ETCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ETHFIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ETHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/FARTCOINUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/FETUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/FILUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/FOGOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/GALAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/GMTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/GMXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/GOATUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/GRAMUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/GRASSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/GRIFFAINUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/HBARUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/HEMIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/HMSTRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/HYPERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/HYPEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ICPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/IMXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/INITUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/INJUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/IOTAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/IOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/JTOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/JUPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/KAITOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/KASUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/LAYERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/LDOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/LINEAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/LINKUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/LITUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/LTCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MANTAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MEGAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MELANIAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MEMEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MERLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/METUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MINAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MNTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MONUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MOODENGUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MORPHOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/MOVEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/NEARUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/NEOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/NILUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/NOTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/NXPCUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ONDOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/OPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ORDIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PAXGUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PENDLEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PENGUUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PEOPLEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PNUTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/POLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/POLYXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PONSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/POPCATUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PROVEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PUMPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PURRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/PYTHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/RENDERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/RESOLVUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/REZUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/RSRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/RUNEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SAGAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SANDUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SEIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SKRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SKYUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SNXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SOLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SOPHUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SPXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/STABLEUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/STBLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/STRKUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/STXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SUIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SUPERUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SUSHIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/SYRUPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/TAOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/TIAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/TNSRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/TRBUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/TRUMPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/TRXUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/TURBOUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/UMAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/UNIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/USELESSUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/USUALUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/VIRTUALUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/VVVUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/WCTUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/WIFUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/WLDUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/WLFIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/WUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/XAIUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/XLMUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/XMRUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/XPLUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/XRPUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/YGGUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ZECUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ZENUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ZETAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ZKUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ZORAUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/candles/ZROUSDT_4h.json
+analysis_outputs/swiftchart_v3_stage4_2026-11-10/dataset/manifest.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design/authoritative_stage4_candidate.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design/dataset_manifest.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design/experiment.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design/forward_validation.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design/freeze_manifest.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design_quantity_fix/authoritative_stage4_candidate.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design_quantity_fix/dataset_manifest.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design_quantity_fix/experiment.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design_quantity_fix/forward_validation.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design_quantity_fix/freeze_manifest.json
+analysis_outputs/swiftchart_v3_stage5_2026-11-10/design_quantity_fix/quantity_correction.json
+backend/app/accounting/__init__.py
+backend/app/accounting/adapters.py
+backend/app/accounting/ledger.py
+backend/app/accounting/model.py
+backend/app/accounting/replay.py
+backend/app/services/crypto_lifecycle.py
+backend/app/services/tracking_costs.py
+backend/app/services/tracking_intrabar.py
+backend/app/services/tracking_ledger.py
+backend/app/services/tracking_rules.py
+backend/app/strategy/bounce_long.py
+backend/app/strategy/edge_registry.py
+backend/app/trading_agent/analysis.py
+backend/app/trading_agent/conditional_alerts.py
+backend/app/trading_agent/conversation_analysis.py
+backend/app/trading_agent/eligibility.py
+backend/app/trading_agent/history.py
+backend/tests/test_bounce_long.py
+backend/tests/test_conversational_analysis.py
+backend/tests/test_conversational_completion.py
+backend/tests/test_conversational_release_validation.py
+backend/tests/test_crypto_lifecycle_worker.py
+backend/tests/test_crypto_signal_formatting.py
+backend/tests/test_paper_trade_history_availability.py
+backend/tests/test_stage1_accounting.py
+backend/tests/test_stage3_experiment_b.py
+backend/tests/test_stage3_regime_eligibility.py
+backend/tests/test_stage4_research_framework.py
+backend/tests/test_stage5_structured_pullback.py
+backend/tests/test_stage6_shadow.py
+backend/tests/test_stage7_readiness.py
+backend/tests/test_stage7b_infrastructure.py
+backend/tests/test_stage7c_qualification.py
+backend/tests/test_stage7d_qualification.py
+backend/tests/test_telegram_smoke_presentation.py
+backend/tests/test_tracking_corrections.py
+backend/tests/test_tracking_costs.py
+backend/tests/test_tracking_intrabar.py
+backend/tests/test_tracking_reliability.py
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/README.md
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/app/globals.css
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/app/icon.png
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/app/layout.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/app/opengraph-image.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/app/page.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/components/access-link.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/components/header.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/components/icon.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/components/previews.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/components/screenshot-preview.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/components/site.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/components/tool-finder.tsx
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/config/products.ts
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/package-lock.json
+deliverables/swiftchart-ecosystem-unpacked/_original-backup-2026-11-15/package.json
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/.gitignore
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/AGENTS.md
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/README.md
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/app/globals.css
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/app/icon.png
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/app/layout.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/app/opengraph-image.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/app/page.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/components/access-link.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/components/clouds.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/components/header.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/components/how-it-works.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/components/icon.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/components/previews.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/components/screenshot-preview.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/components/site.tsx
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/config/products.ts
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/next-env.d.ts
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/next.config.ts
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/package-lock.json
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/package.json
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/postcss.config.mjs
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/public/brand-mark.png
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/public/screenshots/PROVENANCE.md
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/public/screenshots/tradingview-indicator.jpg
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/public/screenshots/web-app-setup.jpg
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/public/screenshots/web-app.jpg
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/tsconfig.json
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/verification/README.md
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/verification/desktop.jpg
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/verification/mobile-products.jpg
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/verification/mobile.jpg
+deliverables/swiftchart-ecosystem-unpacked/swiftchart-ecosystem/verification/products.jpg
+deliverables/swiftchart-ecosystem.zip
+deliverables/swiftchart-files-for-review/app/globals.css
+deliverables/swiftchart-files-for-review/components/header.tsx
+deliverables/swiftchart-files-for-review/components/previews.tsx
+deliverables/swiftchart-files-for-review/components/site.tsx
+deliverables/swiftchart-files-for-review/components/tool-finder.tsx
+deliverables/swiftchart-files-for-review/config/products.ts
+deliverables/swiftchart-files-for-review/verification/desktop.jpg
+deliverables/swiftchart-files-for-review/verification/products.jpg
+deliverables/swiftchart-product-hub-repo.zip
+deliverables/swiftchart-product-hub/
+docs/controlled_release_2463ada.md
+docs/conversational_market_analysis.md
+docs/conversational_release_readiness.md
+docs/swiftchart_v3_stage1.md
+docs/swiftchart_v3_stage2.md
+docs/swiftchart_v3_stage3.md
+docs/swiftchart_v3_stage3_experiment_b.md
+docs/swiftchart_v3_stage3_experiment_c.md
+docs/swiftchart_v3_stage4.md
+docs/swiftchart_v3_stage5.md
+docs/swiftchart_v3_stage6.md
+docs/swiftchart_v3_stage7.md
+docs/swiftchart_v3_stage7b.md
+docs/swiftchart_v3_stage7c.md
+docs/swiftchart_v3_stage7d.md
+docs/telegram_dedicated_chat_smoke_test.md
+docs/telegram_smoke_observations.md
+experiments/long_range_confirmation/__init__.py
+experiments/long_range_confirmation/experiment_b.json
+experiments/long_range_confirmation/replay.py
+experiments/prospective_shadow/__init__.py
+experiments/prospective_shadow/baseline.py
+experiments/prospective_shadow/config.py
+experiments/prospective_shadow/costs.py
+experiments/prospective_shadow/engine.py
+experiments/prospective_shadow/evaluation.py
+experiments/prospective_shadow/observer.py
+experiments/prospective_shadow/provider.py
+experiments/prospective_shadow/receipts.py
+experiments/prospective_shadow/storage.py
+experiments/qualification_7c.py
+experiments/qualification_7d.py
+experiments/qualification_cache_7d.py
+experiments/qualification_copy_7d.py
+experiments/qualification_latency_7c.py
+experiments/qualification_recovery_7d.py
+experiments/qualification_resume_7d.py
+experiments/regime_eligibility/__init__.py
+experiments/regime_eligibility/experiment_a.json
+experiments/regime_eligibility/policy.py
+experiments/regime_eligibility/reference_v2.py
+experiments/research_framework/README.md
+experiments/research_framework/__init__.py
+experiments/research_framework/core.py
+experiments/research_framework/definitions/A_structured_pullback.json
+experiments/research_framework/definitions/B_compression_expansion.json
+experiments/research_framework/definitions/C_consolidation_breakout_retest.json
+experiments/research_framework/protocol.py
+experiments/shadow_infra/__init__.py
+experiments/shadow_infra/engine.py
+experiments/shadow_infra/journal.py
+experiments/shadow_infra/observer.py
+experiments/shadow_infra/provider.py
+experiments/structured_pullback/__init__.py
+experiments/structured_pullback/analysis.py
+experiments/structured_pullback/detector.py
+experiments/structured_pullback/execution.py
+exports/SwiftChart_Audit_Reports_Small_2026-11-13.zip
+exports/SwiftChart_Trading_Audit_Reports_2026-11-13.md
+frontend/public/.well-known/ory-verify.txt
+portfolio/.gitignore
+portfolio/AGENTS.md
+portfolio/README.md
+portfolio/app/about/page.tsx
+portfolio/app/contact/page.tsx
+portfolio/app/globals.css
+portfolio/app/icon.svg
+portfolio/app/layout.tsx
+portfolio/app/page.tsx
+portfolio/app/work/page.tsx
+portfolio/components/InteractiveIdentity.tsx
+portfolio/components/ProductPreview.tsx
+portfolio/components/SiteFrame.tsx
+portfolio/data/portfolio.ts
+portfolio/next-env.d.ts
+portfolio/next.config.ts
+portfolio/package-lock.json
+portfolio/package.json
+portfolio/postcss.config.mjs
+portfolio/public/SCREENSHOTS.md
+portfolio/public/groupmeme.jpg
+portfolio/public/portfolio-work-review.jpg
+portfolio/public/swiftchart.jpg
+portfolio/review/compact-work.jpg
+portfolio/review/contact-page.jpg
+portfolio/review/interactive-D.jpg
+portfolio/review/reference-work-cards.jpg
+portfolio/review/trader-builder-desktop.jpg
+portfolio/tsconfig.json
+scripts/amend_stage6_verification.py
+scripts/analyze_stage2_strategy_failures.py
+scripts/build_conversational_validation_report.py
+scripts/finalize_stage7_package.py
+scripts/finalize_stage7d.py
+scripts/freeze_stage3_baseline.py
+scripts/freeze_stage3_experiment_b.py
+scripts/freeze_stage5_experiment.py
+scripts/freeze_stage5_quantity_fix.py
+scripts/freeze_stage6_shadow.py
+scripts/incremental_signal_audit.py
+scripts/new_resolved_trades_audit.py
+scripts/prepare_stage4_research.py
+scripts/prepare_stage5_report_assets.py
+scripts/prepare_stage6_shadow.py
+scripts/prepare_stage7_pilot.py
+scripts/prepare_stage7b_package.py
+scripts/prepare_stage7b_runtime.py
+scripts/probe_oanda_redirect.py
+scripts/recalculate_tracking_audits.py
+scripts/reconcile_stage1_accounting.py
+scripts/run_stage3_experiment_b.py
+scripts/run_stage3_regime_experiment.py
+scripts/run_stage5_experiment.py
+scripts/stage6_shadow.py
+scripts/stage7_connectivity_probe.py
+scripts/stage7_pilot_runner.py
+scripts/stage7_remote_inspect.py
+scripts/stage7_storage_probe.py
+scripts/stage7b_api_capacity.py
+scripts/stage7b_capacity_inspect.py
+scripts/stage7b_endurance.py
+scripts/stage7b_health.py
+scripts/stage7b_remote_inspect.py
+scripts/stage7b_runtime_probe.py
+scripts/stage7b_shadow.py
+scripts/stage7c_boundary_probe.py
+scripts/stage7c_corrected_engine_worker.py
+scripts/stage7c_current_rates.py
+scripts/stage7c_empirical_schedule.py
+scripts/stage7c_engine_probe.py
+scripts/stage7c_latency_worker.py
+scripts/stage7c_linux_worker.py
+scripts/stage7c_public_probe.py
+scripts/stage7c_target_setup.py
+scripts/stage7d_accounting_load.py
+scripts/stage7d_cache_probe.py
+scripts/stage7d_continue_probe.py
+scripts/stage7d_continue_target.py
+scripts/stage7d_continue_worker.py
+scripts/stage7d_engine_probe.py
+scripts/stage7d_extract.py
+scripts/stage7d_full_engine_1g.py
+scripts/stage7d_full_target.py
+scripts/stage7d_full_worker.py
+scripts/stage7d_historical_recovery.py
+scripts/stage7d_interval_review.py
+scripts/stage7d_linux_worker.py
+scripts/stage7d_quote_trace.py
+scripts/stage7d_quote_use_check.py
+scripts/stage7d_recovery_probe.py
+scripts/stage7d_remote.py
+scripts/stage7d_resume_1g.py
+scripts/stage7d_reuse_engine.py
+scripts/stage7d_reuse_resume.py
+scripts/stage7d_reuse_target.py
+scripts/stage7d_reuse_worker.py
+scripts/stage7d_target_setup.py
+scripts/summarize_stage3_experiment_b.py
+scripts/summarize_stage7b.py
+scripts/summarize_stage7c.py
+scripts/summarize_stage7d.py
+scripts/telegram_authorized_smoke.py
+scripts/validate_conversational_fixtures.py
+scripts/validate_conversational_live.py
+scripts/validate_stage2_analysis.py
+scripts/validate_stage5_experiment.py
+scripts/validate_stage6_shadow.py
+scripts/verify_stage3_experiment.py
+scripts/verify_stage3_experiment_b.py
+scripts/verify_stage4_research.py
+scripts/verify_stage5_delivery.py
+scripts/verify_stage7_delivery.py
+scripts/verify_stage7b_delivery.py
+scripts/verify_stage7c_delivery.py
+scripts/verify_stage7d.py
+squeek-colony/
+swiftchart-ecosystem/.gitignore
+swiftchart-ecosystem/AGENTS.md
+swiftchart-ecosystem/README.md
+swiftchart-ecosystem/app/globals.css
+swiftchart-ecosystem/app/icon.png
+swiftchart-ecosystem/app/layout.tsx
+swiftchart-ecosystem/app/opengraph-image.tsx
+swiftchart-ecosystem/app/page.tsx
+swiftchart-ecosystem/components/access-link.tsx
+swiftchart-ecosystem/components/header.tsx
+swiftchart-ecosystem/components/icon.tsx
+swiftchart-ecosystem/components/previews.tsx
+swiftchart-ecosystem/components/screenshot-preview.tsx
+swiftchart-ecosystem/components/site.tsx
+swiftchart-ecosystem/components/tool-finder.tsx
+swiftchart-ecosystem/config/products.ts
+swiftchart-ecosystem/next-env.d.ts
+swiftchart-ecosystem/next.config.ts
+swiftchart-ecosystem/package-lock.json
+swiftchart-ecosystem/package.json
+swiftchart-ecosystem/postcss.config.mjs
+swiftchart-ecosystem/public/brand-mark.png
+swiftchart-ecosystem/public/screenshots/PROVENANCE.md
+swiftchart-ecosystem/public/screenshots/tradingview-indicator.jpg
+swiftchart-ecosystem/public/screenshots/web-app.jpg
+swiftchart-ecosystem/tsconfig.json
+swiftchart-ecosystem/verification/README.md
+swiftchart-ecosystem/verification/desktop.jpg
+swiftchart-ecosystem/verification/mobile-products.jpg
+swiftchart-ecosystem/verification/mobile.jpg
+swiftchart-ecosystem/verification/products.jpg
+swiftchart-product-hub/
+swiftchart-showcase 2/.gitignore
+swiftchart-showcase 2/README.md
+swiftchart-showcase 2/app/globals.css
+swiftchart-showcase 2/app/icon.png
+swiftchart-showcase 2/app/layout.tsx
+swiftchart-showcase 2/app/opengraph-image.tsx
+swiftchart-showcase 2/app/page.tsx
+swiftchart-showcase 2/components/access-link.tsx
+swiftchart-showcase 2/components/clouds.tsx
+swiftchart-showcase 2/components/faq-item.tsx
+swiftchart-showcase 2/components/header.tsx
+swiftchart-showcase 2/components/how-it-works.tsx
+swiftchart-showcase 2/components/icon.tsx
+swiftchart-showcase 2/components/motion.tsx
+swiftchart-showcase 2/components/previews.tsx
+swiftchart-showcase 2/components/screenshot-preview.tsx
+swiftchart-showcase 2/components/site.tsx
+swiftchart-showcase 2/components/use-in-view.ts
+swiftchart-showcase 2/config/products.ts
+swiftchart-showcase 2/next-env.d.ts
+swiftchart-showcase 2/next.config.ts
+swiftchart-showcase 2/package-lock.json
+swiftchart-showcase 2/package.json
+swiftchart-showcase 2/postcss.config.mjs
+swiftchart-showcase 2/public/brand-mark.png
+swiftchart-showcase 2/public/screenshots/tradingview-indicator.jpg
+swiftchart-showcase 2/public/screenshots/web-app-setup.jpg
+swiftchart-showcase 2/public/screenshots/web-app.jpg
+swiftchart-showcase 2/tsconfig.json
+swiftchart-showcase 2/verification/motion/README.md
+swiftchart-showcase-core-files.zip
+swiftchart-showcase-core-files/faq-item.tsx
+swiftchart-showcase-core-files/globals.css
+swiftchart-showcase-core-files/header.tsx
+swiftchart-showcase-core-files/how-it-works.tsx
+swiftchart-showcase-core-files/package-lock.json
+swiftchart-showcase-core-files/package.json
+swiftchart-showcase-core-files/previews.tsx
+swiftchart-showcase-core-files/products.ts
+swiftchart-showcase-core-files/site.tsx
+swiftchart-showcase.zip
+swiftchart-showcase/
+tmp/pdfs/resume.png
+tradingview/tests/test_setup_lifecycle_ux.py
+tradingview/validation/SwiftChart_V1_UX_1.1_EURGBP_4H.jpg
+wallet_tracker/.dev.vars.example
+wallet_tracker/.gitignore
+wallet_tracker/DEPLOYMENT.md
+wallet_tracker/README.md
+wallet_tracker/analysis-timing.sql
+wallet_tracker/discovery/.env.example
+wallet_tracker/discovery/DEPLOYMENT.md
+wallet_tracker/discovery/GRADUATED-RECOVERY.md
+wallet_tracker/discovery/MANUAL-ANALYSIS.md
+wallet_tracker/discovery/MANUAL-LATENCY.md
+wallet_tracker/discovery/PROCESSING-REPAIR.md
+wallet_tracker/discovery/README.md
+wallet_tracker/discovery/RETENTION.md
+wallet_tracker/discovery/SHADOW-EXPERIMENT.md
+wallet_tracker/discovery/UNRESTRICTED.md
+wallet_tracker/discovery/cfo-curve-history.mjs
+wallet_tracker/discovery/cfo-curve-summary.mjs
+wallet_tracker/discovery/cfo-funding.mjs
+wallet_tracker/discovery/cfo-history-summary.mjs
+wallet_tracker/discovery/cfo-research.mjs
+wallet_tracker/discovery/cfo-verify-history.mjs
+wallet_tracker/discovery/cfo-wallet-history.mjs
+wallet_tracker/discovery/core.mjs
+wallet_tracker/discovery/dependency-audit.json
+wallet_tracker/discovery/graduated-deployment-report.json
+wallet_tracker/discovery/graduated-recovery.mjs
+wallet_tracker/discovery/graduated-recovery.test.mjs
+wallet_tracker/discovery/manual-analysis.mjs
+wallet_tracker/discovery/manual-analysis.test.mjs
+wallet_tracker/discovery/manual-latency-measurements.json
+wallet_tracker/discovery/manual-latency.mjs
+wallet_tracker/discovery/manual-latency.test.mjs
+wallet_tracker/discovery/package-lock.json
+wallet_tracker/discovery/package.json
+wallet_tracker/discovery/paper-quotes.mjs
+wallet_tracker/discovery/paper-quotes.test.mjs
+wallet_tracker/discovery/processing-deployment-report.json
+wallet_tracker/discovery/processing.test.mjs
+wallet_tracker/discovery/providers.mjs
+wallet_tracker/discovery/pump-amm-events.json
+wallet_tracker/discovery/pump-discovery.service
+wallet_tracker/discovery/pump-events.json
+wallet_tracker/discovery/report.mjs
+wallet_tracker/discovery/retention-deployment-report.json
+wallet_tracker/discovery/retention-quote-probe.json
+wallet_tracker/discovery/retention.mjs
+wallet_tracker/discovery/retention.test.mjs
+wallet_tracker/discovery/service.mjs
+wallet_tracker/discovery/shadow-deployment-report.json
+wallet_tracker/discovery/shadow.mjs
+wallet_tracker/discovery/shadow.test.mjs
+wallet_tracker/discovery/signal-alerts.mjs
+wallet_tracker/discovery/signal-alerts.test.mjs
+wallet_tracker/discovery/test.mjs
+wallet_tracker/discovery/unrestricted-deployment-report.json
+wallet_tracker/discovery/unrestricted.test.mjs
+wallet_tracker/manual-analysis.sql
+wallet_tracker/migrations/0001_subscribers.sql
+wallet_tracker/package-lock.json
+wallet_tracker/package.json
+wallet_tracker/schema.sql
+wallet_tracker/scripts/gmgn-audit.mjs
+wallet_tracker/scripts/setup.mjs
+wallet_tracker/scripts/sizeinu-cluster.mjs
+wallet_tracker/scripts/sizeinu-research.mjs
+wallet_tracker/scripts/update-tracked-wallets.mjs
+wallet_tracker/src/entry-market.js
+wallet_tracker/src/manual-analysis.js
+wallet_tracker/src/parser.js
+wallet_tracker/src/performance.js
+wallet_tracker/src/pumpfun.js
+wallet_tracker/src/token-metadata.js
+wallet_tracker/src/wallets.js
+wallet_tracker/src/worker.js
+wallet_tracker/test/delivery.test.js
+wallet_tracker/test/entry-market.test.js
+wallet_tracker/test/fixtures/pump-swaps.json
+wallet_tracker/test/manual-analysis.test.js
+wallet_tracker/test/parser.test.js
+wallet_tracker/test/public-access.test.js
+wallet_tracker/test/pumpfun.test.js
+wallet_tracker/wrangler.jsonc

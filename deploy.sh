@@ -41,6 +41,13 @@ echo "Starting SwiftChart with PM2..."
 pm2 startOrReload ecosystem.config.js
 pm2 save
 
+echo "Validating the proxy trust configuration..."
+mkdir -p /etc/nginx/swiftchart
+set -a
+source "$APP_DIR/.env"
+set +a
+backend/.venv/bin/python scripts/render_proxy_trust.py --output /etc/nginx/swiftchart/vercel-realip.conf --require-vercel
+
 echo "Writing Nginx config..."
 SERVER_NAME="_"
 if [ -n "$DOMAIN" ]; then
@@ -52,6 +59,10 @@ server {
     listen 80;
     server_name ${SERVER_NAME};
 
+    include /etc/nginx/swiftchart/vercel-realip.conf;
+    real_ip_header X-Vercel-Forwarded-For;
+    real_ip_recursive off;
+
     root /opt/swiftchart/frontend/dist;
     index index.html;
 
@@ -60,7 +71,7 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For \$remote_addr;
         proxy_set_header X-Forwarded-Proto \$scheme;
     }
 
@@ -69,7 +80,7 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For \$remote_addr;
         proxy_set_header X-Forwarded-Proto \$scheme;
     }
 
@@ -79,7 +90,7 @@ server {
         proxy_http_version 1.1;
         proxy_set_header Host \$host;
         proxy_set_header X-Real-IP \$remote_addr;
-        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-For \$remote_addr;
         proxy_set_header X-Forwarded-Proto \$scheme;
     }
 
