@@ -9,7 +9,7 @@ import {
   createTelegramLinkApi,
   unlinkTelegramApi,
 } from "./api.js";
-import { PAYMENTS_COMING_SOON_MESSAGE, PAYMENTS_ENABLED } from "./featureFlags.js";
+import { PAYMENTS_COMING_SOON_MESSAGE, PAYMENTS_ENABLED, PRO_PLAN_ENABLED } from "./featureFlags.js";
 
 const BASE_PAYMENT = Object.freeze({
   network: "Base",
@@ -34,6 +34,11 @@ export const PAYMENT_PLANS = Object.freeze({
     features: ["Everything in Basic", "Agent Swift", "New features as they arrive"],
   }),
 });
+
+// Plans offered on the checkout page. Pro stays hidden until it launches.
+export const VISIBLE_PAYMENT_PLANS = Object.freeze(
+  Object.fromEntries(Object.entries(PAYMENT_PLANS).filter(([key]) => PRO_PLAN_ENABLED || key !== "pro_monthly")),
+);
 
 function requireAccessToken(accessToken) {
   if (!accessToken) throw new Error("Sign in to continue.");

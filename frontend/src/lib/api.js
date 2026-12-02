@@ -106,6 +106,11 @@ async function request(path, options = {}) {
   }
 }
 
+// Public: closed results only (coin, direction, outcome, R before costs).
+export function getPublicRecentOutcomes(limit = 6) {
+  return request(`/api/public/recent-outcomes?limit=${Number(limit) || 6}`);
+}
+
 export function getCandles({ exchange, symbol, timeframe }) {
   return request(`/api/candles?exchange=${exchange}&symbol=${symbol}&timeframe=${timeframe}&limit=240`);
 }

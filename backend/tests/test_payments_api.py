@@ -418,11 +418,23 @@ def test_only_an_active_future_pro_term_blocks_basic(api, status, expiry):
     assert client.post('/api/payments/intents', headers={'Authorization': 'Bearer alice'}, json={'plan': 'basic_monthly'}).status_code == 201
 
 
+def enable_pro(client, monkeypatch):
+    monkeypatch.setattr(payments.get_payment_settings(), 'pro_plan_enabled', True)
+
+
+def test_pro_cannot_be_bought_while_launch_is_basic_only(api):
+    client, services, _ = api
+    response = client.post('/api/payments/intents', headers={'Authorization': 'Bearer alice'}, json={'plan': 'pro_monthly'})
+    assert response.status_code == 409
+    assert "Pro isn't available yet" in response.json()['detail']
+
+
 @pytest.mark.parametrize('current,status,requested,warning', [
     ('basic', 'active', 'pro_monthly', True), ('basic', 'expired', 'pro_monthly', False),
     ('basic', 'active', 'basic_monthly', False), ('pro', 'active', 'pro_monthly', False)])
-def test_checkout_discloses_a_fresh_basic_to_pro_term(api, current, status, requested, warning):
+def test_checkout_discloses_a_fresh_basic_to_pro_term(api, current, status, requested, warning, monkeypatch):
     client, services, _ = api
+    enable_pro(client, monkeypatch)
     services.profile.update(plan=current, subscription_status=status)
     response = client.post('/api/payments/intents', headers={'Authorization': 'Bearer alice'}, json={'plan': requested})
     assert response.status_code == 201

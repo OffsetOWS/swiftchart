@@ -121,6 +121,8 @@ def visible_payment(payment: dict, user_id: str) -> dict:
 
 @router.post('/payments/intents', status_code=201)
 async def create_intent(body: IntentRequest, ctx: PaymentContext = Depends(payment_context)):
+    if body.plan == 'pro_monthly' and not ctx.settings.pro_plan_enabled:
+        raise HTTPException(409, "Pro isn't available yet. Choose Basic to get started.")
     profiles = await ctx.store.query('profiles', {'select': 'id,plan,subscription_status,subscription_expires_at',
                                                 'id': f'eq.{ctx.user_id}', 'limit': '1'})
     if not profiles:

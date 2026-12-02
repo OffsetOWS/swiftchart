@@ -26,6 +26,8 @@ class PaymentSettings(BaseSettings):
     payments_user_rate_limit_per_minute: int = Field(default=30, ge=1)
     payments_ip_rate_limit_per_minute: int = Field(default=60, ge=1)
     payments_request_timeout_seconds: float = Field(default=10, gt=0, le=60)
+    # Launch is Basic only. Pro (with Agent Swift) stays unsellable until this is turned on.
+    pro_plan_enabled: bool = False
 
     model_config = SettingsConfigDict(env_file='.env', extra='ignore')
 

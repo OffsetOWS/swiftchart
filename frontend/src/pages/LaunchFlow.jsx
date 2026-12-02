@@ -1,8 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { useEffect, useState } from "react";
-import { getCandles, getTradeHistory } from "../lib/api.js";
+import { getPublicRecentOutcomes } from "../lib/api.js";
 import { useAuth } from "../lib/AuthContext.jsx";
-import { formatChangePct, summariseBtcCandles } from "../lib/btcMarket.js";
 import { formatR, normalizeOutcomes, timeAgo } from "../lib/homeSummary.js";
 import "../styles/welcome.css";
 
@@ -10,36 +9,27 @@ const TELEGRAM_BOT_URL = import.meta.env.VITE_TELEGRAM_BOT_URL || "https://t.me/
 
 export default function LaunchFlow() {
   const auth = useAuth();
-  const [btc, setBtc] = useState(null);
   const [outcomes, setOutcomes] = useState([]);
 
   useEffect(() => {
     let cancelled = false;
-    Promise.allSettled([
-      getCandles({ exchange: "hyperliquid", symbol: "BTCUSDT", timeframe: "1h" }),
-      getTradeHistory({ limit: 40, sort: "desc" }),
-    ]).then(([candles, history]) => {
-      if (cancelled) return;
-      if (candles.status === "fulfilled") setBtc(summariseBtcCandles(candles.value));
-      if (history.status === "fulfilled") setOutcomes(normalizeOutcomes(history.value?.records || [], 6));
-    });
+    getPublicRecentOutcomes(6)
+      .then((result) => {
+        if (!cancelled) setOutcomes(normalizeOutcomes(result?.records || [], 6));
+      })
+      .catch(() => {
+        // The page still works without the results list.
+      });
     return () => {
       cancelled = true;
     };
   }, []);
 
-  const change = btc ? formatChangePct(btc.changePct) : "";
-  const changeTone = btc?.changePct > 0.05 ? "up" : btc?.changePct < -0.05 ? "down" : "";
-
   return (
     <main className="welcome">
       <header className="welcome-nav">
         <a href="/" className="welcome-brand">swiftchart</a>
-        {btc ? (
-          <span className="welcome-ticker" aria-label={`Bitcoin ${btc.priceLabel}, ${change} in 24 hours`}>
-            <span>BTC</span> {btc.priceLabel} <span className={changeTone}>{change}</span>
-          </span>
-        ) : null}
+        <a className="welcome-signin" href="/login">Sign in</a>
       </header>
 
       <section className="welcome-hero">
@@ -51,13 +41,13 @@ export default function LaunchFlow() {
           <button
             className="welcome-primary"
             type="button"
-            onClick={() => auth.signInWithGoogle("/app/home").catch(() => {})}
+            onClick={() => auth.signInWithGoogle("/app/upgrade").catch(() => {})}
             disabled={!auth.isSupabaseConfigured || auth.loading}
           >
             {auth.loading ? "Checking session…" : "Continue with Google"}
           </button>
-          <a className="welcome-secondary" href="/app/home">
-            Look around first <ArrowRight size={16} aria-hidden="true" />
+          <a className="welcome-secondary" href="/signup">
+            Sign up with email <ArrowRight size={16} aria-hidden="true" />
           </a>
         </div>
         {auth.error ? <p className="welcome-error" role="alert">{auth.error}</p> : null}
@@ -95,6 +85,7 @@ export default function LaunchFlow() {
         <p><b>The regime comes first.</b> Trending, ranging or breaking down decides which side SwiftChart is allowed to trade.</p>
         <p><b>Then the level.</b> Setups need a sweep and a reclaim at a level that matters, with room to the next target.</p>
         <p><b>Then the plan.</b> You get entry, stop, two targets and the reasoning, on Telegram and in the app.</p>
+        <p className="welcome-price"><span>9.99</span> USDC for 30 days, paid on Base. Nothing renews on its own.</p>
       </section>
 
       <footer className="welcome-footer">

@@ -1,11 +1,11 @@
-@import "./fonts.css";
-/* Private aliases prevent bundled payment fonts from changing the main app. */
+/* Payment screens use the app's terminal type: Inter body, JetBrains Mono numbers, Syne headlines. */
 .payment-ui, .payment-account {
-  --sans: "SwiftChart Payment Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
-  --mono: "SwiftChart Payment Mono", ui-monospace, monospace;
+  --sans: var(--tm-body, "Inter Variable", Inter, system-ui, sans-serif);
+  --mono: var(--tm-mono, "JetBrains Mono Variable", ui-monospace, monospace);
+  --display: var(--tm-display, "Syne Variable", sans-serif);
 }
 /* Paid access uses the app's existing neutral palette and font variables. */
-.payment-ui { min-height: 100dvh; color: #ededed; background: #080808; font-family: var(--sans); font-size: 14px; line-height: 1.6; }
+.payment-ui { min-height: 100dvh; color: #ededed; background: #000; font-family: var(--sans); font-size: 14px; line-height: 1.6; }
 .payment-shell { width: min(1080px, calc(100% - 64px)); min-height: 100dvh; margin: 0 auto; display: flex; flex-direction: column; }
 .payment-ui h1, .payment-ui h2, .payment-ui h3, .payment-ui p, .payment-ui dl, .payment-ui ul { margin: 0; }
 .payment-ui h1 { font-family: var(--sans); font-weight: 500; font-size: clamp(26px, 3vw, 36px); letter-spacing: -1.4px; line-height: 1.22; }
@@ -228,3 +228,59 @@
 
 .payment-telegram-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(100%, 360px); gap: 8px; }
 .payment-telegram-actions .payment-button { width: 100%; min-height: 44px; padding-inline: 10px; }
+
+
+/* Terminal layer ---------------------------------------------------------- */
+
+.payment-ui { -webkit-font-smoothing: antialiased; }
+.payment-shell { width: min(1080px, calc(100% - 40px)); }
+.payment-header { min-height: 72px; border-bottom: 1px solid #1c1c1c; }
+.payment-plan-selection .payment-header { border-bottom: 1px solid #1c1c1c; }
+.payment-brand { gap: 10px; align-items: baseline; font: inherit; letter-spacing: 0; }
+.payment-wordmark { color: #ededed; font-family: var(--display); font-size: 19px; font-weight: 700; letter-spacing: -0.02em; }
+.payment-brand-context { color: #7a7a7a; font: 12px var(--mono); }
+.payment-ui h1 { font-family: var(--display); font-weight: 700; letter-spacing: -0.035em; line-height: 1; }
+.payment-eyebrow { color: #7a7a7a; font: 450 12px/1.6 var(--sans); letter-spacing: 0; text-transform: none; }
+.payment-progress li { font-family: var(--sans); font-size: 12px; }
+.payment-button { border-radius: 12px; border-color: #2c2c2c; background: transparent; }
+.payment-button.primary { color: #000; background: #ededed; border-color: #ededed; font-weight: 600; }
+.payment-invoice, .payment-notice, .payment-access-summary, .payment-review-card { border-color: #2c2c2c; border-radius: 16px; background: #070707; }
+.payment-footer { padding: 40px 0 24px; border-top: 1px solid #1c1c1c; margin-top: 48px; color: #4a4a4a; font: 12px var(--sans); letter-spacing: 0; }
+.payment-countdown { font-family: var(--mono); }
+
+/* Plan page: one plan, set like the rest of the app */
+.payment-pick { width: min(560px, 100%); margin: 28px 0 56px; }
+.payment-label { color: #7a7a7a !important; font-size: 12px; }
+.payment-offer + .payment-offer { margin-top: 32px; padding-top: 28px; border-top: 1px solid #1c1c1c; }
+.payment-ui .payment-statement { margin: 6px 0 0; font-size: clamp(40px, 11vw, 56px); }
+.payment-price-line { display: flex; align-items: baseline; gap: 10px; margin: 18px 0 6px; }
+.payment-price-figure { color: #ededed; font: 500 clamp(40px, 11vw, 48px)/1 var(--mono); letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+.payment-price-meta { color: #7a7a7a; font: 12px var(--mono); }
+.payment-ui .payment-lede { margin: 6px 0 18px; color: #bdbdbd; font-size: 15px; line-height: 1.55; }
+.payment-cta { width: 100%; min-height: 52px; font-size: 15px; }
+.payment-ui .payment-subhead { margin: 30px 0 4px; color: #ededed; font: 560 15px/1.3 var(--sans); letter-spacing: 0; }
+.payment-feature-list, .payment-steps { margin: 0; padding: 0; list-style: none; }
+.payment-feature-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid #141414; font-size: 14px; }
+.payment-feature-list li:first-child { border-top: 0; }
+.payment-feature-list small { color: #7a7a7a; font: 12px var(--mono); text-align: right; }
+.payment-steps li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 11px 0; border-top: 1px solid #141414; }
+.payment-steps li:first-child { border-top: 0; }
+.payment-steps span { color: #7a7a7a; font: 12px/1.7 var(--mono); }
+.payment-ui .payment-steps p { color: #bdbdbd; font-size: 14px; line-height: 1.55; }
+.payment-ui .payment-later { margin-top: 22px; padding-top: 14px; border-top: 1px solid #1c1c1c; color: #7a7a7a; font-size: 12px; }
+
+/* Account panel inside the app */
+.payment-account { margin: 0; padding: 4px 0; border: 0; border-top: 1px solid var(--tm-line, #1c1c1c); border-radius: 0; background: none; }
+.payment-account-summary strong { font-weight: 560; }
+.payment-account-screen .graphite-profile { padding: 22px 0 20px; }
+.payment-account-screen .graphite-avatar { width: 48px; height: 48px; border-radius: 50%; }
+.payment-account-screen .graphite-profile strong { font-family: var(--tm-display, sans-serif); font-size: 30px; letter-spacing: -0.03em; }
+.payment-account-screen .graphite-profile p { font-family: var(--tm-mono, monospace); }
+.graphite-app.is-light .payment-account { color: var(--tm-ink); }
+.graphite-app.is-light .payment-account-summary strong { color: var(--tm-ink); }
+.graphite-app.is-light .payment-button.primary { color: #fff; background: #111; border-color: #111; }
+
+@media (max-width: 760px) {
+  .payment-shell { width: calc(100% - 36px); }
+  .payment-pick { margin-top: 20px; }
+}

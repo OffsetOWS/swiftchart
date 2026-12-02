@@ -248,3 +248,23 @@ body:has(.welcome) {
     flex-basis: 100%;
   }
 }
+
+.welcome-signin {
+  color: var(--w-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+  border-bottom: 1px solid var(--w-faint);
+  padding-bottom: 2px;
+}
+
+.welcome-how .welcome-price {
+  margin-top: 6px;
+  color: var(--w-soft);
+}
+
+.welcome-price span {
+  color: var(--w-ink);
+  font-family: var(--tm-mono, monospace);
+  font-size: 18px;
+}

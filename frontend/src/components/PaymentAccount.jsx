@@ -4,6 +4,7 @@ import { useAuth } from "../lib/AuthContext.jsx";
 import { getPaymentPlan, createTelegramLink, unlinkTelegram } from "../lib/payments.js";
 import { paymentDate } from "./PaymentLayout.jsx";
 import { activePlan } from "../lib/accessPolicy.js";
+import { PRO_PLAN_ENABLED } from "../lib/featureFlags.js";
 import "../styles/payments.css";
 
 export default function PaymentAccount({ onNavigate }) {
@@ -70,7 +71,7 @@ export default function PaymentAccount({ onNavigate }) {
     {error ? <div className="payment-notice" role="alert"><p>{error}</p><button className="payment-button" onClick={() => setVersion((value) => value + 1)}>Retry plan details</button></div> : null}
     {plan?.plan && planOpen ? <div id={planDetailsId} className="payment-account-expanded" role="region" aria-label="Plan details">
       <dl className="payment-account-details"><div><dt>Status</dt><dd>{status === "free" ? "Inactive" : status}</dd></div><div><dt>Days left</dt><dd>{plan.days_left}</dd></div><div><dt>Expiry</dt><dd>{paymentDate(plan.expires_at)}</dd></div></dl>
-      <div className="payment-account-actions"><button className="payment-button primary" onClick={() => onNavigate(`/app/upgrade?plan=${plan.plan === "pro" ? "pro_monthly" : "basic_monthly"}`)}>Renew {label}</button>{plan.plan === "basic" ? <button className="payment-button" onClick={() => onNavigate("/app/upgrade?plan=pro_monthly")}>Upgrade to Pro</button> : null}</div>
+      <div className="payment-account-actions"><button className="payment-button primary" onClick={() => onNavigate(`/app/upgrade?plan=${plan.plan === "pro" ? "pro_monthly" : "basic_monthly"}`)}>Renew {label}</button>{plan.plan === "basic" && PRO_PLAN_ENABLED ? <button className="payment-button" onClick={() => onNavigate("/app/upgrade?plan=pro_monthly")}>Upgrade to Pro</button> : null}</div>
     </div> : null}
     {plan?.plan ? <div className="payment-account-telegram" aria-label="Telegram connection">
       <div className="payment-account-summary"><div className="payment-account-connection"><MessageCircle size={18} aria-hidden="true" /><div><strong>Telegram</strong><span>{plan.telegram_linked ? "Connected" : "Not connected"}</span></div></div><button type="button" className="payment-account-manage" aria-label="Manage Telegram" aria-expanded={telegramOpen} aria-controls={telegramOpen ? telegramDetailsId : undefined} onClick={() => setTelegramOpen((value) => !value)}>Manage<ChevronDown size={15} aria-hidden="true" /></button></div>

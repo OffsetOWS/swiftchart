@@ -35,8 +35,8 @@ try{
   await page.goto(base+'/app/scan');await page.waitForURL('**/login?returnTo=*');
   await page.getByPlaceholder('you@example.com').fill(user.email);
   await page.getByPlaceholder('Enter password').fill('mock-password-not-a-real-account');
-  await page.getByRole('button',{name:'Sign In',exact:true}).click();
-  await page.waitForURL('**/app/upgrade');await page.getByRole('heading',{name:'Choose your plan'}).waitFor();
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.waitForURL('**/app/upgrade');await page.getByRole('heading',{name:'Basic.'}).waitFor();
   assert.equal(signins,1);assert.equal(dataCalls,0);
   await page.screenshot({path:resolve(output,`${width<600?'mobile':'desktop'}-login-to-checkout.png`),fullPage:true});await ctx.close();
  }

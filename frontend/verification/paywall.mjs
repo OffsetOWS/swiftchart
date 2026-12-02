@@ -34,7 +34,7 @@ async function scenario(width,name,run,{plan='basic',status='active',expiry=8640
 try{
  for(const width of [1440,390]){
   await scenario(width,'unpaid blocked on every data screen',async({page,state,origin,shot})=>{
-   for(const path of paths){await page.goto(origin+path);await page.waitForURL('**/app/upgrade');await page.getByRole('heading',{name:'Choose your plan'}).waitFor();}
+   for(const path of paths){await page.goto(origin+path);await page.waitForURL('**/app/upgrade');await page.getByRole('heading',{name:'Basic.'}).waitFor();}
    assert.equal(state.dataCalls,0);await shot('unpaid-checkout');
   },{plan:null,status:'free'});
   await scenario(width,'expiry gap blocks every data screen',async({page,state,origin})=>{
@@ -48,7 +48,7 @@ try{
   },{plan:null,status:'free'});
   for(const plan of ['basic','pro'])await scenario(width,`${plan} can enter Home and Scan`,async({page,state,origin,shot})=>{
    await page.goto(origin+'/app/home');await page.getByText('Latest opportunities',{exact:true}).waitFor();await shot(plan+'-home');
-   await page.getByRole('button',{name:'Scan',exact:true}).last().click();await page.waitForURL(url=>url.pathname==='/app/scan');await page.getByRole('heading',{name:'Find clean setups'}).waitFor();assert.ok(state.dataCalls>0);
+   await page.getByRole('button',{name:'Scan',exact:true}).last().click();await page.waitForURL(url=>url.pathname==='/app/scan');await page.getByRole('heading',{name:'Scan',exact:true}).waitFor();assert.ok(state.dataCalls>0);
   },{plan});
   await scenario(width,'any 402 redirects even with cached active plan',async({page,origin})=>{await page.goto(origin+'/app/home');await page.waitForURL('**/app/upgrade');},{denyData:true});
   await scenario(width,'web access disappears at exact expiry',async({page,origin})=>{

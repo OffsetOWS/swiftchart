@@ -106,13 +106,13 @@ async function scenario(width, name, run, { disabled = false, plan = "basic", mo
     // Request both assets explicitly so readiness checks do not depend on copy.
     await page.evaluate(async () => {
       await Promise.all([
-        document.fonts.load('400 14px "SwiftChart Payment Sans"'),
-        document.fonts.load('400 14px "SwiftChart Payment Mono"'),
+        document.fonts.load('400 14px "Inter Variable"'),
+        document.fonts.load('400 14px "JetBrains Mono Variable"'),
       ]);
       await document.fonts.ready;
     });
-    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "SwiftChart Payment Sans"')),true);
-    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "SwiftChart Payment Mono"')),true);
+    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "Inter Variable"')),true);
+    assert.equal(await page.evaluate(() => document.fonts.check('400 14px "JetBrains Mono Variable"')),true);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `Horizontal overflow: ${name}/${width}/${step}`);
     await page.screenshot({ path: resolve(output, `${width < 600 ? "mobile" : "desktop"}-${step}.png`), fullPage: true, animations: "disabled" });
   };
@@ -127,7 +127,7 @@ try {
   for (const width of [1440, 390]) {
     await scenario(width, "checkout steps and clipboard", async ({ page, state, base, shot }) => {
       await page.goto(base + "/app/upgrade");
-      await page.getByRole("heading", { name: "Choose your plan" }).waitFor();
+      await page.getByRole("heading", { name: "Basic." }).waitFor();
       assert.equal(await page.getByRole("radio").count(),0);
       assert.equal(await page.getByRole("list",{name:"Checkout progress"}).count(),0);
       assert.equal(state.quotes,0);
@@ -227,7 +227,7 @@ try {
       const refreshBox=await page.getByRole("button", {name:"Refresh connection"}).boundingBox();
       assert.equal(unlinkBox.y,refreshBox.y);assert.equal(unlinkBox.height,refreshBox.height);
       assert.equal(unlinkBox.width,refreshBox.width);
-      assert.equal(await page.locator(".graphite-nav button.active").evaluate(el=>getComputedStyle(el).color),"rgb(255, 255, 255)");
+      assert.equal(await page.locator(".graphite-nav button.active").evaluate(el=>getComputedStyle(el).color),"rgb(244, 245, 246)");
       await shot("account-telegram-connected");
       await page.getByRole("button", {name:"Unlink Telegram"}).click();
       await page.getByRole("button", {name:"Connect Telegram"}).waitFor();
@@ -271,7 +271,7 @@ try {
 
     await scenario(width, "cancelled quote", async ({ page, base }) => {
       await page.goto(base + "/app/upgrade"); await page.getByRole("button", { name: "Get Basic", exact: true }).click();
-      await page.getByText("CANCELLED", { exact: true }).waitFor();
+      await page.getByText("Cancelled", { exact: true }).waitFor();
       assert.ok(await page.getByRole("button", { name: "Copy exact amount" }).isDisabled());
       await page.getByRole("button", { name: "Get a new quote" }).click();
       await page.getByRole("button", { name: "Copy wallet address" }).waitFor();
@@ -305,7 +305,7 @@ try {
       await page.goto(base + '/app/upgrade');
       await page.getByRole('heading', {name:'Checkout is temporarily unavailable.'}).waitFor();
       await page.goto(base + '/admin/payments'); await page.waitForURL('**/app/scan');
-      assert.equal(await page.getByRole('heading', {name:'Choose your plan'}).count(),0);
+      assert.equal(await page.getByRole('heading', {name:'Basic.'}).count(),0);
       await page.goto(base + "/app/account"); await page.getByRole("button", { name: "Settings", exact: true }).waitFor();
       assert.equal(await page.getByRole("region", { name: "Your SwiftChart plan" }).count(), 0);
       assert.equal(state.paymentWrites, 0);

@@ -1,5 +1,4 @@
-import { UserRound, X } from "lucide-react";
-import swiftChartLogo from "../assets/swiftchart-s-mark.png";
+import { ArrowLeft, UserRound } from "lucide-react";
 import "../styles/payments.css";
 
 export function paymentDate(value) {
@@ -12,12 +11,12 @@ export default function PaymentLayout({ children, onNavigate, admin = false, pla
     <div className="payment-shell">
       <header className="payment-header">
         <a href="/app/home" onClick={(event) => { if (onNavigate) { event.preventDefault(); onNavigate("/app/home"); } }} className="payment-brand">
-          <img src={swiftChartLogo} alt="" /><span>SWIFTCHART{!planPicker ? <><span className="payment-brand-divider">/</span>{admin ? "ADMIN" : "ACCESS"}</> : null}</span>
+          <span className="payment-wordmark">swiftchart</span>{!planPicker ? <span className="payment-brand-context">{admin ? "admin" : "access"}</span> : null}
         </a>
-        <a href="/app/account" onClick={(event) => { if (onNavigate) { event.preventDefault(); onNavigate("/app/account"); } }} className={planPicker ? "payment-picker-close" : "payment-link"} aria-label={planPicker ? "Back to account" : undefined}>{planPicker ? <X size={20} /> : <><UserRound size={15} /> Account</>}</a>
+        <a href="/app/account" onClick={(event) => { if (onNavigate) { event.preventDefault(); onNavigate("/app/account"); } }} className="payment-link" aria-label="Back to account">{planPicker ? <><ArrowLeft size={15} aria-hidden="true" /> Account</> : <><UserRound size={15} aria-hidden="true" /> Account</>}</a>
       </header>
       {children}
-      {!planPicker ? <footer className="payment-footer"><span>SWIFTCHART · BASE / USDC</span><span>30-day access. No automatic renewals.</span></footer> : null}
+      {!planPicker ? <footer className="payment-footer"><span>USDC on Base</span><span>30-day access. Nothing renews on its own.</span></footer> : null}
     </div>
   </main>;
 }
