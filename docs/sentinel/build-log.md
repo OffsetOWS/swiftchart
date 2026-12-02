@@ -20,3 +20,11 @@ See [repository audit](repository-audit.md) and [provider investigation](provide
 - Live cycle: 120 pools, 117 base mints, 115 excluded, 2 watchlist, 0 admitted; 18 HTTP requests for the final cycle. Metrics-only accepted SOL/cbBTC remain unqualified with 215/220 daily bars and no sustained observation history. No counts or signals were fabricated.
 - Final local validation: **525 backend tests passed** (including 16 Sentinel tests), **69 frontend tests passed**, production frontend build passed, **44 existing redesign browser scenarios passed**, and **8 Sentinel viewport/theme scenarios passed** (320/390/768/1440 pixels in dark/light modes). Staged-file security, whitespace and direct private-key checks across source/built assets passed. Existing framework/dependency deprecation warnings remain. These are local checks, not production smoke tests or the required backend soak.
 - No production deployment or admission enablement. See [release readiness](release-readiness.md) for unresolved evidence and rollout/rollback boundaries.
+
+## 3 December 2026 — Sentinel presentation cleanup
+
+- Removed the requested identity, security/concentration and qualification-history sections from the public asset detail. Backend records remain intact.
+- Added an explicitly labeled, development-only opportunity preview for layout review. Its sample fixture is excluded from production bundles; it is not live qualification or trade evidence.
+- Simplified the market page to Sentinel/Solana heading, icon refresh, search and Qualified/Setups/Watchlist filters. Rows now show token identity, price, 24h change and a ready-setup label. Removed promotional copy, counters, sort controls, rejected-asset browsing, tier tabs, coverage notices and policy messages.
+- Detailed metrics and data-related qualification breakdown remain in asset detail; internal policy controls are suppressed in the presentation. Snapshot refresh is a read-only GET. Existing backend qualification, discovery, persistence and strategy files are unchanged.
+- Frontend unit suite: 72 passed. Local browser review covered both themes, all three filters, search/empty states, detail navigation, attribution and refresh. Production bundle builds and excludes the development fixture. No deployment or release-soak claim is made.

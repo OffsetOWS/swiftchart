@@ -1,19 +1,19 @@
 export const SENTINEL_CATEGORIES = [
-  ["QUALIFIED", "Qualified"], ["ESTABLISHED", "Established"], ["EMERGING", "Emerging"],
-  ["WATCHLIST", "Watchlist"], ["ALL", "All assets"],
+  ["QUALIFIED", "Qualified"], ["SETUPS", "Setups"], ["WATCHLIST", "Watchlist"],
 ];
 
 export function isQualifiedAsset(asset) {
   return asset?.qualified === true && !asset.stale && ["ESTABLISHED", "EMERGING"].includes(asset.state);
 }
 
-export function filterSentinelAssets(assets, { query = "", category = "QUALIFIED", sort = "liquidity_usd" } = {}) {
+export function filterSentinelAssets(assets, { query = "", category = "QUALIFIED" } = {}) {
   const needle = query.trim().toLowerCase();
-  const sortKey = ["liquidity_usd", "volume_24h_usd", "transactions_24h"].includes(sort) ? sort : "liquidity_usd";
+  const selected = SENTINEL_CATEGORIES.some(([key]) => key === category) ? category : "QUALIFIED";
   return assets.filter((asset) => (
-    (category === "ALL" || (category === "QUALIFIED" ? isQualifiedAsset(asset) : asset.state === category))
+    (selected === "WATCHLIST" ? asset.state === "WATCHLIST"
+      : selected === "SETUPS" ? Boolean(preferredSentinelSetup(asset)) : isQualifiedAsset(asset))
     && (!needle || [asset.name, asset.symbol, asset.mint].some((value) => String(value || "").toLowerCase().includes(needle)))
-  )).sort((a, b) => (Number(b[sortKey]) || 0) - (Number(a[sortKey]) || 0));
+  )).sort((a, b) => (Number(b.liquidity_usd) || 0) - (Number(a.liquidity_usd) || 0));
 }
 
 export function sentinelNumber(value, currency = false) {
@@ -30,4 +30,36 @@ export function spotOpportunities(asset, timeframe) {
   return (asset.analysis || []).filter((analysis) => analysis.timeframe === timeframe)
     .flatMap((analysis) => analysis.opportunities || [])
     .filter((idea) => String(idea.direction).toLowerCase() === "long" && idea.strategy_decision === "TRADE" && idea.entry_status === "READY");
+}
+
+export function preferredSentinelSetup(asset) {
+  for (const timeframe of ["4h", "1h"]) {
+    const setup = spotOpportunities(asset, timeframe)[0];
+    if (setup) return { ...setup, timeframe };
+  }
+  return null;
+}
+
+export function sentinelPrice(value) {
+  if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "—";
+  const amount = Number(value);
+  const precision = amount > 0 && amount < 1 ? { minimumSignificantDigits: 2, maximumSignificantDigits: 4 } : { maximumFractionDigits: 2 };
+  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", ...precision }).format(amount);
+}
+
+export function sentinelChange(value) {
+  if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return { label: "—", tone: "", available: false };
+  const amount = Number(value);
+  return {
+    label: `${amount > 0 ? "+" : ""}${amount.toFixed(2)}%`,
+    tone: amount > 0 ? "positive" : amount < 0 ? "negative" : "",
+    available: true,
+  };
+}
+
+export function visibleQualificationReasons(asset) {
+  return (asset.qualification_reasons || [])
+    .filter((reason) => !/automatic admission|qualification review|request budget|queued|policy/i.test(reason))
+    .map((reason) => reason === "Awaiting sustained liquidity and volume observations."
+      ? "Liquidity and volume history is still being verified." : reason);
 }
