@@ -91,6 +91,16 @@ try {
       await page.locator('.tm-ticker-price').waitFor({timeout:6000});
       assert.equal(await page.getByRole('button',{name:'Forex',exact:true}).count(),0);
       assert.equal(await page.getByRole('button',{name:/Get Basic|Get Pro|Upgrade to Pro/}).count(),0);
+      assert.equal(await page.getByText('Latest opportunities',{exact:true}).count(),0);
+      assert.equal(await page.getByRole('heading',{name:'Closed recently',exact:true}).count(),0);
+      await page.getByText('Active signals',{exact:true}).waitFor();
+    });
+    await scenario(width,'scan-opportunities',{},async(page)=>{
+      await page.goto(base+'/app/scan');
+      const opportunity=ideas.pending_setups?.[0] || ideas.ideas?.[0];
+      assert.ok(opportunity,'Capture a real opportunity first');
+      await page.locator('.market-pair-row').filter({hasText:opportunity.symbol.replace(/USDT$/, '')}).first().waitFor();
+      assert.equal(await page.getByRole('heading',{name:'Closed recently',exact:true}).count(),0);
     });
     await scenario(width,'scan-detail',{missingDetail:true},async(page)=>{
       await page.goto(base+'/app/scan?market=crypto&detail='+encodeURIComponent(sample.symbol));
@@ -119,6 +129,9 @@ try {
     await page.goto(base+'/app/history');
     await page.getByRole('heading',{name:'History',exact:true}).waitFor({timeout:8000});
     if(paperRows.length)assert.ok(await page.locator('.market-history-list').isVisible());
+    await page.getByRole('heading',{name:'Closed recently',exact:true}).waitFor();
+    const recent=page.getByRole('region',{name:'Closed recently',exact:true});
+    assert.ok(await recent.getByText(closed.records[0].symbol.replace(/USDT$/, ''),{exact:true}).isVisible());
     assert.ok(!page.url().includes('/login'));
   });
   await writeFile(resolve(outputDir,'results.json'),JSON.stringify({mode:'captured-live-GETs; isolated auth/history layout fixtures',results},null,2),{mode:0o600});

@@ -55,9 +55,9 @@ export function ScanStatusCard({ lastScanAt, refreshing, telegramUrl }) {
 export function RecentOutcomes({ outcomes, onViewHistory }) {
   if (!outcomes.length) return null;
   return (
-    <section className="tm-block" aria-labelledby="home-outcomes-title">
+    <section className="tm-block" aria-labelledby="recent-outcomes-title">
       <div className="tm-row-head">
-        <h2 id="home-outcomes-title" className="tm-heading">Closed recently</h2>
+        <h2 id="recent-outcomes-title" className="tm-heading">Closed recently</h2>
         {onViewHistory ? (
           <button type="button" className="tm-link small" onClick={onViewHistory}>History</button>
         ) : null}

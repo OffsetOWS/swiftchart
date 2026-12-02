@@ -35,7 +35,7 @@ import { useAppPreferences } from "../lib/appPreferences.js";
 import AppSplashScreen from "./AppSplashScreen.jsx";
 import { CurrencyStrengthOpportunities, CurrencyStrengthRanking } from "./CurrencyStrength.jsx";
 import GraphiteStateCard from "./GraphiteStateCard.jsx";
-import { BtcTicker, RecentOutcomes, RegimeCard, ScanStatusCard } from "./HomeOverview.jsx";
+import { BtcTicker, RecentOutcomes, RegimeCard } from "./HomeOverview.jsx";
 import { AnalystNote, SignalFacts, SignalTopBar, TradeLadder } from "./SignalDetail.jsx";
 import { formatLadderPrice, formatValidUntil } from "../lib/tradeLadder.js";
 import { buildHistoryRow, historyResultR, historyStatus, HISTORY_FILTERS } from "../lib/historyRows.js";
@@ -424,31 +424,19 @@ function GraphiteHeader({
   );
 }
 
-function HomeScreen({ signals, activeSignals, onSelect, onViewAll, onViewHistory, market, scanMeta, btc = null, outcomes = [], loading = false, forexSignals, forexOverview, forexStrength, onViewStrength, onSelectPair }) {
+function HomeScreen({ activeSignals, onSelect, onViewAll, market, scanMeta, btc = null, loading = false, forexSignals, forexOverview, forexStrength, onViewStrength, onSelectPair }) {
   if (market === MARKET_TYPES.forex) {
     return <ForexHomeScreen signals={forexSignals} overview={forexOverview} strength={forexStrength} onSelect={onSelect} onViewAll={onViewAll} onViewStrength={onViewStrength} onSelectPair={onSelectPair} />;
   }
-  const opportunitySignals = signals.filter((signal) => !signal.isActiveTrade);
   const regime = regimeFromScanStats(scanMeta?.scanStats);
   const lastScanAt = scanMeta?.lastScanAt;
   return (
     <div className="graphite-screen">
       {loading && !lastScanAt ? <div className="home-skeleton" aria-label="Loading market regime" /> : <RegimeCard regime={regime} updatedAt={lastScanAt} btc={btc} />}
 
-      <section className="market-pair-section">
-        <div className="graphite-section-head">
-          <span>Latest opportunities</span>
-          <button type="button" onClick={onViewAll}>Scan market</button>
-        </div>
-        <div className="market-pair-list">
-          {opportunitySignals.slice(0, 4).map((signal) => <MarketSignalRow key={`${signal.symbol}-${signal.timeframe}-home`} signal={signal} onSelect={onSelect} />)}
-          {scanMeta?.unavailable ? (
-            <GraphiteStateCard eyebrow="Market data" title="Live data is temporarily unavailable" message="Your last loaded signals stay visible. Try refreshing in a moment." />
-          ) : !opportunitySignals.length && !(loading && !lastScanAt) ? (
-            <ScanStatusCard lastScanAt={lastScanAt} refreshing={scanMeta?.refreshing} telegramUrl={TELEGRAM_BOT_URL} />
-          ) : null}
-        </div>
-      </section>
+      {scanMeta?.unavailable ? (
+        <GraphiteStateCard eyebrow="Market data" title="Live data is temporarily unavailable" message="Your last loaded signals stay visible. Try refreshing in a moment." />
+      ) : null}
 
       {activeSignals.length ? (
         <section className="market-pair-section">
@@ -461,8 +449,6 @@ function HomeScreen({ signals, activeSignals, onSelect, onViewAll, onViewHistory
           </div>
         </section>
       ) : null}
-
-      <RecentOutcomes outcomes={outcomes} onViewHistory={onViewHistory} />
 
     </div>
   );
@@ -1067,7 +1053,7 @@ function humanRegime(value) {
   return REGIME_LABELS[key.toUpperCase()] || key;
 }
 
-function HistoryScreen({ market, paperTrades = [], onSelect }) {
+function HistoryScreen({ market, paperTrades = [], outcomes = [], onSelect }) {
   const [marketFilter, setMarketFilter] = useState(market);
   const [statusFilter, setStatusFilter] = useState("all");
   useEffect(() => {
@@ -1125,6 +1111,8 @@ function HistoryScreen({ market, paperTrades = [], onSelect }) {
           );
         })}
       </section>
+
+      {market === MARKET_TYPES.crypto ? <RecentOutcomes outcomes={outcomes} /> : null}
     </div>
   );
 }
@@ -1845,9 +1833,9 @@ export default function MobileDemo({
             />
           ) : <>
           <main className="graphite-content">
-            {tab === "home" ? <HomeScreen signals={preferredSignals} activeSignals={activeSignals} onSelect={setSelectedSignal} onViewAll={() => selectTab("scan")} market={activeMarket} scanMeta={scanMeta} btc={btcMarket} onViewHistory={() => selectTab("history")} outcomes={recentOutcomes} loading={initialConfigLoading} forexSignals={forexSignals} forexOverview={forexOverview} forexStrength={forexStrength} onViewStrength={() => onNavigate?.("/app/forex/currency-strength")} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
+            {tab === "home" ? <HomeScreen activeSignals={activeSignals} onSelect={setSelectedSignal} onViewAll={() => selectTab("scan")} market={activeMarket} scanMeta={scanMeta} btc={btcMarket} loading={initialConfigLoading} forexSignals={forexSignals} forexOverview={forexOverview} forexStrength={forexStrength} onViewStrength={() => onNavigate?.("/app/forex/currency-strength")} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
             {tab === "scan" ? <ScanScreen signals={signals} onSelect={setSelectedSignal} market={activeMarket} forexSignals={forexSignals} onCryptoScan={onRefreshCrypto} onForexScan={scanForexNow} cryptoLoading={initialConfigLoading} scanningForex={forexScanLoading} forexScanResult={forexScanResult} forexFeedState={forexFeedState} forexScanError={forexScanError} onRetryForex={() => setForexReloadVersion((value) => value + 1)} tradingPreferences={preferences.trading} forexPairs={forexPairs} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
-            {tab === "history" ? <HistoryScreen market={activeMarket} paperTrades={paperTrades} onSelect={openHistoryTrade} /> : null}
+            {tab === "history" ? <HistoryScreen market={activeMarket} paperTrades={paperTrades} outcomes={recentOutcomes} onSelect={openHistoryTrade} /> : null}
             {tab === "account" && accountView === "main" ? (
               <AccountScreen
                 onSettings={() => navigateAccountView("settings")}
