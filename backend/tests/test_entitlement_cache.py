@@ -22,7 +22,9 @@ from scripts.crypto_soak_auth import fixture_token, USERS
 
 class Clock:
     def __init__(self):
-        self.now = time.time()
+        # ISO timestamps round to microseconds. Start at an exact second so the
+        # simulated expiry boundary is identical on Linux and macOS.
+        self.now = float(int(time.time()))
         self.elapsed = 1000.0
 
     def time(self): return self.now
