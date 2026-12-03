@@ -58,7 +58,18 @@ def assets_from_pools(pools, included, now):
     return output
 
 
+def meets_volume_floor(asset, minimum):
+    volume = number(asset.get('volume_24h_usd'))
+    return volume is not None and volume >= minimum
+
+
+def volume_floor_reason(settings):
+    return f'24-hour volume is below the ${settings.sentinel_min_volume_usd:,.0f} minimum or unavailable.'
+
+
 def metric_tier(asset, settings):
+    if not meets_volume_floor(asset, settings.sentinel_min_volume_usd):
+        return 'EXCLUDED', [volume_floor_reason(settings)]
     fields = ('market_cap_usd', 'liquidity_usd', 'volume_24h_usd', 'pool_age_days', 'transactions_24h', 'price_usd')
     missing = [key for key in fields if asset.get(key) is None or (key != 'pool_age_days' and asset.get(key) <= 0)]
     if missing:
@@ -111,6 +122,9 @@ def validated_candles(payload, timeframe, now):
 
 
 def final_qualification(asset, tier, settings, previous, now, issues):
+    if not meets_volume_floor(asset, settings.sentinel_min_volume_usd):
+        asset.update(qualified=False, state='EXCLUDED', analysis=[], qualification_reasons=[volume_floor_reason(settings)])
+        return asset
     reasons = list(issues)
     significant = [p for p in asset['pool_prices'] if (p['liquidity'] or 0) >= settings.sentinel_watchlist.liquidity]
     price = asset['price_usd']

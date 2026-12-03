@@ -180,6 +180,10 @@ export function getSentinelAsset(mint) {
   return request(`/api/sentinel/assets/${encodeURIComponent(mint)}`);
 }
 
+export function searchSentinelAssets(query, options = {}) {
+  return request(`/api/sentinel/search?q=${encodeURIComponent(query)}`, options);
+}
+
 export function runSentinelScan(accessToken) {
   return request("/api/sentinel/scan", { method: "POST", accessToken });
 }

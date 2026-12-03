@@ -1,6 +1,6 @@
 .graphite-app .home-skeleton {
   height: 132px;
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: linear-gradient(90deg, var(--graphite-panel) 0%, var(--graphite-panel-2) 50%, var(--graphite-panel) 100%);
   background-size: 200% 100%;
   animation: homeShimmer 1.4s ease-in-out infinite;

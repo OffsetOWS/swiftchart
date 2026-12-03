@@ -1,0 +1,3804 @@
+{
+  "assets": [
+    {
+      "mint": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+      "symbol": "TEST",
+      "name": "Synthetic strategy verification fixture",
+      "demo": true,
+      "state": "ESTABLISHED",
+      "qualified": true,
+      "stale": false,
+      "network": "solana",
+      "market_type": "spot",
+      "updated_at": "2026-10-31T04:00:00+00:00",
+      "price_usd": 60.6,
+      "price_change_24h": null,
+      "qualification_reasons": [
+        "Simulated qualification for component verification only."
+      ],
+      "candles": {
+        "4h": [
+          {
+            "timestamp": "2026-10-01T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T16:00:00.000Z",
+            "open": 60.4,
+            "high": 60.8,
+            "low": 59.5,
+            "close": 60.2,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T08:00:00.000Z",
+            "open": 59.8,
+            "high": 60.1,
+            "low": 56.0,
+            "close": 59.7,
+            "volume": 250.0
+          },
+          {
+            "timestamp": "2026-10-29T12:00:00.000Z",
+            "open": 59.7,
+            "high": 60.4,
+            "low": 59.6,
+            "close": 60.0,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T16:00:00.000Z",
+            "open": 60.5,
+            "high": 60.8,
+            "low": 60.5,
+            "close": 60.5,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T20:00:00.000Z",
+            "open": 60.5,
+            "high": 61.8,
+            "low": 60.2,
+            "close": 60.7,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T00:00:00.000Z",
+            "open": 60.7,
+            "high": 61.0,
+            "low": 60.0,
+            "close": 60.8,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T04:00:00.000Z",
+            "open": 60.8,
+            "high": 61.4,
+            "low": 60.2,
+            "close": 61.0,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T08:00:00.000Z",
+            "open": 61.0,
+            "high": 62.0,
+            "low": 60.4,
+            "close": 61.9,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T12:00:00.000Z",
+            "open": 61.9,
+            "high": 62.0,
+            "low": 60.8,
+            "close": 61.1,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-31T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          }
+        ]
+      },
+      "analysis": [
+        {
+          "timeframe": "4h",
+          "direction": "HTF_BEARISH",
+          "market_regime": "TRENDING_DOWN",
+          "opportunities": [
+            {
+              "symbol": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+              "timeframe": "4h",
+              "exchange": "coingecko",
+              "source": "coingecko",
+              "direction": "Long",
+              "market_regime": "TRENDING_DOWN",
+              "higher_timeframe_bias": "HTF_BEARISH",
+              "setup_grade": "Bounce Long",
+              "setup_score": 85.0,
+              "entry_zone": [
+                60.9,
+                60.9
+              ],
+              "stop_loss": 59.597143,
+              "take_profit_1": 64.5,
+              "take_profit_2": 64.5,
+              "risk_reward_ratio": 2.76,
+              "reason": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance.",
+              "confidence_score": 85.0,
+              "invalid_condition": "Invalid if a 4H candle closes below 59.5971.",
+              "warning": "Not financial advice. Manage risk.",
+              "market_volume_24h": null,
+              "price_decimals": null,
+              "history_created_at": null,
+              "tracking_deadline": null,
+              "rank_score": 85.0,
+              "position_size_units": 76.754386,
+              "risk_amount": 100.0,
+              "regime_score": -50.0,
+              "regime_label": "Bearish",
+              "regime_type": "TRENDING_DOWN",
+              "regime_confidence_score": 80.0,
+              "regime_structure": "Unknown",
+              "regime_trade_decision": "NO_TRADE",
+              "is_regime_transition": false,
+              "regime_bias": "Short bias",
+              "regime_updated_at": "2026-11-22T00:00:00Z",
+              "trend_alignment": "counter-trend",
+              "regime_confidence_adjustment": 0.0,
+              "reversal_confirmations": [
+                "higher low pivot",
+                "breakout above bounce high",
+                "closed above resistance at bounce high"
+              ],
+              "regime_explanation": "",
+              "move_maturity": "Early",
+              "exhaustion_risk": "Low",
+              "entry_status": "READY",
+              "downgraded_reasons": [],
+              "signal_candle_time": "2026-10-30T12:00:00Z",
+              "setup_family": "bounce_long",
+              "strategy_version": "v1",
+              "edge_status": "VALIDATED",
+              "strategy_decision": "TRADE",
+              "v2_decision_reason": "bounce_long:v1 is explicitly VALIDATED and the existing entry/risk checks passed.",
+              "regime_confidence": 80.0,
+              "entry_quality_status": "PASS",
+              "entry_quality_score": null,
+              "entry_quality_reason": "Existing strategy entry, exhaustion, risk, and R:R checks passed.",
+              "outcome_tracking_mode": "PRODUCTION",
+              "v2_evaluated_at": "2026-12-03T13:23:10Z",
+              "opportunity_key": "coingecko|DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD|4h|LONG|bounce_long|v1|2026-10-30T12:00:00+00:00",
+              "retest_confirmed_at": null,
+              "executable_at": null,
+              "signal_candle_high": 62.0,
+              "signal_candle_low": 60.8,
+              "signal_candle_close": 61.1,
+              "production_rule_accepted": null,
+              "strict_trend_short_eligible": null,
+              "strict_trigger_type": null,
+              "strict_confirmation_type": null,
+              "strict_trigger_candle_time": null,
+              "strict_trigger_candle_completed": null
+            }
+          ],
+          "research": {
+            "schema_version": "sentinel-research-v1",
+            "symbol": "TEST",
+            "mint": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+            "timeframe": "4h",
+            "analyzed_at": "2026-10-31T04:00:00+00:00",
+            "market_data_at": "2026-10-31 00:00:00+00:00",
+            "current_price": 60.6,
+            "market_regime": "TRENDING_DOWN",
+            "higher_timeframe_bias": "HTF_BEARISH",
+            "support_zones": [],
+            "resistance_zones": [
+              {
+                "type": "resistance",
+                "lower": 64.5,
+                "upper": 65.0,
+                "strength": 0.8,
+                "touches": 4,
+                "lower_bound": null,
+                "upper_bound": null,
+                "strength_score": null,
+                "last_reaction_time": null,
+                "role": null
+              }
+            ],
+            "liquidity_sweeps": [],
+            "structure": null,
+            "no_trade_reason": null,
+            "rejections": [],
+            "candidates": [
+              {
+                "idea": {
+                  "symbol": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+                  "timeframe": "4h",
+                  "exchange": "coingecko",
+                  "source": "coingecko",
+                  "direction": "Long",
+                  "market_regime": "TRENDING_DOWN",
+                  "higher_timeframe_bias": "HTF_BEARISH",
+                  "setup_grade": "Bounce Long",
+                  "setup_score": 85.0,
+                  "entry_zone": [
+                    60.9,
+                    60.9
+                  ],
+                  "stop_loss": 59.597143,
+                  "take_profit_1": 64.5,
+                  "take_profit_2": 64.5,
+                  "risk_reward_ratio": 2.76,
+                  "reason": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance.",
+                  "confidence_score": 85.0,
+                  "invalid_condition": "Invalid if a 4H candle closes below 59.5971.",
+                  "warning": "Not financial advice. Manage risk.",
+                  "market_volume_24h": null,
+                  "price_decimals": null,
+                  "history_created_at": null,
+                  "tracking_deadline": null,
+                  "rank_score": 85.0,
+                  "position_size_units": 76.754386,
+                  "risk_amount": 100.0,
+                  "regime_score": -50.0,
+                  "regime_label": "Bearish",
+                  "regime_type": "TRENDING_DOWN",
+                  "regime_confidence_score": 80.0,
+                  "regime_structure": "Unknown",
+                  "regime_trade_decision": "NO_TRADE",
+                  "is_regime_transition": false,
+                  "regime_bias": "Short bias",
+                  "regime_updated_at": "2026-11-22T00:00:00Z",
+                  "trend_alignment": "counter-trend",
+                  "regime_confidence_adjustment": 0.0,
+                  "reversal_confirmations": [
+                    "higher low pivot",
+                    "breakout above bounce high",
+                    "closed above resistance at bounce high"
+                  ],
+                  "regime_explanation": "",
+                  "move_maturity": "Early",
+                  "exhaustion_risk": "Low",
+                  "entry_status": "READY",
+                  "downgraded_reasons": [],
+                  "signal_candle_time": "2026-10-30T12:00:00Z",
+                  "setup_family": "bounce_long",
+                  "strategy_version": "v1",
+                  "edge_status": "VALIDATED",
+                  "strategy_decision": "TRADE",
+                  "v2_decision_reason": "bounce_long:v1 is explicitly VALIDATED and the existing entry/risk checks passed.",
+                  "regime_confidence": 80.0,
+                  "entry_quality_status": "PASS",
+                  "entry_quality_score": null,
+                  "entry_quality_reason": "Existing strategy entry, exhaustion, risk, and R:R checks passed.",
+                  "outcome_tracking_mode": "PRODUCTION",
+                  "v2_evaluated_at": "2026-12-03T13:23:10Z",
+                  "opportunity_key": "coingecko|DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD|4h|LONG|bounce_long|v1|2026-10-30T12:00:00+00:00",
+                  "retest_confirmed_at": null,
+                  "executable_at": null,
+                  "signal_candle_high": 62.0,
+                  "signal_candle_low": 60.8,
+                  "signal_candle_close": 61.1,
+                  "production_rule_accepted": null,
+                  "strict_trend_short_eligible": null,
+                  "strict_trigger_type": null,
+                  "strict_confirmation_type": null,
+                  "strict_trigger_candle_time": null,
+                  "strict_trigger_candle_completed": null
+                },
+                "thesis": {
+                  "status": "confirmed",
+                  "levels": {
+                    "entry_zone": [
+                      60.9,
+                      60.9
+                    ],
+                    "stop_loss": 59.597143,
+                    "take_profit_1": 64.5,
+                    "take_profit_2": 64.5,
+                    "rr1": 2.7631581977147244,
+                    "rr2": 2.7631581977147244,
+                    "rr_basis": "Entry-zone midpoint; price distance before fees and slippage."
+                  },
+                  "strategy_version": "v1",
+                  "setup_type": "Bounce long",
+                  "entry_status": "READY",
+                  "sections": [
+                    {
+                      "title": "Market context",
+                      "text": "TEST on 4H: Trending down. Higher-timeframe bias: Bearish. The trigger observations below provide the available detail on price structure."
+                    },
+                    {
+                      "title": "Why this trade?",
+                      "text": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance."
+                    },
+                    {
+                      "title": "Why this direction?",
+                      "text": "The engine identified a spot-long candidate, with counter-trend alignment. The directional evidence is the recorded price trigger and confirmations below. Bearish market observations do not authorize short selling in Sentinel."
+                    },
+                    {
+                      "title": "Entry reasoning",
+                      "text": "The engine's 4H entry zone is $60.9\u2013$60.9. Existing strategy entry, exhaustion, risk, and R:R checks passed. The limit entry is the midpoint between the recorded higher low at $60 and bounce high at $61.8. The analysis close is below the entry zone. Recorded confirmation does not authorize a new entry outside that zone."
+                    },
+                    {
+                      "title": "Stop-loss reasoning",
+                      "text": "The engine anchored the stop to the recorded swing at $60; the stop level includes the strategy's protective buffer. The recorded stop is $59.597143."
+                    },
+                    {
+                      "title": "Target reasoning",
+                      "text": "The engine selected the nearest eligible overhead resistance target. This strategy uses the same objective for TP1 and TP2. TP1 $64.5 offers 2.8R; TP2 $64.5 offers 2.8R, measured from the entry midpoint before costs."
+                    },
+                    {
+                      "title": "Supporting evidence",
+                      "items": [
+                        "higher low pivot",
+                        "breakout above bounce high",
+                        "closed above resistance at bounce high"
+                      ]
+                    },
+                    {
+                      "title": "Conflicting evidence and risks",
+                      "items": [
+                        "The engine identifies this as a counter-trend setup; the broader trend can oppose the proposed move.",
+                        "The higher-timeframe bias is bearish, opposing a spot long."
+                      ]
+                    },
+                    {
+                      "title": "Invalidation",
+                      "text": "Invalid if a 4H candle closes below 59.5971. A stop touch and a candle-close invalidation are different events. A later loss of asset qualification or stale data also cancels eligibility for a new entry."
+                    },
+                    {
+                      "title": "Analyst conclusion",
+                      "text": "TEST's 4H bounce long is confirmed by the existing strategy and entry gates. The stated entry zone and invalidation remain binding. The principal recorded risk is: The engine identifies this as a counter-trend setup; the broader trend can oppose the proposed move."
+                    }
+                  ]
+                }
+              }
+            ],
+            "analysis_version": "50bca33db710ee1e67d79238"
+          }
+        }
+      ],
+      "intelligence": {
+        "explanation_version": "sentinel-research-v1",
+        "qualification_status": "qualified",
+        "frames": [
+          {
+            "timeframe": "1h",
+            "status": "unavailable",
+            "title": "Why no trade?",
+            "summary": "Structured technical evidence is unavailable for this analysis. A fresh strategy evaluation is required before a research thesis can be confirmed.",
+            "requirements": [],
+            "candidates": []
+          },
+          {
+            "schema_version": "sentinel-research-v1",
+            "symbol": "TEST",
+            "mint": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+            "timeframe": "4h",
+            "analyzed_at": "2026-10-31T04:00:00+00:00",
+            "market_data_at": "2026-10-31 00:00:00+00:00",
+            "current_price": 60.6,
+            "market_regime": "TRENDING_DOWN",
+            "higher_timeframe_bias": "HTF_BEARISH",
+            "support_zones": [],
+            "resistance_zones": [
+              {
+                "type": "resistance",
+                "lower": 64.5,
+                "upper": 65.0,
+                "strength": 0.8,
+                "touches": 4,
+                "lower_bound": null,
+                "upper_bound": null,
+                "strength_score": null,
+                "last_reaction_time": null,
+                "role": null
+              }
+            ],
+            "liquidity_sweeps": [],
+            "structure": null,
+            "no_trade_reason": null,
+            "rejections": [],
+            "candidates": [
+              {
+                "idea": {
+                  "symbol": "DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD",
+                  "timeframe": "4h",
+                  "exchange": "coingecko",
+                  "source": "coingecko",
+                  "direction": "Long",
+                  "market_regime": "TRENDING_DOWN",
+                  "higher_timeframe_bias": "HTF_BEARISH",
+                  "setup_grade": "Bounce Long",
+                  "setup_score": 85.0,
+                  "entry_zone": [
+                    60.9,
+                    60.9
+                  ],
+                  "stop_loss": 59.597143,
+                  "take_profit_1": 64.5,
+                  "take_profit_2": 64.5,
+                  "risk_reward_ratio": 2.76,
+                  "reason": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance.",
+                  "confidence_score": 85.0,
+                  "invalid_condition": "Invalid if a 4H candle closes below 59.5971.",
+                  "warning": "Not financial advice. Manage risk.",
+                  "market_volume_24h": null,
+                  "price_decimals": null,
+                  "history_created_at": null,
+                  "tracking_deadline": null,
+                  "rank_score": 85.0,
+                  "position_size_units": 76.754386,
+                  "risk_amount": 100.0,
+                  "regime_score": -50.0,
+                  "regime_label": "Bearish",
+                  "regime_type": "TRENDING_DOWN",
+                  "regime_confidence_score": 80.0,
+                  "regime_structure": "Unknown",
+                  "regime_trade_decision": "NO_TRADE",
+                  "is_regime_transition": false,
+                  "regime_bias": "Short bias",
+                  "regime_updated_at": "2026-11-22T00:00:00Z",
+                  "trend_alignment": "counter-trend",
+                  "regime_confidence_adjustment": 0.0,
+                  "reversal_confirmations": [
+                    "higher low pivot",
+                    "breakout above bounce high",
+                    "closed above resistance at bounce high"
+                  ],
+                  "regime_explanation": "",
+                  "move_maturity": "Early",
+                  "exhaustion_risk": "Low",
+                  "entry_status": "READY",
+                  "downgraded_reasons": [],
+                  "signal_candle_time": "2026-10-30T12:00:00Z",
+                  "setup_family": "bounce_long",
+                  "strategy_version": "v1",
+                  "edge_status": "VALIDATED",
+                  "strategy_decision": "TRADE",
+                  "v2_decision_reason": "bounce_long:v1 is explicitly VALIDATED and the existing entry/risk checks passed.",
+                  "regime_confidence": 80.0,
+                  "entry_quality_status": "PASS",
+                  "entry_quality_score": null,
+                  "entry_quality_reason": "Existing strategy entry, exhaustion, risk, and R:R checks passed.",
+                  "outcome_tracking_mode": "PRODUCTION",
+                  "v2_evaluated_at": "2026-12-03T13:23:10Z",
+                  "opportunity_key": "coingecko|DDDDDDDDDDDDDDDDDDDDDDDDDDDDDDDD|4h|LONG|bounce_long|v1|2026-10-30T12:00:00+00:00",
+                  "retest_confirmed_at": null,
+                  "executable_at": null,
+                  "signal_candle_high": 62.0,
+                  "signal_candle_low": 60.8,
+                  "signal_candle_close": 61.1,
+                  "production_rule_accepted": null,
+                  "strict_trend_short_eligible": null,
+                  "strict_trigger_type": null,
+                  "strict_confirmation_type": null,
+                  "strict_trigger_candle_time": null,
+                  "strict_trigger_candle_completed": null
+                },
+                "thesis": {
+                  "status": "confirmed",
+                  "levels": {
+                    "entry_zone": [
+                      60.9,
+                      60.9
+                    ],
+                    "stop_loss": 59.597143,
+                    "take_profit_1": 64.5,
+                    "take_profit_2": 64.5,
+                    "rr1": 2.7631581977147244,
+                    "rr2": 2.7631581977147244,
+                    "rr_basis": "Entry-zone midpoint; price distance before fees and slippage."
+                  },
+                  "strategy_version": "v1",
+                  "setup_type": "Bounce long",
+                  "entry_status": "READY",
+                  "sections": [
+                    {
+                      "title": "Market context",
+                      "text": "TEST on 4H: Trending down. Higher-timeframe bias: Bearish. The trigger observations below provide the available detail on price structure."
+                    },
+                    {
+                      "title": "Why this trade?",
+                      "text": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance."
+                    },
+                    {
+                      "title": "Why this direction?",
+                      "text": "The engine identified a spot-long candidate, with counter-trend alignment. The directional evidence is the recorded price trigger and confirmations below. Bearish market observations do not authorize short selling in Sentinel."
+                    },
+                    {
+                      "title": "Entry reasoning",
+                      "text": "The engine's 4H entry zone is $60.9\u2013$60.9. Existing strategy entry, exhaustion, risk, and R:R checks passed. The limit entry is the midpoint between the recorded higher low at $60 and bounce high at $61.8. The analysis close is below the entry zone. Recorded confirmation does not authorize a new entry outside that zone."
+                    },
+                    {
+                      "title": "Stop-loss reasoning",
+                      "text": "The engine anchored the stop to the recorded swing at $60; the stop level includes the strategy's protective buffer. The recorded stop is $59.597143."
+                    },
+                    {
+                      "title": "Target reasoning",
+                      "text": "The engine selected the nearest eligible overhead resistance target. This strategy uses the same objective for TP1 and TP2. TP1 $64.5 offers 2.8R; TP2 $64.5 offers 2.8R, measured from the entry midpoint before costs."
+                    },
+                    {
+                      "title": "Supporting evidence",
+                      "items": [
+                        "higher low pivot",
+                        "breakout above bounce high",
+                        "closed above resistance at bounce high"
+                      ]
+                    },
+                    {
+                      "title": "Conflicting evidence and risks",
+                      "items": [
+                        "The engine identifies this as a counter-trend setup; the broader trend can oppose the proposed move.",
+                        "The higher-timeframe bias is bearish, opposing a spot long."
+                      ]
+                    },
+                    {
+                      "title": "Invalidation",
+                      "text": "Invalid if a 4H candle closes below 59.5971. A stop touch and a candle-close invalidation are different events. A later loss of asset qualification or stale data also cancels eligibility for a new entry."
+                    },
+                    {
+                      "title": "Analyst conclusion",
+                      "text": "TEST's 4H bounce long is confirmed by the existing strategy and entry gates. The stated entry zone and invalidation remain binding. The principal recorded risk is: The engine identifies this as a counter-trend setup; the broader trend can oppose the proposed move."
+                    }
+                  ]
+                }
+              }
+            ],
+            "analysis_version": "50bca33db710ee1e67d79238",
+            "status": "confirmed",
+            "title": "Trade Thesis",
+            "summary": "The strategy did not approve a spot-long opportunity. A complete entry trigger and existing strategy gates must pass on a subsequent evaluation.",
+            "requirements": []
+          }
+        ]
+      },
+      "qualification_explanation": {
+        "qualified": true,
+        "stale": false,
+        "updated_at": "2026-10-31T04:00:00+00:00",
+        "title": "Simulated qualification",
+        "intro": "This fixture tests UI behavior only. It has not passed live Sentinel qualification.",
+        "checks": [
+          {
+            "title": "Fixture provenance",
+            "status": "sample",
+            "group": "Strategy Compatibility",
+            "text": "Synthetic candles evaluated by the existing bounce-long detector under isolated test settings. This is not a live asset or trading signal."
+          }
+        ],
+        "blockers": []
+      }
+    },
+    {
+      "mint": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+      "symbol": "WAIT",
+      "name": "Synthetic strategy verification fixture",
+      "demo": true,
+      "state": "ESTABLISHED",
+      "qualified": true,
+      "stale": false,
+      "network": "solana",
+      "market_type": "spot",
+      "updated_at": "2026-10-31T00:00:00+00:00",
+      "price_usd": 60.6,
+      "price_change_24h": null,
+      "qualification_reasons": [
+        "Simulated qualification for component verification only."
+      ],
+      "candles": {
+        "4h": [
+          {
+            "timestamp": "2026-10-01T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-01T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-02T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-03T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-04T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-05T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-06T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-07T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-08T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-09T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-10T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-11T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-12T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-13T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-14T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-15T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-16T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-17T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-18T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-19T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-20T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-21T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T16:00:00.000Z",
+            "open": 60.4,
+            "high": 60.8,
+            "low": 59.5,
+            "close": 60.2,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-22T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-23T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-24T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-25T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-26T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-27T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T08:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T12:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-28T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T00:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T04:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T08:00:00.000Z",
+            "open": 59.8,
+            "high": 60.1,
+            "low": 56.0,
+            "close": 59.7,
+            "volume": 250.0
+          },
+          {
+            "timestamp": "2026-10-29T12:00:00.000Z",
+            "open": 59.7,
+            "high": 60.4,
+            "low": 59.6,
+            "close": 60.0,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T16:00:00.000Z",
+            "open": 60.5,
+            "high": 60.8,
+            "low": 60.5,
+            "close": 60.5,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-29T20:00:00.000Z",
+            "open": 60.5,
+            "high": 61.8,
+            "low": 60.2,
+            "close": 60.7,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T00:00:00.000Z",
+            "open": 60.7,
+            "high": 61.0,
+            "low": 60.0,
+            "close": 60.8,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T04:00:00.000Z",
+            "open": 60.8,
+            "high": 61.4,
+            "low": 60.2,
+            "close": 61.0,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T08:00:00.000Z",
+            "open": 61.0,
+            "high": 62.0,
+            "low": 60.4,
+            "close": 61.9,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T12:00:00.000Z",
+            "open": 61.9,
+            "high": 62.0,
+            "low": 60.8,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T16:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          },
+          {
+            "timestamp": "2026-10-30T20:00:00.000Z",
+            "open": 60.4,
+            "high": 61.2,
+            "low": 60.2,
+            "close": 60.6,
+            "volume": 100.0
+          }
+        ]
+      },
+      "analysis": [
+        {
+          "timeframe": "4h",
+          "direction": "HTF_BEARISH",
+          "market_regime": "TRENDING_DOWN",
+          "opportunities": [],
+          "research": {
+            "schema_version": "sentinel-research-v1",
+            "symbol": "WAIT",
+            "mint": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+            "timeframe": "4h",
+            "analyzed_at": "2026-10-31T00:00:00+00:00",
+            "market_data_at": "2026-10-30 20:00:00+00:00",
+            "current_price": 60.6,
+            "market_regime": "TRENDING_DOWN",
+            "higher_timeframe_bias": "HTF_BEARISH",
+            "support_zones": [],
+            "resistance_zones": [
+              {
+                "type": "resistance",
+                "lower": 64.5,
+                "upper": 65.0,
+                "strength": 0.8,
+                "touches": 4,
+                "lower_bound": null,
+                "upper_bound": null,
+                "strength_score": null,
+                "last_reaction_time": null,
+                "role": null
+              }
+            ],
+            "liquidity_sweeps": [],
+            "structure": null,
+            "no_trade_reason": null,
+            "rejections": [],
+            "candidates": [
+              {
+                "idea": {
+                  "symbol": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+                  "timeframe": "4h",
+                  "exchange": "coingecko",
+                  "source": "coingecko",
+                  "direction": "Long",
+                  "market_regime": "TRENDING_DOWN",
+                  "higher_timeframe_bias": "HTF_BEARISH",
+                  "setup_grade": "Bounce Long",
+                  "setup_score": 85.0,
+                  "entry_zone": [
+                    60.9,
+                    60.9
+                  ],
+                  "stop_loss": 59.597143,
+                  "take_profit_1": 64.5,
+                  "take_profit_2": 64.5,
+                  "risk_reward_ratio": 2.76,
+                  "reason": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance.",
+                  "confidence_score": 85.0,
+                  "invalid_condition": "Invalid if a 4H candle closes below 59.5971.",
+                  "warning": "Not financial advice. Manage risk.",
+                  "market_volume_24h": null,
+                  "price_decimals": null,
+                  "history_created_at": null,
+                  "tracking_deadline": null,
+                  "rank_score": 85.0,
+                  "position_size_units": 76.754386,
+                  "risk_amount": 100.0,
+                  "regime_score": -50.0,
+                  "regime_label": "Bearish",
+                  "regime_type": "TRENDING_DOWN",
+                  "regime_confidence_score": 80.0,
+                  "regime_structure": "Unknown",
+                  "regime_trade_decision": "NO_TRADE",
+                  "is_regime_transition": false,
+                  "regime_bias": "Short bias",
+                  "regime_updated_at": "2026-11-22T00:00:00Z",
+                  "trend_alignment": "counter-trend",
+                  "regime_confidence_adjustment": 0.0,
+                  "reversal_confirmations": [
+                    "higher low pivot",
+                    "breakout above bounce high",
+                    "closed above resistance at bounce high"
+                  ],
+                  "regime_explanation": "",
+                  "move_maturity": "Early",
+                  "exhaustion_risk": "Low",
+                  "entry_status": "WAIT_FOR_RETEST",
+                  "downgraded_reasons": [],
+                  "signal_candle_time": "2026-10-30T08:00:00Z",
+                  "setup_family": "bounce_long",
+                  "strategy_version": "v1",
+                  "edge_status": "VALIDATED",
+                  "strategy_decision": "WAIT_FOR_RETEST",
+                  "v2_decision_reason": "bounce_long:v1 is VALIDATED, but the existing entry layer requires a retest.",
+                  "regime_confidence": 80.0,
+                  "entry_quality_status": "WAIT_FOR_RETEST",
+                  "entry_quality_score": null,
+                  "entry_quality_reason": "Existing entry-quality layer requires a later executable retest.",
+                  "outcome_tracking_mode": "NONE",
+                  "v2_evaluated_at": "2026-12-03T13:23:10Z",
+                  "opportunity_key": "coingecko|EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE|4h|LONG|bounce_long|v1|2026-10-30T08:00:00+00:00",
+                  "retest_confirmed_at": null,
+                  "executable_at": null,
+                  "signal_candle_high": 62.0,
+                  "signal_candle_low": 60.4,
+                  "signal_candle_close": 61.9,
+                  "production_rule_accepted": null,
+                  "strict_trend_short_eligible": null,
+                  "strict_trigger_type": null,
+                  "strict_confirmation_type": null,
+                  "strict_trigger_candle_time": null,
+                  "strict_trigger_candle_completed": null
+                },
+                "thesis": {
+                  "status": "developing",
+                  "levels": {
+                    "entry_zone": [
+                      60.9,
+                      60.9
+                    ],
+                    "stop_loss": 59.597143,
+                    "take_profit_1": 64.5,
+                    "take_profit_2": 64.5,
+                    "rr1": 2.7631581977147244,
+                    "rr2": 2.7631581977147244,
+                    "rr_basis": "Entry-zone midpoint; price distance before fees and slippage."
+                  },
+                  "strategy_version": "v1",
+                  "setup_type": "Bounce long",
+                  "entry_status": "WAIT_FOR_RETEST",
+                  "sections": [
+                    {
+                      "title": "Market context",
+                      "text": "WAIT on 4H: Trending down. Higher-timeframe bias: Bearish. The trigger observations below provide the available detail on price structure."
+                    },
+                    {
+                      "title": "Why this trade?",
+                      "text": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance."
+                    },
+                    {
+                      "title": "Why this direction?",
+                      "text": "The engine identified a spot-long candidate, with counter-trend alignment. The directional evidence is the recorded price trigger and confirmations below. Bearish market observations do not authorize short selling in Sentinel."
+                    },
+                    {
+                      "title": "Entry reasoning",
+                      "text": "The engine's 4H entry zone is $60.9\u2013$60.9. Existing entry-quality layer requires a later executable retest. The limit entry is the midpoint between the recorded higher low at $60 and bounce high at $61.8. A later executable retest is still required; these levels are a developing condition, not an approved entry. The analysis close is below the entry zone. Recorded confirmation does not authorize a new entry outside that zone."
+                    },
+                    {
+                      "title": "Stop-loss reasoning",
+                      "text": "The engine anchored the stop to the recorded swing at $60; the stop level includes the strategy's protective buffer. The recorded stop is $59.597143."
+                    },
+                    {
+                      "title": "Target reasoning",
+                      "text": "The engine selected the nearest eligible overhead resistance target. This strategy uses the same objective for TP1 and TP2. TP1 $64.5 offers 2.8R; TP2 $64.5 offers 2.8R, measured from the entry midpoint before costs."
+                    },
+                    {
+                      "title": "Supporting evidence",
+                      "items": [
+                        "higher low pivot",
+                        "breakout above bounce high",
+                        "closed above resistance at bounce high"
+                      ]
+                    },
+                    {
+                      "title": "Conflicting evidence and risks",
+                      "items": [
+                        "The engine identifies this as a counter-trend setup; the broader trend can oppose the proposed move.",
+                        "The higher-timeframe bias is bearish, opposing a spot long."
+                      ]
+                    },
+                    {
+                      "title": "Invalidation",
+                      "text": "Invalid if a 4H candle closes below 59.5971. A stop touch and a candle-close invalidation are different events. A later loss of asset qualification or stale data also cancels eligibility for a new entry."
+                    },
+                    {
+                      "title": "Analyst conclusion",
+                      "text": "WAIT's 4H bounce long is awaiting an executable retest; no confirmed entry exists. The principal recorded risk is: The engine identifies this as a counter-trend setup; the broader trend can oppose the proposed move."
+                    }
+                  ]
+                }
+              }
+            ],
+            "analysis_version": "c360ae88978b3be40c7b2088"
+          }
+        }
+      ],
+      "intelligence": {
+        "explanation_version": "sentinel-research-v1",
+        "qualification_status": "qualified",
+        "frames": [
+          {
+            "timeframe": "1h",
+            "status": "unavailable",
+            "title": "Why no trade?",
+            "summary": "Structured technical evidence is unavailable for this analysis. A fresh strategy evaluation is required before a research thesis can be confirmed.",
+            "requirements": [],
+            "candidates": []
+          },
+          {
+            "schema_version": "sentinel-research-v1",
+            "symbol": "WAIT",
+            "mint": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+            "timeframe": "4h",
+            "analyzed_at": "2026-10-31T00:00:00+00:00",
+            "market_data_at": "2026-10-30 20:00:00+00:00",
+            "current_price": 60.6,
+            "market_regime": "TRENDING_DOWN",
+            "higher_timeframe_bias": "HTF_BEARISH",
+            "support_zones": [],
+            "resistance_zones": [
+              {
+                "type": "resistance",
+                "lower": 64.5,
+                "upper": 65.0,
+                "strength": 0.8,
+                "touches": 4,
+                "lower_bound": null,
+                "upper_bound": null,
+                "strength_score": null,
+                "last_reaction_time": null,
+                "role": null
+              }
+            ],
+            "liquidity_sweeps": [],
+            "structure": null,
+            "no_trade_reason": null,
+            "rejections": [],
+            "candidates": [
+              {
+                "idea": {
+                  "symbol": "EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE",
+                  "timeframe": "4h",
+                  "exchange": "coingecko",
+                  "source": "coingecko",
+                  "direction": "Long",
+                  "market_regime": "TRENDING_DOWN",
+                  "higher_timeframe_bias": "HTF_BEARISH",
+                  "setup_grade": "Bounce Long",
+                  "setup_score": 85.0,
+                  "entry_zone": [
+                    60.9,
+                    60.9
+                  ],
+                  "stop_loss": 59.597143,
+                  "take_profit_1": 64.5,
+                  "take_profit_2": 64.5,
+                  "risk_reward_ratio": 2.76,
+                  "reason": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance.",
+                  "confidence_score": 85.0,
+                  "invalid_condition": "Invalid if a 4H candle closes below 59.5971.",
+                  "warning": "Not financial advice. Manage risk.",
+                  "market_volume_24h": null,
+                  "price_decimals": null,
+                  "history_created_at": null,
+                  "tracking_deadline": null,
+                  "rank_score": 85.0,
+                  "position_size_units": 76.754386,
+                  "risk_amount": 100.0,
+                  "regime_score": -50.0,
+                  "regime_label": "Bearish",
+                  "regime_type": "TRENDING_DOWN",
+                  "regime_confidence_score": 80.0,
+                  "regime_structure": "Unknown",
+                  "regime_trade_decision": "NO_TRADE",
+                  "is_regime_transition": false,
+                  "regime_bias": "Short bias",
+                  "regime_updated_at": "2026-11-22T00:00:00Z",
+                  "trend_alignment": "counter-trend",
+                  "regime_confidence_adjustment": 0.0,
+                  "reversal_confirmations": [
+                    "higher low pivot",
+                    "breakout above bounce high",
+                    "closed above resistance at bounce high"
+                  ],
+                  "regime_explanation": "",
+                  "move_maturity": "Early",
+                  "exhaustion_risk": "Low",
+                  "entry_status": "WAIT_FOR_RETEST",
+                  "downgraded_reasons": [],
+                  "signal_candle_time": "2026-10-30T08:00:00Z",
+                  "setup_family": "bounce_long",
+                  "strategy_version": "v1",
+                  "edge_status": "VALIDATED",
+                  "strategy_decision": "WAIT_FOR_RETEST",
+                  "v2_decision_reason": "bounce_long:v1 is VALIDATED, but the existing entry layer requires a retest.",
+                  "regime_confidence": 80.0,
+                  "entry_quality_status": "WAIT_FOR_RETEST",
+                  "entry_quality_score": null,
+                  "entry_quality_reason": "Existing entry-quality layer requires a later executable retest.",
+                  "outcome_tracking_mode": "NONE",
+                  "v2_evaluated_at": "2026-12-03T13:23:10Z",
+                  "opportunity_key": "coingecko|EEEEEEEEEEEEEEEEEEEEEEEEEEEEEEEE|4h|LONG|bounce_long|v1|2026-10-30T08:00:00+00:00",
+                  "retest_confirmed_at": null,
+                  "executable_at": null,
+                  "signal_candle_high": 62.0,
+                  "signal_candle_low": 60.4,
+                  "signal_candle_close": 61.9,
+                  "production_rule_accepted": null,
+                  "strict_trend_short_eligible": null,
+                  "strict_trigger_type": null,
+                  "strict_confirmation_type": null,
+                  "strict_trigger_candle_time": null,
+                  "strict_trigger_candle_completed": null
+                },
+                "thesis": {
+                  "status": "developing",
+                  "levels": {
+                    "entry_zone": [
+                      60.9,
+                      60.9
+                    ],
+                    "stop_loss": 59.597143,
+                    "take_profit_1": 64.5,
+                    "take_profit_2": 64.5,
+                    "rr1": 2.7631581977147244,
+                    "rr2": 2.7631581977147244,
+                    "rr_basis": "Entry-zone midpoint; price distance before fees and slippage."
+                  },
+                  "strategy_version": "v1",
+                  "setup_type": "Bounce long",
+                  "entry_status": "WAIT_FOR_RETEST",
+                  "sections": [
+                    {
+                      "title": "Market context",
+                      "text": "WAIT on 4H: Trending down. Higher-timeframe bias: Bearish. The trigger observations below provide the available detail on price structure."
+                    },
+                    {
+                      "title": "Why this trade?",
+                      "text": "Price swept prior support at 59.5 and printed a low of 56, then reclaimed 59.5 with a close at 59.7. After the reclaim, price held a higher low at 60 and closed above the 61.8 bounce high, suggesting buyers have taken short-term control. Stop anchor swing level: 60. Target basis: resistance."
+                    },
+                    {
+                      "title": "Why this direction?",
+                      "text": "The engine identified a spot-long candidate, with counter-trend alignment. The directional evidence is the recorded price trigger and confirmations below. Bearish market observations do not authorize short selling in Sentinel."
+                    },
+                    {
+                      "title": "Entry reasoning",
+                      "text": "The engine's 4H entry zone is $60.9\u2013$60.9. Existing entry-quality layer requires a later executable retest. The limit entry is the midpoint between the recorded higher low at $60 and bounce high at $61.8. A later executable retest is still required; these levels are a developing condition, not an approved entry. The analysis close is below the entry zone. Recorded confirmation does not authorize a new entry outside that zone."
+                    },
+                    {
+                      "title": "Stop-loss reasoning",
+                      "text": "The engine anchored the stop to the recorded swing at $60; the stop level includes the strategy's protective buffer. The recorded stop is $59.597143."
+                    },
+                    {
+                      "title": "Target reasoning",
+                      "text": "The engine selected the nearest eligible overhead resistance target. This strategy uses the same objective for TP1 and TP2. TP1 $64.5 offers 2.8R; TP2 $64.5 offers 2.8R, measured from the entry midpoint before costs."
+                    },
+                    {
+                      "title": "Supporting evidence",
+                      "items": [
+                        "higher low pivot",
+                        "breakout above bounce high",
+                        "closed above resistance at bounce high"
+                      ]
+                    },
+                    {
+                      "title": "Conflicting evidence and risks",
+                      "items": [
+                        "The engine identifies this as a counter-trend setup; the broader trend can oppose the proposed move.",
+                        "The higher-timeframe bias is bearish, opposing a spot long."
+                      ]
+                    },
+                    {
+                      "title": "Invalidation",
+                      "text": "Invalid if a 4H candle closes below 59.5971. A stop touch and a candle-close invalidation are different events. A later loss of asset qualification or stale data also cancels eligibility for a new entry."
+                    },
+                    {
+                      "title": "Analyst conclusion",
+                      "text": "WAIT's 4H bounce long is awaiting an executable retest; no confirmed entry exists. The principal recorded risk is: The engine identifies this as a counter-trend setup; the broader trend can oppose the proposed move."
+                    }
+                  ]
+                }
+              }
+            ],
+            "analysis_version": "c360ae88978b3be40c7b2088",
+            "status": "developing",
+            "title": "Developing setup",
+            "summary": "The strategy did not approve a spot-long opportunity. A complete entry trigger and existing strategy gates must pass on a subsequent evaluation.",
+            "requirements": []
+          }
+        ]
+      },
+      "qualification_explanation": {
+        "qualified": true,
+        "stale": false,
+        "updated_at": "2026-10-31T00:00:00+00:00",
+        "title": "Simulated qualification",
+        "intro": "This fixture tests UI behavior only. It has not passed live Sentinel qualification.",
+        "checks": [
+          {
+            "title": "Fixture provenance",
+            "status": "sample",
+            "group": "Strategy Compatibility",
+            "text": "Synthetic candles evaluated by the existing bounce-long detector under isolated test settings. This is not a live asset or trading signal."
+          }
+        ],
+        "blockers": []
+      }
+    }
+  ],
+  "refreshing": false,
+  "error": null
+}

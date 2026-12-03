@@ -19,6 +19,7 @@ class SentinelStore:
                 CREATE TABLE IF NOT EXISTS lease (id INTEGER PRIMARY KEY CHECK(id=1), token TEXT, expires REAL);
                 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, fetched_at REAL, payload TEXT);
                 CREATE TABLE IF NOT EXISTS assets (mint TEXT PRIMARY KEY, payload TEXT);
+                CREATE TABLE IF NOT EXISTS catalog (mint TEXT PRIMARY KEY, payload TEXT);
                 CREATE TABLE IF NOT EXISTS qualifications (id INTEGER PRIMARY KEY, mint TEXT, assessed_at REAL, state TEXT, reasons TEXT);
                 CREATE INDEX IF NOT EXISTS qualifications_mint ON qualifications(mint, assessed_at);
                 CREATE TABLE IF NOT EXISTS observations (pool TEXT, fetched_at REAL, liquidity REAL, volume REAL, PRIMARY KEY(pool, fetched_at));
@@ -57,13 +58,14 @@ class SentinelStore:
                 db.execute("INSERT INTO budgets VALUES (?,1) ON CONFLICT(period) DO UPDATE SET requests=requests+1", (period,))
             return True
 
-    def acquire(self, cooldown):
+    def acquire(self, cooldown, scope=None):
         now = time.time()
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
-            run = db.execute("SELECT fetched_at FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+            run = db.execute("SELECT fetched_at,payload FROM runs ORDER BY id DESC LIMIT 1").fetchone()
             lease = db.execute("SELECT expires FROM lease WHERE id=1").fetchone()
-            if (run and now-run[0] < cooldown) or (lease and lease[0] > now):
+            same_scope = run and (scope is None or json.loads(run[1]).get('coverage', {}).get('source') == scope)
+            if (same_scope and now-run[0] < cooldown) or (lease and lease[0] > now):
                 return None
             token = uuid.uuid4().hex
             db.execute("INSERT OR REPLACE INTO lease VALUES (1,?,?)", (token, now+3600))
@@ -87,7 +89,8 @@ class SentinelStore:
                 if old is None or (old['state'], old['qualification_reasons']) != (asset['state'], asset['qualification_reasons']):
                     db.execute("INSERT INTO qualifications(mint,assessed_at,state,reasons) VALUES (?,?,?,?)", (asset['mint'], now, asset['state'], json.dumps(asset['qualification_reasons'])))
                 db.execute("INSERT OR REPLACE INTO assets VALUES (?,?)", (asset['mint'], json.dumps(asset)))
-                db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)", (asset['pool_address'], now, asset.get('liquidity_usd'), asset.get('volume_24h_usd')))
+                if asset.get('pool_address'):
+                    db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)", (asset['pool_address'], now, asset.get('liquidity_usd'), asset.get('volume_24h_usd')))
             summary = {k:v for k,v in snapshot.items() if k != 'assets'}
             db.execute("INSERT INTO runs(fetched_at,payload) VALUES (?,?)", (now, json.dumps(summary)))
             # Cache and raw observations are bounded; qualification transitions remain durable.
@@ -99,9 +102,86 @@ class SentinelStore:
         with self.connect() as db:
             row = db.execute("SELECT payload FROM runs ORDER BY id DESC LIMIT 1").fetchone()
             summary = json.loads(row[0]) if row else {}
-            summary['assets'] = [json.loads(row[0]) for row in db.execute("SELECT payload FROM assets ORDER BY mint")]
+            summary['assets'] = [json.loads(row[0]) for row in db.execute("""SELECT payload FROM assets
+                WHERE NOT EXISTS (SELECT 1 FROM catalog)
+                   OR mint IN (SELECT mint FROM catalog) ORDER BY mint""")]
             return summary
 
     def history(self, mint):
         with self.connect() as db:
-            return [dict(row) | {'reasons':json.loads(row['reasons'])} for row in db.execute("SELECT assessed_at,state,reasons FROM qualifications WHERE mint=? ORDER BY id DESC LIMIT 30", (mint,))]
+            rows = db.execute("""SELECT q.assessed_at,q.state,q.reasons,
+                (SELECT p.state FROM qualifications p WHERE p.mint=q.mint AND p.id<q.id ORDER BY p.id DESC LIMIT 1) previous_state
+                FROM qualifications q WHERE q.mint=? ORDER BY q.id DESC LIMIT 30""", (mint,))
+            qualified = ('ESTABLISHED','EMERGING')
+            output = []
+            for row in rows:
+                state, previous = row['state'], row['previous_state']
+                event = ('discovered' if previous is None else 'promoted' if state in qualified and previous not in qualified
+                    else 'suspended' if state == 'EXCLUDED' and previous in qualified
+                    else 'returned_to_watchlist' if state == 'WATCHLIST' and previous in qualified
+                    else 'assessed')
+                output.append({'assessed_at':row['assessed_at'],'state':state,'reasons':json.loads(row['reasons']),'event':event})
+            return output
+
+    def replace_catalog(self, entries):
+        # Replace only after the complete upstream catalog has validated.
+        if not entries:
+            raise ValueError('An empty catalog must not replace the current index.')
+        with self.connect() as db:
+            db.execute('DELETE FROM catalog')
+            db.executemany('INSERT INTO catalog VALUES (?,?)', [(entry['mint'], json.dumps(entry)) for entry in entries])
+
+    def search(self, query, limit=50, min_volume=None, excluded_stablecoin_ids=()):
+        needle = query.strip().casefold()
+        with self.connect() as db:
+            entries = [json.loads(row[0]) for row in db.execute('SELECT payload FROM catalog')]
+            matches = [entry for entry in entries if any(needle in str(value).casefold()
+                for value in [entry.get('symbol', ''), entry.get('name', ''), entry.get('coingecko_id', ''), *entry.get('coingecko_ids', [])])
+                or (len(needle) >= 8 and needle in entry['mint'].casefold())]
+            matches.sort(key=lambda entry:(entry['symbol'].casefold() != needle,
+                entry['name'].casefold() != needle, entry['name'].casefold(), entry['mint']))
+            assets = []
+            from app.sentinel.catalog import catalog_asset
+            from app.sentinel.qualification import meets_volume_floor
+            from app.sentinel.stablecoins import is_usd_stablecoin
+            for entry in matches:
+                row = db.execute('SELECT payload FROM assets WHERE mint=?', (entry['mint'],)).fetchone()
+                current = json.loads(row[0]) if row else catalog_asset(entry, time.time())
+                if not is_usd_stablecoin(current, excluded_stablecoin_ids) and (min_volume is None or meets_volume_floor(current, min_volume)):
+                    assets.append(current)
+            return {'assets':assets[:limit], 'total':len(assets), 'catalog_size':len(entries)}
+
+    def stablecoin_ids(self):
+        from app.sentinel.stablecoins import CACHE_KEY
+        with self.connect() as db:
+            row = db.execute('SELECT payload FROM cache WHERE key=?',(CACHE_KEY,)).fetchone()
+            value = json.loads(row[0]) if row else []
+            return set(value) if isinstance(value,list) and all(isinstance(item,str) for item in value) else set()
+
+    def asset(self, mint):
+        from app.sentinel.catalog import catalog_asset
+        with self.connect() as db:
+            entry = db.execute('SELECT payload FROM catalog WHERE mint=?', (mint,)).fetchone()
+            row = db.execute('SELECT payload FROM assets WHERE mint=?', (mint,)).fetchone()
+            return json.loads(row[0]) if row else catalog_asset(json.loads(entry[0]), time.time()) if entry else None
+
+    def research_metadata(self, asset):
+        """Hydrate older snapshots only from an exactly matching verified response.
+
+        Expired transport cache entries are historical evidence, not a fresh read:
+        core pool/token metrics must match the saved asset and its timestamp stays
+        unchanged. This neither makes requests nor promotes qualification.
+        """
+        from app.sentinel.catalog import catalog_market_assets
+        with self.connect() as db:
+            rows = db.execute("SELECT payload FROM cache WHERE key LIKE '/onchain/networks/solana/tokens/multi/%' AND instr(key,?)>0 ORDER BY expires DESC", (asset['mint'],))
+            for row in rows:
+                payload = json.loads(row[0])
+                tokens = [token for token in payload.get('data',[]) if token.get('id') == 'solana_'+asset['mint'] and token.get('attributes',{}).get('address')==asset['mint']]
+                if len(tokens) != 1:
+                    continue
+                included = {entry['id']:entry for entry in payload.get('included',[]) if isinstance(entry,dict) and isinstance(entry.get('id'),str)}
+                normalized = catalog_market_assets([{'mint':asset['mint'],'symbol':asset.get('symbol'),'name':asset.get('name')}],tokens,included,asset['fetched_at'])[0]
+                if all(normalized.get(key)==asset.get(key) for key in ('pool_address','price_usd','volume_24h_usd','liquidity_usd','market_cap_usd','fdv_usd')):
+                    return normalized['market_research']
+        return None

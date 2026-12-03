@@ -1,0 +1,94 @@
+/* Shared app density. Tokens remain the only source of type, spacing and radius. */
+.graphite-app {
+  --bottom-nav-height: var(--nav-height);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+}
+
+.graphite-app .graphite-header {
+  min-height: calc(var(--tap-target) + var(--space-6));
+  gap: var(--space-2);
+  padding: max(var(--space-2), env(safe-area-inset-top)) var(--space-3);
+  background: var(--tm-bg);
+  border: 0;
+}
+.graphite-app .graphite-brand span { font-size: var(--font-20); font-weight: 700; }
+.graphite-app .graphite-header-actions { gap: var(--space-1); }
+.graphite-app .tm-ticker { gap: var(--space-1); font-size: var(--font-12); }
+.graphite-app .graphite-theme-button,
+.graphite-app .graphite-alert-button,
+.graphite-app.is-light .graphite-alert-button {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 var(--tap-target);
+  width: var(--tap-target);
+  height: var(--tap-target);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  box-shadow: none;
+}
+.graphite-app .graphite-theme-button::before,
+.graphite-app .graphite-alert-button::before {
+  content: "";
+  position: absolute;
+  inset: var(--space-1);
+  z-index: -1;
+  border-radius: var(--radius-pill);
+  background: var(--tm-surface);
+}
+.graphite-app .graphite-content {
+  padding-inline: var(--space-3);
+  padding-bottom: var(--nav-clearance);
+  scrollbar-width: none;
+  scroll-padding-block: var(--space-4) var(--nav-clearance);
+}
+.graphite-app .graphite-content::-webkit-scrollbar { display: none; }
+.graphite-app .graphite-screen { gap: 0; }
+.graphite-app :where(h2, h3, .tm-heading) { font-size: var(--text-title); font-weight: var(--weight-title); }
+.graphite-app .tm-block { margin: 0; padding-block: var(--space-3); border: 0; }
+.graphite-app .tm-block + .tm-block { margin-top: var(--space-6); }
+.graphite-app .market-pair-copy strong,
+.graphite-app .market-pair-quality strong { font-size: var(--text-value); font-variant-numeric: tabular-nums; }
+.graphite-app .market-pair-row { padding-block: var(--space-3); border-color: var(--tm-row-line); }
+.graphite-app .graphite-nav,
+.graphite-app.is-light .graphite-nav {
+  width: min(calc(100% - var(--space-6)), 430px);
+  bottom: calc(var(--nav-bottom) + env(safe-area-inset-bottom));
+  height: var(--nav-height);
+  min-height: var(--nav-height);
+  padding: var(--space-1);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--tm-nav-bg);
+  box-shadow: var(--nav-shadow);
+  backdrop-filter: blur(var(--space-4));
+  -webkit-backdrop-filter: blur(var(--space-4));
+}
+.graphite-app .graphite-nav::before,
+.graphite-app.is-light .graphite-nav::before {
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: var(--space-1);
+  width: calc((100% - var(--space-2)) / var(--nav-count));
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--tm-ink) 5%, transparent);
+  box-shadow: none;
+}
+.graphite-app .graphite-nav button,
+.graphite-app .graphite-nav button.active {
+  min-height: var(--tap-target);
+  padding: var(--space-1) 0;
+  gap: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: none;
+  box-shadow: none;
+}
+.graphite-app .graphite-nav button span { font-size: var(--font-11); font-weight: var(--weight-label); }
+.graphite-app .graphite-filters select,
+.graphite-app .graphite-filters button,
+.graphite-app .graphite-filter-row button,
+.graphite-app .tm-button,
+.graphite-app .tm-link { min-height: var(--tap-target); }

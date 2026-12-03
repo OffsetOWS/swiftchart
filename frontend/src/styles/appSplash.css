@@ -107,14 +107,14 @@
   align-self: end;
   display: grid;
   justify-items: center;
-  gap: 22px;
+  gap: var(--space-6);
   padding-bottom: max(10vh, env(safe-area-inset-bottom));
 }
 
 .app-splash-bars {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .app-splash-bars span {
@@ -122,7 +122,7 @@
   height: 6px;
   display: block;
   overflow: hidden;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: rgba(255,255,255,0.15);
 }
 
@@ -143,7 +143,7 @@
   display: flex;
   justify-content: center;
   color: rgba(231,234,237,0.68);
-  font-size: 14px;
+  font-size: var(--font-13);
   font-weight: 500;
   letter-spacing: 0.38em;
 }

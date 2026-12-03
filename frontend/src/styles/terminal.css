@@ -4,50 +4,8 @@
   Sections are separated by hairlines, not boxed in cards.
 */
 
-@import "@fontsource-variable/syne/wght.css";
-@import "@fontsource-variable/jetbrains-mono/wght.css";
-@import "@fontsource-variable/inter/wght.css";
-
-:root {
-  --tm-display: "Syne Variable", "Syne", ui-sans-serif, system-ui, sans-serif;
-  --tm-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --tm-body: "Inter Variable", "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --tm-ink: #ededed;
-  --tm-soft: #bdbdbd;
-  --tm-muted: #7a7a7a;
-  --tm-faint: #4a4a4a;
-  --tm-line: #1c1c1c;
-  --tm-line-strong: #2c2c2c;
-  --tm-up: #3ddc97;
-  --tm-down: #ff646d;
-  --tm-bg: #000;
-  --tm-surface: #070707;
-  --tm-raised: #080808;
-  --tm-hover: #141414;
-  --tm-row-line: #141414;
-  --tm-on-ink: #000;
-  --tm-nav-bg: rgba(8, 8, 8, 0.92);
-  --tm-shadow: rgba(0, 0, 0, 0.6);
-}
-
 .graphite-app.is-light {
   color-scheme: light;
-  --tm-ink: #111111;
-  --tm-soft: #3d3d3d;
-  --tm-muted: #666666;
-  --tm-faint: #888888;
-  --tm-line: #e8e8e8;
-  --tm-line-strong: #d4d4d4;
-  --tm-up: #087f4e;
-  --tm-down: #c62836;
-  --tm-bg: #ffffff;
-  --tm-surface: #f7f7f7;
-  --tm-raised: #ffffff;
-  --tm-hover: #eeeeee;
-  --tm-row-line: #eeeeee;
-  --tm-on-ink: #ffffff;
-  --tm-nav-bg: rgba(255, 255, 255, 0.96);
-  --tm-shadow: rgba(0, 0, 0, 0.08);
   --graphite-ink: var(--tm-ink);
   --graphite-soft: var(--tm-soft);
   --graphite-muted: var(--tm-muted);
@@ -101,14 +59,14 @@
 
 .graphite-app .graphite-header {
   align-items: center;
-  padding-bottom: 14px;
+  padding-bottom: var(--space-3);
   border-bottom: 1px solid var(--tm-line);
 }
 
 .graphite-app .graphite-brand span {
   color: var(--tm-ink);
   font-family: var(--tm-display);
-  font-size: 19px;
+  font-size: var(--font-20);
   font-weight: 700;
   letter-spacing: -0.02em;
   text-transform: lowercase;
@@ -119,7 +77,7 @@
 }
 
 .graphite-app .graphite-header-actions {
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .graphite-app .graphite-alert-button {
@@ -133,9 +91,9 @@
 .tm-ticker {
   display: inline-flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--space-1);
   font-family: var(--tm-mono);
-  font-size: 11.5px;
+  font-size: var(--font-11);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -154,8 +112,8 @@
 
 .graphite-app .tm-block {
   display: grid;
-  gap: 8px;
-  padding: 20px 0;
+  gap: var(--space-2);
+  padding: var(--space-4) 0;
   border-top: 1px solid var(--tm-line);
 }
 
@@ -168,23 +126,23 @@
 .graphite-app .tm-meta {
   margin: 0;
   color: var(--tm-muted);
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 450;
 }
 
 .graphite-app .tm-meta {
   font-family: var(--tm-mono);
-  font-size: 11px;
+  font-size: var(--font-11);
   white-space: nowrap;
 }
 
 .graphite-app .tm-statement {
-  margin: 2px 0 4px;
+  margin: var(--space-0) 0 var(--space-1);
   color: var(--tm-ink);
   font-family: var(--tm-display);
-  font-size: clamp(34px, 10.5vw, 42px);
+  font-size: var(--font-28);
   font-weight: 700;
-  line-height: 0.98;
+  line-height: var(--leading-tight);
   letter-spacing: -0.035em;
 }
 
@@ -192,16 +150,16 @@
   margin: 0;
   color: var(--tm-ink);
   font-family: var(--tm-body);
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 560;
-  line-height: 1.3;
+  line-height: var(--leading-tight);
 }
 
 .graphite-app .tm-body {
   margin: 0;
   color: var(--tm-soft);
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: var(--font-13);
+  line-height: var(--leading-body);
 }
 
 .graphite-app .tm-body.tm-quiet,
@@ -213,23 +171,23 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .graphite-app .tm-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-1);
   justify-self: start;
   width: fit-content;
-  margin-top: 4px;
-  padding: 0 0 2px;
+  margin-top: var(--space-1);
+  padding: 0 0 var(--space-0);
   border: 0;
   border-bottom: 1px solid var(--tm-ink);
   border-radius: 0;
   color: var(--tm-ink);
   background: none;
-  font-size: 13px;
+  font-size: var(--font-13);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -239,17 +197,17 @@
   margin: 0;
   border-bottom-color: var(--tm-faint);
   color: var(--tm-soft);
-  font-size: 12px;
+  font-size: var(--font-12);
 }
 
 .graphite-app .tm-footnote {
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   color: var(--tm-faint);
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 
 .graphite-app .tm-side {
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 500;
 }
 
@@ -261,7 +219,7 @@
 /* Home ------------------------------------------------------------------ */
 
 .graphite-app .tm-regime {
-  padding-top: 18px;
+  padding-top: var(--space-4);
 }
 
 .graphite-app .tm-range {
@@ -269,8 +227,8 @@
   display: grid;
   grid-template-columns: auto 1fr auto;
   align-items: center;
-  margin-top: 14px;
-  padding-top: 14px;
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
 }
 
 .graphite-app .tm-range-line {
@@ -306,7 +264,7 @@
 .graphite-app .tm-range-caption {
   color: var(--tm-muted);
   font-family: var(--tm-mono);
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 
 .graphite-app .tm-range-caption {
@@ -316,7 +274,7 @@
 
 .graphite-app .tm-tape {
   display: grid;
-  margin: 4px 0 0;
+  margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -325,10 +283,10 @@
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-  padding: 11px 0;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--tm-row-line);
-  font-size: 13px;
+  font-size: var(--font-13);
 }
 
 .graphite-app .tm-tape li:first-child {
@@ -339,7 +297,7 @@
 .graphite-app .tm-tape-right {
   display: inline-flex;
   align-items: baseline;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
 }
 
@@ -355,13 +313,13 @@
 .graphite-app .tm-tape-right .tm-muted {
   min-width: 26px;
   text-align: right;
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 
 /* Section heads become plain lowercase labels -------------------------- */
 
 .graphite-app .graphite-section-head {
-  padding: 20px 0 6px;
+  padding: var(--space-4) 0 var(--space-1);
   border-top: 1px solid var(--tm-line);
 }
 
@@ -369,7 +327,7 @@
 .graphite-app .graphite-timeline > span {
   color: var(--tm-ink);
   font-family: var(--tm-body);
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 560;
   letter-spacing: 0;
   text-transform: none;
@@ -379,10 +337,10 @@
   border: 0;
   border-bottom: 1px solid var(--tm-faint);
   border-radius: 0;
-  padding: 0 0 2px;
+  padding: 0 0 var(--space-0);
   color: var(--tm-soft);
   background: none;
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 500;
   box-shadow: none;
 }
@@ -395,7 +353,7 @@
 
 .graphite-app .market-pair-row {
   min-height: 0;
-  padding: 13px 0;
+  padding: var(--space-3) 0;
   border: 0;
   border-top: 1px solid var(--tm-row-line);
   border-radius: 0;
@@ -412,27 +370,27 @@
 
 .graphite-app .market-pair-copy strong {
   font-family: var(--tm-mono);
-  font-size: 14px;
+  font-size: var(--font-13);
   font-weight: 500;
   letter-spacing: -0.01em;
 }
 
 .graphite-app .market-pair-copy small {
   color: var(--tm-muted);
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 400;
 }
 
 .graphite-app .market-pair-quality strong {
   font-family: var(--tm-mono);
-  font-size: 14px;
+  font-size: var(--font-13);
   font-weight: 500;
 }
 
 .graphite-app .market-pair-quality small {
   font-family: var(--tm-mono);
   color: var(--tm-muted);
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 
 .graphite-app .market-pair-quality strong.up { color: var(--tm-up); }
@@ -444,7 +402,7 @@
   padding: 0;
   border: 0;
   background: none;
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 500;
   letter-spacing: 0;
   text-transform: lowercase;
@@ -457,17 +415,17 @@
 
 .graphite-app .tm-page-head {
   display: grid;
-  gap: 6px;
-  padding: 18px 0 16px;
+  gap: var(--space-1);
+  padding: var(--space-4) 0 var(--space-4);
 }
 
 .graphite-app .tm-page-head h1 {
   margin: 0;
   color: var(--tm-ink);
   font-family: var(--tm-display);
-  font-size: 34px;
+  font-size: var(--font-28);
   font-weight: 700;
-  line-height: 1;
+  line-height: var(--leading-tight);
   letter-spacing: -0.035em;
 }
 
@@ -479,14 +437,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 40px;
-  padding: 0 16px;
+  padding: 0 var(--space-4);
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-chip);
   color: var(--tm-on-ink);
   background: var(--tm-ink);
-  font-size: 13px;
+  font-size: var(--font-13);
   font-weight: 600;
   cursor: pointer;
   transition: transform 120ms ease, opacity 120ms ease;
@@ -506,36 +464,36 @@
 .graphite-app .graphite-search {
   min-height: 46px;
   border: 1px solid var(--tm-line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: transparent;
   box-shadow: none;
 }
 
 .graphite-app .graphite-search input {
-  font-size: 14px;
+  font-size: var(--font-13);
 }
 
 .graphite-app .graphite-search button {
-  border-radius: 9px;
+  border-radius: var(--radius-chip);
   box-shadow: none;
 }
 
 .graphite-app .graphite-filters,
 .graphite-app .graphite-filter-row {
-  gap: 6px;
+  gap: var(--space-1);
 }
 
 .graphite-app .graphite-filters select,
 .graphite-app .graphite-filters button,
 .graphite-app .graphite-filter-row button {
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--tm-line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--tm-muted);
   background: transparent;
   box-shadow: none;
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 500;
   text-transform: none;
 }
@@ -549,46 +507,46 @@
 
 .graphite-app .graphite-results-status {
   font-family: var(--tm-mono);
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 
 /* Signal detail --------------------------------------------------------- */
 
 .graphite-app .sd-title h1 {
   font-family: var(--tm-display);
-  font-size: 26px;
+  font-size: var(--font-28);
   letter-spacing: -0.03em;
 }
 
 .graphite-app .sd-title p > span:first-child {
   padding: 0;
   background: none;
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 500;
   text-transform: lowercase;
 }
 
 .graphite-app .sd-title p {
   font-family: var(--tm-mono);
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 
 .graphite-app .sd-back {
   width: 36px;
   height: 36px;
   border-color: var(--tm-line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-chip);
   background: transparent;
 }
 
 .graphite-app .sd-top {
-  padding: 14px 0 6px;
+  padding: var(--space-3) 0 var(--space-1);
 }
 
 .graphite-app .sd-eyebrow,
 .graphite-app .sd-facts dt {
   color: var(--tm-muted);
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 450;
   letter-spacing: 0;
   text-transform: none;
@@ -596,7 +554,7 @@
 
 .graphite-app .sd-ladder {
   border-color: var(--tm-line-strong);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--tm-surface);
 }
 
@@ -610,7 +568,7 @@
 }
 
 .graphite-app .sd-price {
-  font-size: 30px;
+  font-size: var(--font-20);
   font-weight: 500;
 }
 
@@ -623,17 +581,17 @@
 }
 
 .graphite-app .sd-row-label span {
-  font-size: 11px;
+  font-size: var(--font-11);
 }
 
 .graphite-app .sd-status {
-  font-size: 11px;
+  font-size: var(--font-11);
   font-weight: 500;
   border-color: var(--tm-line-strong);
 }
 
 .graphite-app .sd-note {
-  padding: 18px 0 0;
+  padding: var(--space-4) 0 0;
   border: 0;
   border-top: 1px solid var(--tm-line);
   border-radius: 0;
@@ -641,8 +599,8 @@
 }
 
 .graphite-app .sd-note p {
-  font-size: 15px;
-  line-height: 1.6;
+  font-size: var(--font-15);
+  line-height: var(--leading-body);
 }
 
 .graphite-app .sd-facts {
@@ -651,7 +609,7 @@
 }
 
 .graphite-app .sd-facts > div {
-  padding: 14px 0;
+  padding: var(--space-3) 0;
   border: 0;
   border-bottom: 1px solid var(--tm-line);
   border-radius: 0;
@@ -659,12 +617,12 @@
 }
 
 .graphite-app .sd-facts > div:nth-child(2) {
-  padding-left: 14px;
+  padding-left: var(--space-3);
   border-left: 1px solid var(--tm-line);
 }
 
 .graphite-app .sd-facts dd {
-  font-size: 14px;
+  font-size: var(--font-13);
   font-weight: 500;
 }
 
@@ -673,14 +631,14 @@
 }
 
 .graphite-app .sd-actions button {
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   font-weight: 600;
 }
 
 /* Account --------------------------------------------------------------- */
 
 .graphite-app .graphite-profile {
-  padding: 22px 0 20px;
+  padding: var(--space-6) 0 var(--space-4);
   border: 0;
   border-radius: 0;
   background: none;
@@ -689,7 +647,7 @@
 
 .graphite-app .graphite-profile strong {
   font-family: var(--tm-display);
-  font-size: 30px;
+  font-size: var(--font-20);
   letter-spacing: -0.03em;
 }
 
@@ -745,7 +703,7 @@
 .graphite-app .settings-group > h2,
 .graphite-app .settings-group > span {
   color: var(--tm-muted);
-  font-size: 12px;
+  font-size: var(--font-15);
   font-weight: 450;
   letter-spacing: 0;
   text-transform: none;
@@ -760,7 +718,7 @@
 .graphite-app .notification-popover,
 .graphite-app .notification-center {
   border: 1px solid var(--tm-line-strong);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--tm-raised);
   box-shadow: 0 24px 60px var(--tm-shadow);
 }
@@ -776,7 +734,7 @@
 }
 
 .graphite-app .graphite-nav button span {
-  font-size: 11px;
+  font-size: var(--font-11);
   font-weight: 500;
 }
 
@@ -804,8 +762,8 @@
 
 .graphite-app .home-skeleton {
   height: 150px;
-  margin-top: 18px;
-  border-radius: 12px;
+  margin-top: var(--space-4);
+  border-radius: var(--radius-card);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -819,11 +777,11 @@
 }
 
 .graphite-app .market-pair-copy {
-  gap: 5px;
+  gap: var(--space-1);
 }
 
 .graphite-app .market-pair-copy > small {
-  line-height: 1.3;
+  line-height: var(--leading-tight);
 }
 
 /* Filter selects: room for the chevron */
@@ -832,7 +790,7 @@
 }
 
 .graphite-app .graphite-filters select {
-  padding-right: 30px;
+  padding-right: var(--space-8);
   appearance: none;
   -webkit-appearance: none;
 }
@@ -859,7 +817,7 @@
 }
 
 .graphite-app .graphite-filter-row {
-  margin-bottom: 10px;
+  margin-bottom: var(--space-2);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -883,19 +841,19 @@
   place-items: center;
   color: var(--tm-ink);
   font-family: var(--tm-mono);
-  font-size: 20px;
+  font-size: var(--font-20);
   font-weight: 500;
 }
 
 .graphite-app .graphite-profile > div:last-child {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .graphite-app .graphite-profile p {
   color: var(--tm-muted);
   font-family: var(--tm-mono);
-  font-size: 12px;
+  font-size: var(--font-12);
 }
 
 .graphite-app .graphite-settings > button {
@@ -909,15 +867,15 @@
 .graphite-app .settings-page-header {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 16px 0 12px;
+  gap: var(--space-3);
+  padding: var(--space-4) 0 var(--space-3);
 }
 
 .graphite-app .settings-page-header h1 {
   margin: 0;
   color: var(--tm-ink);
   font-family: var(--tm-display);
-  font-size: 30px;
+  font-size: var(--font-28);
   font-weight: 700;
   letter-spacing: -0.03em;
   text-align: left;
@@ -927,14 +885,14 @@
   width: 36px;
   height: 36px;
   border: 1px solid var(--tm-line-strong);
-  border-radius: 10px;
+  border-radius: var(--radius-chip);
   background: transparent;
   box-shadow: none;
 }
 
 .graphite-app .settings-group {
   padding: 0;
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .graphite-app .settings-group > div {
@@ -946,11 +904,11 @@
 
 .graphite-app .settings-group-title {
   display: block;
-  padding: 18px 0 6px;
+  padding: var(--space-4) 0 var(--space-1);
 }
 
 .graphite-app .settings-row {
-  gap: 14px;
+  gap: var(--space-3);
   border: 0;
   border-bottom: 1px solid var(--tm-line);
 }
@@ -962,25 +920,25 @@
 
 .graphite-app .settings-row-copy strong {
   color: var(--tm-ink);
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 500;
 }
 
 .graphite-app .settings-row-copy small {
-  margin-top: 2px;
+  margin-top: var(--space-0);
   color: var(--tm-muted);
-  font-size: 12px;
+  font-size: var(--font-12);
 }
 
 .graphite-app .settings-row em {
   color: var(--tm-muted);
   font-family: var(--tm-mono);
-  font-size: 12px;
+  font-size: var(--font-12);
   font-style: normal;
 }
 
 .graphite-app .settings-primary {
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   color: var(--tm-on-ink);
   background: var(--tm-ink);
   box-shadow: none;
@@ -988,14 +946,14 @@
 
 .graphite-app .settings-secondary {
   border: 1px solid var(--tm-line-strong);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   background: transparent;
   box-shadow: none;
 }
 
 .graphite-app .settings-confirm {
   border: 1px solid var(--tm-line-strong);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: var(--tm-surface);
 }
 
@@ -1009,9 +967,9 @@
 .graphite-app .notification-empty {
   display: grid;
   justify-items: start;
-  gap: 6px;
+  gap: var(--space-1);
   margin: 0;
-  padding: 18px 16px 20px;
+  padding: var(--space-4) var(--space-4) var(--space-4);
   border: 0;
   border-radius: 0;
   background: none;
@@ -1021,26 +979,26 @@
 .graphite-app .notification-empty h2 {
   margin: 0;
   color: var(--tm-ink);
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 560;
 }
 
 .graphite-app .notification-empty p {
   margin: 0;
   color: var(--tm-muted);
-  font-size: 13px;
-  line-height: 1.5;
+  font-size: var(--font-13);
+  line-height: var(--leading-body);
 }
 
 .graphite-app .notification-empty button {
-  margin-top: 6px;
+  margin-top: var(--space-1);
   min-height: 32px;
-  padding: 0 12px;
+  padding: 0 var(--space-3);
   border: 1px solid var(--tm-line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--tm-ink);
   background: transparent;
-  font-size: 12px;
+  font-size: var(--font-12);
   box-shadow: none;
 }
 
@@ -1490,7 +1448,7 @@ main.auth-shell.auth-graphite .auth-brand {
   overflow: hidden;
   border: 1px solid var(--tm-line-strong);
   border-bottom: 0;
-  border-radius: 20px 20px 0 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
   color: var(--tm-ink);
   background: var(--tm-bg);
 }
@@ -1508,27 +1466,27 @@ main.auth-shell.auth-graphite .auth-brand {
   flex: none;
   width: 36px;
   height: 3px;
-  margin: 8px auto 0;
-  border-radius: 4px;
+  margin: var(--space-2) auto 0;
+  border-radius: var(--radius-chip);
   background: var(--tm-line-strong);
 }
 
 .graphite-app .trade-sheet .graphite-detail-screen {
   width: 100%;
   min-height: 0;
-  padding: 0 12px max(12px, env(safe-area-inset-bottom));
+  padding: 0 var(--space-3) max(var(--space-3), env(safe-area-inset-bottom));
   touch-action: pan-y;
 }
 
 .graphite-app .trade-sheet .sd-top {
   position: static;
-  padding: 6px 0;
+  padding: var(--space-1) 0;
   background: var(--tm-bg);
 }
 
 .graphite-app .trade-sheet .graphite-detail.sd-wrap {
   width: 100%;
-  gap: 8px;
+  gap: var(--space-2);
   padding-bottom: 0;
 }
 
@@ -1542,55 +1500,55 @@ main.auth-shell.auth-graphite .auth-brand {
 }
 
 /* Scope density to the popup; keep all prices, explanations and facts. */
-.graphite-app .trade-sheet .sd-top { gap: 8px; }
+.graphite-app .trade-sheet .sd-top { gap: var(--space-2); }
 .graphite-app .trade-sheet .sd-back { width: 32px; height: 32px; }
 .graphite-app .trade-sheet .sd-top .instrument-logo {
   --instrument-logo-size: 30px !important;
   width: 30px;
   height: 30px;
 }
-.graphite-app .trade-sheet .sd-title h1 { font-size: 18px; }
-.graphite-app .trade-sheet .sd-title p { gap: 5px; margin-top: 3px; font-size: 11px; }
+.graphite-app .trade-sheet .sd-title h1 { font-size: var(--font-28); }
+.graphite-app .trade-sheet .sd-title p { gap: var(--space-1); margin-top: var(--space-1); font-size: var(--font-11); }
 .graphite-app .trade-sheet .sd-side { padding: 0; background: none; }
-.graphite-app .trade-sheet .sd-ladder { padding: 8px 10px; border-radius: 12px; }
-.graphite-app .trade-sheet .sd-ladder-head { gap: 8px; margin-bottom: 6px; align-items: center; }
-.graphite-app .trade-sheet .sd-ladder-head > div { gap: 2px; }
-.graphite-app .trade-sheet .sd-eyebrow { font-size: 11px; }
-.graphite-app .trade-sheet .sd-price { font-size: 22px; }
-.graphite-app .trade-sheet .sd-status { padding: 4px 7px; font-size: 10px; }
+.graphite-app .trade-sheet .sd-ladder { padding: var(--space-2) var(--space-2); border-radius: var(--radius-card); }
+.graphite-app .trade-sheet .sd-ladder-head { gap: var(--space-2); margin-bottom: var(--space-1); align-items: center; }
+.graphite-app .trade-sheet .sd-ladder-head > div { gap: var(--space-0); }
+.graphite-app .trade-sheet .sd-eyebrow { font-size: var(--font-11); }
+.graphite-app .trade-sheet .sd-price { font-size: var(--font-20); }
+.graphite-app .trade-sheet .sd-status { padding: var(--space-1) var(--space-2); font-size: var(--font-11); }
 .graphite-app .trade-sheet .sd-row {
   grid-template-columns: 12px minmax(0, 1fr) auto;
   min-height: 28px;
-  gap: 6px;
-  padding: 4px 0;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
 }
 .graphite-app .trade-sheet .sd-node { width: 10px; height: 10px; border-width: 1px; }
 .graphite-app .trade-sheet .sd-node svg { width: 8px; height: 8px; }
 .graphite-app .trade-sheet .sd-rows::before { left: 4px; top: 14px; bottom: 14px; width: 1px; }
-.graphite-app .trade-sheet .sd-row.is-now { margin: 0; padding-inline: 0; border-radius: 6px; }
+.graphite-app .trade-sheet .sd-row.is-now { margin: 0; padding-inline: 0; border-radius: var(--radius-chip); }
 .graphite-app .trade-sheet .sd-row-label,
-.graphite-app .trade-sheet .sd-row-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+.graphite-app .trade-sheet .sd-row-value { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1); }
 .graphite-app .trade-sheet .sd-row-value { justify-content: flex-end; }
 .graphite-app .trade-sheet .sd-row-label strong,
-.graphite-app .trade-sheet .sd-row-value b { font-size: 12px; }
+.graphite-app .trade-sheet .sd-row-value b { font-size: var(--font-12); }
 .graphite-app .trade-sheet .sd-row-label span,
-.graphite-app .trade-sheet .sd-row-value span { font-size: 10px; }
-.graphite-app .trade-sheet .sd-note { gap: 4px; padding-top: 8px; }
-.graphite-app .trade-sheet .sd-note p { font-size: 12px; line-height: 1.4; }
-.graphite-app .trade-sheet .sd-note .sd-invalidation { border: 0; padding-top: 0; font-size: 11px; }
+.graphite-app .trade-sheet .sd-row-value span { font-size: var(--font-11); }
+.graphite-app .trade-sheet .sd-note { gap: var(--space-1); padding-top: var(--space-2); }
+.graphite-app .trade-sheet .sd-note p { font-size: var(--font-12); line-height: var(--leading-body); }
+.graphite-app .trade-sheet .sd-note .sd-invalidation { border: 0; padding-top: 0; font-size: var(--font-11); }
 .graphite-app .trade-sheet .sd-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.graphite-app .trade-sheet .sd-facts > div { gap: 3px; padding: 6px; }
+.graphite-app .trade-sheet .sd-facts > div { gap: var(--space-1); padding: var(--space-1); }
 .graphite-app .trade-sheet .sd-facts > div:first-child { padding-left: 0; }
 .graphite-app .trade-sheet .sd-facts .sd-facts-wide { grid-column: auto; border-left: 1px solid var(--tm-line); }
-.graphite-app .trade-sheet .sd-facts dt { font-size: 10px; }
-.graphite-app .trade-sheet .sd-facts dd { font-size: 11px; overflow-wrap: anywhere; }
-.graphite-app .trade-sheet .sd-facts dd small { font-size: 10px; }
+.graphite-app .trade-sheet .sd-facts dt { font-size: var(--font-11); }
+.graphite-app .trade-sheet .sd-facts dd { font-size: var(--font-11); overflow-wrap: anywhere; }
+.graphite-app .trade-sheet .sd-facts dd small { font-size: var(--font-11); }
 .graphite-app .trade-sheet .sd-actions { position: static; margin: 0; padding: 0; background: none; }
-.graphite-app .trade-sheet .sd-actions button { min-height: 36px; font-size: 13px; border-radius: 10px; }
+.graphite-app .trade-sheet .sd-actions button { min-height: 36px; font-size: var(--font-13); border-radius: var(--radius-chip); }
 
 
 /* Light mode follows the same monochrome surfaces as the terminal redesign. */
-.graphite-app .graphite-header-actions { gap: 8px; }
+.graphite-app .graphite-header-actions { gap: var(--space-2); }
 .graphite-app .graphite-theme-button {
   display: inline-grid;
   place-items: center;
@@ -1655,11 +1613,11 @@ main.auth-shell.auth-graphite .auth-brand {
 .graphite-app.is-light .sd-row.is-now .sd-node { animation: none; }
 
 @media (max-width: 380px) {
-  .graphite-app .graphite-header-actions { gap: 6px; }
+  .graphite-app .graphite-header-actions { gap: var(--space-1); }
   .graphite-app .graphite-theme-button,
   .graphite-app .graphite-alert-button { width: 32px; height: 32px; }
-  .graphite-app .graphite-brand span { font-size: 17px; }
-  .graphite-app .tm-ticker { gap: 4px; font-size: 10px; }
+  .graphite-app .graphite-brand span { font-size: var(--font-15); }
+  .graphite-app .tm-ticker { gap: var(--space-1); font-size: var(--font-11); }
 }
 
 /* Keep trailing switches aligned even when a settings row has no icon. */

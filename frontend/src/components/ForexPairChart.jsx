@@ -14,7 +14,7 @@ function chartCandles(candles) {
     .sort((a, b) => a.time - b.time);
 }
 
-export default function ForexPairChart({ snapshot, light = false }) {
+export default function ForexPairChart({ snapshot, light = false, signal = null, pricePrecision = null }) {
   const hostRef = useRef(null);
   const overlayRef = useRef(null);
 
@@ -47,6 +47,17 @@ export default function ForexPairChart({ snapshot, light = false }) {
       wickDownColor: "#ff646d",
       priceLineVisible: true,
       lastValueVisible: true,
+      ...(Number.isInteger(pricePrecision) && pricePrecision >= 0 && pricePrecision <= 12 ? {
+        priceFormat: { type:"price", precision:pricePrecision, minMove:10 ** -pricePrecision },
+      } : {}),
+      ...(signal ? { autoscaleInfoProvider: (baseImplementation) => {
+        const base = baseImplementation();
+        const prices = [signal.entryLow, signal.entryHigh, signal.stop, signal.target1, signal.target2];
+        return { ...(base || {}), priceRange: {
+          minValue: Math.min(base?.priceRange?.minValue ?? Infinity, ...prices),
+          maxValue: Math.max(base?.priceRange?.maxValue ?? -Infinity, ...prices),
+        } };
+      } } : {}),
     });
     candles.setData(chartCandles(snapshot.candles));
 
@@ -63,8 +74,24 @@ export default function ForexPairChart({ snapshot, light = false }) {
     addLine(levels.invalidation, "#ff646d", "INVALID", LineStyle.Solid);
     addLine(levels.target_1, "#5dd9cf", "TP1", LineStyle.Dashed);
     addLine(levels.target_2, "#5dd9cf", "TP2", LineStyle.Dashed);
+    if (signal) {
+      addLine(signal.entryLow, "#20a477", "ENTRY LOW", LineStyle.Dotted);
+      addLine(signal.entryHigh, "#20a477", "ENTRY HIGH", LineStyle.Dotted);
+      addLine(signal.stop, "#e05260", "STOP", LineStyle.Solid, 2);
+      addLine(signal.target1, "#159caa", "TP1", LineStyle.Dashed);
+      addLine(signal.target2, "#159caa", "TP2", LineStyle.Dashed);
+    }
 
     const zoneElements = [];
+    if (signal) {
+      const element = document.createElement("div");
+      element.className = "sentinel-entry-zone";
+      const label = document.createElement("span");
+      label.textContent = "ENTRY ZONE";
+      element.appendChild(label);
+      overlayRef.current?.appendChild(element);
+      zoneElements.push({ element, zone:{ high:signal.entryHigh, low:signal.entryLow } });
+    }
     [
       ...(snapshot.buy_zones || []).map((zone) => ({ ...zone, side: "buy" })),
       ...(snapshot.sell_zones || []).map((zone) => ({ ...zone, side: "sell" })),
@@ -107,12 +134,13 @@ export default function ForexPairChart({ snapshot, light = false }) {
       zoneElements.forEach(({ element }) => element.remove());
       chart.remove();
     };
-  }, [light, snapshot]);
+  }, [light, snapshot, signal, pricePrecision]);
 
   return (
     <div className="forex-live-chart">
       <div className="forex-chart-host" ref={hostRef} />
       <div className="forex-chart-overlay" ref={overlayRef} aria-hidden="true" />
+      {signal ? <span className="sentinel-chart-signal">{signal.demo ? "Demo · " : ""}Long setup · {signal.timeframe}</span> : null}
     </div>
   );
 }

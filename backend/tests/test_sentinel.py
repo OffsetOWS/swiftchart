@@ -105,6 +105,15 @@ def test_persistent_budget_cache_and_cross_instance_lease(store, settings):
     store.release(token);assert other.acquire(0)
 
 
+def test_new_discovery_scope_runs_once_without_bypassing_active_lease_or_new_cooldown(store):
+    store.save({'assets':[],'coverage':{'partial':True}})
+    token=store.acquire(3600,'coingecko_active_solana_catalog')
+    assert token and store.acquire(3600,'coingecko_active_solana_catalog') is None
+    store.release(token)
+    store.save({'assets':[],'coverage':{'source':'coingecko_active_solana_catalog'}})
+    assert store.acquire(3600,'coingecko_active_solana_catalog') is None
+
+
 def test_qualification_transitions_are_durable(store):
     current=asset()
     store.save({'assets':[current],'updated_at':'fixture'})
@@ -251,12 +260,291 @@ def test_liquidity_collapse_is_explained_even_below_metric_floor(settings,store,
         requests=0
         def __init__(self,*args):pass
         async def close(self):pass
-        async def discover(self):
-            return ([{'attributes':{'address':'B'*32,'reserve_in_usd':'1'},'relationships':{'base_token':{'data':{'id':'base'}}}}],
-                {'base':{'attributes':{'address':'A'*32,'symbol':'FIXTURE'}}},1)
+        async def catalog(self):
+            return [{'mint':'A'*32,'symbol':'FIXTURE','name':'Fixture','coingecko_id':'fixture'}]
+        async def token_markets(self, entries):
+            token={'id':'solana_'+'A'*32,'attributes':{'address':'A'*32,'symbol':'FIXTURE'},
+                'relationships':{'top_pools':{'data':[{'id':'solana_'+'B'*32}]}}}
+            pool={'id':'solana_'+'B'*32,'attributes':{'address':'B'*32,'reserve_in_usd':'1'},
+                'relationships':{'base_token':{'data':{'id':'solana_'+'A'*32}}}}
+            return [token],{pool['id']:pool}
     monkeypatch.setattr(module,'CoinGeckoClient',Provider)
     instance=SentinelService(settings,store)
     asyncio.run(instance.refresh())
     latest=store.snapshot()['assets'][0]
     assert latest['state']=='EXCLUDED' and not latest['qualified']
     assert latest['qualification_reasons'][0]=='Critical liquidity deterioration detected.'
+
+
+def test_full_solana_catalog_includes_small_tokens_native_sol_and_aliases(settings, store):
+    rows=[{'id':f'coin-{i}','name':f'Coin {i}','symbol':'same','platforms':{'solana':str(i+1).replace('0','A').rjust(32,'B')}} for i in range(140)]
+    rows += [{'id':'solana','name':'Solana','symbol':'sol','platforms':{}},
+        {'id':'alias','name':'Alias','symbol':'alias','platforms':{'solana':rows[0]['platforms']['solana']}},
+        {'id':'ethereum-only','name':'Unrelated','platforms':{'ethereum':'0x123'}}]
+    requests=[]
+    def handler(request):
+        requests.append(request)
+        assert request.url.path.endswith('/coins/list')
+        assert request.url.params['include_platform']=='true'
+        assert request.url.params['status']=='active'
+        return httpx.Response(200,json=rows)
+    async def run():
+        client=CoinGeckoClient(settings,store,httpx.MockTransport(handler))
+        try:
+            result=await client.catalog()
+            assert len(result)==141
+            assert next(x for x in result if x['mint']==rows[0]['platforms']['solana'])['coingecko_ids']==['coin-0','alias']
+            assert next(x for x in result if x['coingecko_id']=='solana')['mint']=='So11111111111111111111111111111111111111112'
+            assert await client.catalog()==result
+        finally: await client.close()
+    asyncio.run(run())
+    assert len(requests)==1
+
+
+def test_catalog_market_normalization_keeps_quote_identity_and_missing_data_explicit():
+    from app.sentinel.catalog import catalog_market_assets
+    entry={'mint':'A'*32,'symbol':'QUOTE','name':'Quote asset','coingecko_id':'quote'}
+    pool={'id':'solana_'+'B'*32,'attributes':{'address':'B'*32,'reserve_in_usd':'3000000',
+        'market_cap_usd':'999999999999','fdv_usd':'999999999999','base_token_price_usd':'123',
+        'quote_token_price_usd':'5','price_change_percentage':{'h24':'42'}},
+        'relationships':{'base_token':{'data':{'id':'solana_'+'C'*32}},'quote_token':{'data':{'id':'solana_'+'A'*32}}}}
+    token={'id':'solana_'+'A'*32,'attributes':{'address':'A'*32,'symbol':'QUOTE','market_cap_usd':None,'fdv_usd':'5000'},
+        'relationships':{'top_pools':{'data':[{'id':pool['id']}]}}}
+    current=catalog_market_assets([entry],[token],{pool['id']:pool},10000)[0]
+    assert current['price_usd']==5 and current['market_cap_usd'] is None and current['fdv_usd']==5000
+    assert current['price_change_24h'] is None  # The base coin's return is not the quote's return.
+    assert current['mint']==entry['mint'] and not current['qualified']
+    missing=catalog_market_assets([entry],[],{},10000)[0]
+    assert missing['discovery_status']=='unavailable' and missing['price_usd'] is None and not missing['qualified']
+    pool['relationships']['quote_token']['data']['id']='ethereum_'+'A'*32
+    assert catalog_market_assets([entry],[token],{pool['id']:pool},10000)[0]['discovery_status']=='unavailable'
+
+
+def test_token_market_batch_rejects_wrong_network_or_unrequested_mint(settings, store):
+    async def run():
+        for response in [{'data':{}}, {'data':[{'id':'ethereum_'+'A'*32,'attributes':{'address':'A'*32}}]},
+                         {'data':[{'id':'solana_'+'C'*32,'attributes':{'address':'C'*32}}]}]:
+            client=CoinGeckoClient(settings,store,httpx.MockTransport(lambda request:httpx.Response(200,json=response)))
+            try:
+                with pytest.raises(ProviderUnavailable):await client.token_markets([{'mint':'A'*32}])
+            finally: await client.close()
+    asyncio.run(run())
+
+
+def test_service_checks_entire_catalog_in_fifty_token_batches(settings, store, monkeypatch):
+    from app.sentinel import service as module
+    entries=[{'mint':str(i+1).replace('0','A').rjust(32,'B'),'coingecko_id':f'coin-{i}','symbol':f'C{i}','name':f'Coin {i}'} for i in range(137)]
+    batches=[]
+    class Provider:
+        requests=0
+        def __init__(self,*args):pass
+        async def close(self):pass
+        async def catalog(self):return entries
+        async def token_markets(self, entries):
+            batches.append([e['mint'] for e in entries])
+            return [],{}  # Absent onchain data must still get a recorded check.
+    monkeypatch.setattr(module,'CoinGeckoClient',Provider)
+    instance=SentinelService(settings,store)
+    asyncio.run(instance.refresh())
+    snapshot=asyncio.run(instance.snapshot())
+    assert [len(batch) for batch in batches]==[50,50,37]
+    assert len(snapshot['assets'])==137 and snapshot['coverage']['market_tokens_checked']==137
+    assert snapshot['coverage']['partial'] is False and snapshot['coverage']['market_data_unavailable']==137
+    assert all(not row['qualified'] for row in snapshot['assets'])
+
+
+def test_catalog_search_finds_nonqualified_coins_and_exact_symbols_first(settings, store):
+    entries=[{'mint':'A'*32,'coingecko_id':'not-the-ticker','name':'PUMP Alternative','symbol':'OTHER'},
+        {'mint':'C'*32,'coingecko_id':'pump-fun','name':'Pump.fun','symbol':'PUMP'},
+        {'mint':'D'*28+'pump','coingecko_id':'unrelated','name':'Unrelated token','symbol':'OTHER'}]
+    store.replace_catalog(entries)
+    result=store.search('pump')
+    assert result['total']==2 and result['catalog_size']==3
+    assert result['assets'][0]['coingecko_id']=='pump-fun'
+    assert not result['assets'][0]['qualified'] and result['assets'][0]['discovery_status']=='unavailable'
+    assert store.search('C'*32)['assets'][0]['mint']=='C'*32
+    assert store.search('%')['assets']==[]  # Query characters are literal, never SQL wildcards.
+    with pytest.raises(ValueError):store.replace_catalog([])
+    assert store.search('pump')['total']==2
+    assert asyncio.run(SentinelService(settings,store).asset('C'*32)) is None  # No verified volume yet.
+
+
+def test_failed_full_catalog_pass_never_reports_complete_coverage(settings, store, monkeypatch):
+    from app.sentinel import service as module
+    store.save({'assets':[asset()],'coverage':{'partial':True},'updated_at':'prior-cycle'})
+    with store.connect() as db:db.execute('UPDATE runs SET fetched_at=0')
+    class Provider:
+        requests=0
+        def __init__(self,*args):pass
+        async def close(self):pass
+        async def catalog(self):return [{'mint':'A'*32,'symbol':'A','name':'Asset','coingecko_id':'a'}]
+        async def token_markets(self, entries):raise ProviderUnavailable('Sentinel provider request budget reached.')
+    monkeypatch.setattr(module,'CoinGeckoClient',Provider)
+    instance=SentinelService(settings,store)
+    asyncio.run(instance.refresh())
+    result=asyncio.run(instance.snapshot())
+    assert result['coverage']['partial'] is True and result['updated_at']=='prior-cycle'
+    assert result['error']=='Sentinel provider request budget reached.'
+
+
+def test_candle_slots_rotate_across_catalog_candidates(settings, store, monkeypatch):
+    import time
+    from app.sentinel import service as module
+    entries=[{'mint':'A'*32,'symbol':'A','name':'A','coingecko_id':'a'},
+        {'mint':'C'*32,'symbol':'C','name':'C','coingecko_id':'c'}]
+    calls=[]
+    class Provider:
+        requests=0
+        def __init__(self,*args):pass
+        async def close(self):pass
+        async def catalog(self):return entries
+        async def token_markets(self, batch):return [],{}
+        async def token_info(self,pool):calls.append(pool);return {'data':[]}
+        async def candles(self,pool,mint,frame):return {'meta':{'base':{'address':mint}}}
+    def markets(batch,tokens,included,now):
+        return [asset() | entry | {'pool_address':('B' if entry['symbol']=='A' else 'D')*32,
+            'volume_24h_usd':3e6 if entry['symbol']=='A' else 2e6,
+            'fetched_at':now,'discovery_status':'available'} for entry in batch]
+    monkeypatch.setattr(module,'CoinGeckoClient',Provider)
+    monkeypatch.setattr(module,'catalog_market_assets',markets)
+    monkeypatch.setattr(module,'validated_candles',lambda *args:([],[]))
+    instance=SentinelService(settings.model_copy(update={'sentinel_max_candle_assets':1}),store)
+    asyncio.run(instance.refresh())
+    with store.connect() as db:db.execute('UPDATE runs SET fetched_at=?',(time.time()-3601,))
+    asyncio.run(instance.refresh())
+    assert calls==['B'*32,'D'*32]
+    assert all(not a['qualified'] for a in store.snapshot()['assets'])
+
+
+def test_search_endpoint_is_local_bounded_and_redacts_engine_diagnostics(settings, store, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.routes import sentinel
+    store.replace_catalog([{'mint':'A'*32,'symbol':'PUMP','name':'Pump fixture','coingecko_id':'pump-fixture'}])
+    store.save({'assets':[asset() | {'symbol':'PUMP','qualification_reasons':['Internal diagnostic.'],'candles':{'fixture':['private']}}]})
+    monkeypatch.setattr(sentinel,'get_sentinel_settings',lambda:settings.model_copy(update={'sentinel_enabled':True}))
+    monkeypatch.setattr(sentinel,'get_sentinel_service',lambda:SentinelService(settings,store))
+    app=FastAPI();app.include_router(sentinel.router,prefix='/api')
+    with TestClient(app) as client:
+        assert client.get('/api/sentinel/search?q=x').status_code==422
+        response=client.get('/api/sentinel/search?q=pump')
+        assert response.status_code==200 and len(response.json()['assets'])==1
+        assert 'qualification_reasons' not in response.json()['assets'][0]
+        assert 'candles' not in response.json()['assets'][0]
+        assert client.get('/api/sentinel/universe').json()['assets']==[]
+
+
+def test_general_volume_floor_applies_to_every_tier_with_inclusive_boundary(settings):
+    for cap in (60e6, 10e6, 2e6):
+        assert metric_tier(asset() | {'market_cap_usd':cap, 'volume_24h_usd':999999.99},settings)[0]=='EXCLUDED'
+        assert metric_tier(asset() | {'market_cap_usd':cap, 'volume_24h_usd':1000000},settings)[0]!='EXCLUDED'
+    for volume in (None, '', 0, -1, True, float('nan'), float('inf')):
+        assert metric_tier(asset() | {'volume_24h_usd':volume},settings)[0]=='EXCLUDED'
+    stricter=settings.model_copy(update={'sentinel_min_volume_usd':3e6})
+    assert metric_tier(asset(),stricter)[0]=='EXCLUDED'
+
+
+def test_final_admission_cannot_bypass_general_volume_floor(settings):
+    enabled=settings.model_copy(update={'sentinel_admission_enabled':True})
+    current=asset() | {'volume_24h_usd':999999, 'qualified':True, 'analysis':[{'opportunities':['old']}]}
+    result=final_qualification(current,'ESTABLISHED',enabled,{'liquidity':3e6,'volume':2e6,'fetched_at':6400},10000,[])
+    assert result['state']=='EXCLUDED' and not result['qualified'] and result['analysis']==[]
+    assert '$1,000,000' in result['qualification_reasons'][0]
+
+
+def test_volume_filter_precedes_search_limit_and_excludes_unknown_volume(settings, store):
+    import time
+    entries=[{'mint':letter*32,'symbol':symbol,'name':name,'coingecko_id':name} for letter,symbol,name in
+        [('A','PUMP','Pump low'),('C','BOUNDARY','Pump boundary'),('D','HIGH','Pump high'),('E','UNKNOWN','Pump unknown')]]
+    store.replace_catalog(entries)
+    store.save({'assets':[asset() | entry | {'volume_24h_usd':volume,'fetched_at':time.time()} for entry,volume in
+        zip(entries[:3],[999999.99,1000000,2000000])]})
+    result=store.search('pump',limit=1,min_volume=1000000)
+    assert result['total']==2 and len(result['assets'])==1
+    assert result['assets'][0]['volume_24h_usd']>=1000000
+    assert len(asyncio.run(SentinelService(settings,store).search('pump'))['assets'])==2
+
+
+def test_cached_low_volume_rows_lose_qualification_and_public_access_immediately(settings, store, monkeypatch):
+    import time
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.routes import sentinel
+    current=asset() | {'state':'ESTABLISHED','qualified':True,'volume_24h_usd':500000,
+        'fetched_at':time.time(),'symbol':'LOW','analysis':[{'opportunities':['old']}]}
+    store.replace_catalog([{'mint':current['mint'],'symbol':'LOW','name':'Low token','coingecko_id':'low'}])
+    store.save({'assets':[current]})
+    instance=SentinelService(settings,store)
+    result=asyncio.run(instance.snapshot())['assets'][0]
+    assert result['state']=='EXCLUDED' and not result['qualified'] and result['analysis']==[]
+    monkeypatch.setattr(sentinel,'get_sentinel_settings',lambda:settings.model_copy(update={'sentinel_enabled':True}))
+    monkeypatch.setattr(sentinel,'get_sentinel_service',lambda:instance)
+    app=FastAPI();app.include_router(sentinel.router,prefix='/api')
+    with TestClient(app) as client:
+        assert client.get('/api/sentinel/universe').json()['assets']==[]
+        assert client.get('/api/sentinel/search?q=LOW').json()['assets']==[]
+        assert client.get('/api/sentinel/assets/' + current['mint']).status_code==404
+    assert store.snapshot()['assets'][0]['qualified']  # Historical evidence is not rewritten by a read.
+
+
+def test_qualification_explanation_reports_actual_thresholds_and_passed_evidence(settings):
+    from app.sentinel.explanation import qualification_explanation
+    current=asset() | {'state':'ESTABLISHED','candidate_tier':'ESTABLISHED','qualified':True,'stale':False,
+        'candles':{'1h':[{}]*260,'4h':[{}]*260,'1d':[{}]*220}}
+    original=deepcopy(current)
+    explanation=qualification_explanation(current,settings)
+    assert explanation['title']=='Why FIXTURE qualified'
+    assert all(check['status']=='passed' for check in explanation['checks'])
+    volume=next(check for check in explanation['checks'] if check['title']=='24-hour trading volume')
+    assert '$2,000,000' in volume['text'] and '$1,000,000' in volume['text']
+    assert '220 of 220' in next(check['text'] for check in explanation['checks'] if check['title']=='Chart history')
+    assert current==original
+
+
+def test_watchlist_explanation_is_not_a_qualification_claim_or_engine_dashboard(settings):
+    from app.sentinel.explanation import qualification_explanation
+    current=asset() | {'state':'WATCHLIST','candidate_tier':'ESTABLISHED','stale':False,
+        'candles':{'1h':[{}]*260,'4h':[{}]*260,'1d':[{}]*215},
+        'qualification_reasons':['1D needs 220 complete candles; received 215.',
+            'Automatic admission is pending qualification review.','Candle qualification is queued within the request budget.']}
+    explanation=qualification_explanation(current,settings)
+    assert not explanation['qualified'] and 'on Watchlist' in explanation['title']
+    chart=next(check for check in explanation['checks'] if check['title']=='Chart history')
+    assert chart['status']=='pending' and '215 of 220' in chart['text']
+    public=json.dumps(explanation).lower()
+    assert not any(word in public for word in ('request budget','queued','automatic admission','provisional policy'))
+    strict=settings.model_copy(update={'sentinel_min_volume_usd':3e6})
+    assert qualification_explanation(current,strict)['checks'][0]['status']=='failed'
+    assert '$3,000,000' in qualification_explanation(current,strict)['checks'][0]['text']
+
+
+def test_explanations_keep_stale_data_unknown_values_and_blocking_reasons_explicit(settings):
+    from app.sentinel.explanation import qualification_explanation
+    current=asset() | {'state':'ESTABLISHED','qualified':True,'stale':True}
+    explanation=qualification_explanation(current,settings)
+    assert not explanation['qualified'] and 'fresh data' in explanation['title']
+    assert not any(check['status']=='passed' for check in explanation['checks'])
+    missing=qualification_explanation(asset() | {'market_cap_usd':None,'fdv_usd':1e12,
+        'qualification_reasons':['Price consistency across discovered liquid pools failed.']},settings)
+    cap=next(check for check in missing['checks'] if check['title']=='Market capitalization')
+    assert cap['status']=='unavailable' and '1,000,000,000,000' not in cap['text']
+    assert any('Prices across' in reason for reason in missing['blockers'])
+
+
+def test_asset_api_includes_plain_language_explanation_without_changing_qualification(settings,store,monkeypatch):
+    import time
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.routes import sentinel
+    current=asset() | {'state':'WATCHLIST','fetched_at':time.time()}
+    store.save({'assets':[current]})
+    instance=SentinelService(settings,store)
+    monkeypatch.setattr(sentinel,'get_sentinel_settings',lambda:settings.model_copy(update={'sentinel_enabled':True}))
+    monkeypatch.setattr(sentinel,'get_sentinel_service',lambda:instance)
+    app=FastAPI();app.include_router(sentinel.router,prefix='/api')
+    with TestClient(app) as client:
+        response=client.get('/api/sentinel/assets/'+current['mint'])
+        assert response.status_code==200
+        result=response.json()
+        assert not result['qualified'] and not result['qualification_explanation']['qualified']
+        assert result['qualification_explanation']['checks'][0]['title']=='24-hour trading volume'

@@ -1,14 +1,14 @@
 .graphite-app .graphite-detail-screen .sd-wrap {
   display: grid;
-  gap: 14px;
-  padding-bottom: 96px;
+  gap: var(--space-3);
+  padding-bottom: var(--space-8);
 }
 
 .graphite-app .sd-top {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 4px 0 6px;
+  gap: var(--space-3);
+  padding: var(--space-1) 0 var(--space-1);
 }
 
 .graphite-app .sd-back {
@@ -18,7 +18,7 @@
   height: 40px;
   flex: none;
   border: 1px solid var(--graphite-line);
-  border-radius: 12px;
+  border-radius: var(--radius-card);
   color: var(--graphite-ink);
   background: var(--graphite-panel);
   cursor: pointer;
@@ -37,26 +37,26 @@
 .graphite-app .sd-title h1 {
   margin: 0;
   color: var(--graphite-ink);
-  font-size: 22px;
+  font-size: var(--font-28);
   font-weight: 700;
   letter-spacing: -0.01em;
-  line-height: 1.1;
+  line-height: var(--leading-tight);
 }
 
 .graphite-app .sd-title p {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin: 6px 0 0;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
   color: var(--graphite-muted);
-  font-size: 12px;
+  font-size: var(--font-12);
 }
 
 .graphite-app .sd-side {
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11px;
+  padding: var(--space-0) var(--space-2);
+  border-radius: var(--radius-chip);
+  font-size: var(--font-11);
   font-weight: 700;
 }
 
@@ -72,16 +72,16 @@
 
 .graphite-app .sd-eyebrow {
   color: var(--graphite-muted);
-  font-size: 11px;
+  font-size: var(--font-11);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .graphite-app .sd-ladder {
-  padding: 16px;
+  padding: var(--space-4);
   border: 1px solid var(--graphite-line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--graphite-panel);
 }
 
@@ -89,31 +89,31 @@
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
 }
 
 .graphite-app .sd-ladder-head > div {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
 }
 
 .graphite-app .sd-price {
   color: var(--graphite-ink);
-  font-size: 30px;
+  font-size: var(--font-20);
   font-weight: 700;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  line-height: 1.05;
+  line-height: var(--leading-tight);
 }
 
 .graphite-app .sd-status {
   flex: none;
-  padding: 6px 10px;
+  padding: var(--space-1) var(--space-2);
   border: 1px solid var(--graphite-line-strong);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   color: var(--graphite-soft);
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 600;
 }
 
@@ -141,7 +141,7 @@
   bottom: 22px;
   left: 9px;
   width: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-chip);
   background: var(--graphite-line-strong);
 }
 
@@ -150,9 +150,9 @@
   display: grid;
   grid-template-columns: 20px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   min-height: 56px;
-  padding: 8px 0;
+  padding: var(--space-2) 0;
 }
 
 .graphite-app .sd-row + .sd-row {
@@ -174,7 +174,7 @@
 
 .graphite-app .sd-row.is-target .sd-node { border-color: var(--graphite-profit); }
 .graphite-app .sd-row.is-stop .sd-node { border-color: var(--graphite-loss); }
-.graphite-app .sd-row.is-entry .sd-node { border-color: var(--graphite-soft); border-radius: 6px; }
+.graphite-app .sd-row.is-entry .sd-node { border-color: var(--graphite-soft); border-radius: var(--radius-chip); }
 .graphite-app .sd-row.is-target.is-done .sd-node { background: var(--graphite-profit); }
 .graphite-app .sd-row.is-stop.is-done .sd-node { background: var(--graphite-loss); }
 
@@ -187,9 +187,9 @@
 
 .graphite-app .sd-row.is-now {
   min-height: 48px;
-  margin: 0 -10px;
-  padding-inline: 10px;
-  border-radius: 12px;
+  margin: 0 calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-card);
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -200,37 +200,37 @@
 
 .graphite-app .sd-row-label {
   display: grid;
-  gap: 2px;
+  gap: var(--space-0);
   min-width: 0;
 }
 
 .graphite-app .sd-row-label strong {
   color: var(--graphite-ink);
-  font-size: 14px;
+  font-size: var(--font-13);
   font-weight: 650;
 }
 
 .graphite-app .sd-row-label span {
   color: var(--graphite-muted);
-  font-size: 12px;
+  font-size: var(--font-12);
   font-variant-numeric: tabular-nums;
 }
 
 .graphite-app .sd-row-value {
   display: grid;
   justify-items: end;
-  gap: 2px;
+  gap: var(--space-0);
   font-variant-numeric: tabular-nums;
 }
 
 .graphite-app .sd-row-value b {
   color: var(--graphite-ink);
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 650;
 }
 
 .graphite-app .sd-row-value span {
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 600;
 }
 
@@ -241,16 +241,16 @@
 .graphite-app .sd-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
   margin: 0;
 }
 
 .graphite-app .sd-facts > div {
   display: grid;
-  gap: 4px;
-  padding: 12px 14px;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-3);
   border: 1px solid var(--graphite-line);
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   background: var(--graphite-panel);
 }
 
@@ -260,7 +260,7 @@
 
 .graphite-app .sd-facts dt {
   color: var(--graphite-muted);
-  font-size: 11px;
+  font-size: var(--font-11);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -268,40 +268,40 @@
 
 .graphite-app .sd-facts dd {
   display: grid;
-  gap: 2px;
+  gap: var(--space-0);
   margin: 0;
   color: var(--graphite-ink);
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
 .graphite-app .sd-facts dd small {
   color: var(--graphite-muted);
-  font-size: 12px;
+  font-size: var(--font-12);
   font-weight: 500;
 }
 
 .graphite-app .sd-note {
   display: grid;
-  gap: 10px;
-  padding: 16px;
+  gap: var(--space-2);
+  padding: var(--space-4);
   border: 1px solid var(--graphite-line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--graphite-panel);
 }
 
 .graphite-app .sd-note p {
   margin: 0;
   color: var(--graphite-soft);
-  font-size: 15px;
-  line-height: 1.65;
+  font-size: var(--font-15);
+  line-height: var(--leading-body);
 }
 
 .graphite-app .sd-note .sd-invalidation {
-  padding-top: 10px;
+  padding-top: var(--space-2);
   border-top: 1px solid var(--graphite-line);
-  font-size: 13px;
+  font-size: var(--font-13);
 }
 
 .graphite-app .sd-note .sd-invalidation strong {
@@ -314,20 +314,20 @@
   bottom: 0;
   z-index: 5;
   display: grid;
-  gap: 8px;
-  margin: 0 -14px;
-  padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  gap: var(--space-2);
+  margin: 0 calc(-1 * var(--space-3));
+  padding: var(--space-3) var(--space-3) calc(var(--space-3) + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--tm-bg, #000) 30%);
 }
 
 .graphite-app .sd-actions button {
   min-height: 52px;
   border: 0;
-  border-radius: 14px;
+  border-radius: var(--radius-card);
   color: var(--graphite-on-accent);
   background: var(--graphite-teal);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--font-15);
   font-weight: 700;
   cursor: pointer;
   transition: transform 120ms ease, opacity 120ms ease;
@@ -339,7 +339,7 @@
 .graphite-app .sd-actions .graphite-action-error {
   margin: 0;
   color: var(--graphite-loss);
-  font-size: 13px;
+  font-size: var(--font-13);
   text-align: center;
 }
 
@@ -353,7 +353,7 @@
 }
 
 .graphite-app .market-pair-row .market-pair-quote {
-  margin-left: 1px;
+  margin-left: var(--space-0);
   color: var(--graphite-muted);
   font-style: normal;
   font-weight: 500;

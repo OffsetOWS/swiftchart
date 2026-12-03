@@ -1,5 +1,17 @@
 # Sentinel release readiness
 
+## Research interface validation — 3 December 2026
+
+The research implementation and its data/decision boundaries are documented in [research.md](research.md). The final local candidate passes the complete stage-one backend/execution-bot/agent gate (624 tests), all 84 frontend tests and the production frontend build. No strategy, Forex, audited tracking or execution-engine source changes were made in this research pass.
+
+Live CoinGecko overview data, exact-match cached enrichment, device-saved personal watchlists, safe public analysis links, keyboard research tabs and grouped qualification were checked locally. The synthetic development scenarios use actual existing detector outputs and are excluded from the production bundle. A private replay of five captured CoinGecko assets across ten timeframe assessments produced zero approved spot-long opportunities; it is not represented as a live qualified trading example.
+
+Live admission remains disabled. Production sign-in/subscription smoke tests and a protected live qualified assessment remain environment-specific checks. No production deployment or production approval is claimed. The disable/rollback procedure remains below and is also summarized in the research document.
+
+
+
+## Earlier validation record
+
 Status: **local implementation and initial live investigation; not ready for production**.
 
 The completed redesign is preserved on the integration branch. No production API, database, bot, frontend alias, deployment environment or public repository was changed.
@@ -15,7 +27,7 @@ The completed redesign is preserved on the integration branch. No production API
 
 ## Required before release
 
-1. Expand/validate discovery coverage and calibrate the provisional policy, including candle context and independently meaningful security/concentration checks. Establish qualifying live examples without forcing a count.
+1. Validate full active CoinGecko Solana catalog discovery, 50-mint pool batches, missing-data records and plan-appropriate budgets in the intended runtime. The 3 December local implementation replaces the initial pool sample; it is not deployment approval. Calibrate the provisional policy, including candle context and independently meaningful security/concentration checks. Establish qualifying live examples without forcing a count.
 2. Observe multiple real discovery cycles over time. Verify promotion/demotion, sustained liquidity/volume, stale handling, request consumption and runtime reliability. One snapshot is insufficient.
 3. Exercise existing strategy outputs on genuinely qualified live/historical spot data, including invalidation, entry, stops, targets, RR and no unsupported shorts. No profitability improvement is established.
 4. Verify production backend revision, deploy target and runtime environment. Verify Sentinel database path/permissions, first-install schema, backups, persisted budget/history behavior and restart/multi-process coordination against the intended deployment topology.

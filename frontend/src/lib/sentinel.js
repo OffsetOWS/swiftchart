@@ -18,7 +18,7 @@ export function filterSentinelAssets(assets, { query = "", category = "QUALIFIED
 
 export function sentinelNumber(value, currency = false) {
   if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "—";
-  return new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat("en-US", {
     ...(currency ? { style: "currency", currency: "USD" } : {}),
     notation: Number(value) >= 1000 ? "compact" : "standard",
     maximumFractionDigits: currency && Number(value) < 1 ? 8 : 2,
@@ -44,7 +44,7 @@ export function sentinelPrice(value) {
   if (value === null || value === undefined || value === "" || !Number.isFinite(Number(value))) return "—";
   const amount = Number(value);
   const precision = amount > 0 && amount < 1 ? { minimumSignificantDigits: 2, maximumSignificantDigits: 4 } : { maximumFractionDigits: 2 };
-  return new Intl.NumberFormat(undefined, { style: "currency", currency: "USD", ...precision }).format(amount);
+  return new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", ...precision }).format(amount);
 }
 
 export function sentinelChange(value) {

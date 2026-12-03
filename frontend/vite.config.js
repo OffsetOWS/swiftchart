@@ -1,7 +1,11 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 import mdx from "@mdx-js/rollup";
-import { readFileSync } from "node:fs";
+import { readFileSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+
+const frontendRoot = fileURLToPath(new URL(".", import.meta.url));
 
 const releaseSha = process.env.SWIFTCHART_RELEASE_SHA
   || process.env.VERCEL_GIT_COMMIT_SHA
@@ -37,6 +41,11 @@ function oryVerificationFile() {
 
 export default defineConfig({
   plugins: [mdx(), react(), releaseManifest(), oryVerificationFile()],
+  server: {
+    fs: {
+      allow: [resolve(frontendRoot, ".."), realpathSync(resolve(frontendRoot, "node_modules"))],
+    },
+  },
   build: {
     rollupOptions: {
       output: {

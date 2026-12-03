@@ -1,13 +1,13 @@
 .forex-page {
   display: grid;
-  gap: 18px;
+  gap: var(--space-4);
 }
 
 .forex-hero {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 20px;
+  gap: var(--space-4);
   min-height: 220px;
   background:
     radial-gradient(circle at 82% 18%, rgba(111, 208, 212, 0.18), transparent 28%),
@@ -21,17 +21,17 @@
 .forex-scan-button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   white-space: nowrap;
 }
 
 .forex-empty-state {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 16px;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
   border: 1px solid rgba(128, 99, 21, 0.35);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   color: var(--amber);
   background: rgba(128, 99, 21, 0.08);
 }
@@ -45,12 +45,12 @@
 .forex-overview-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .forex-overview-card {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 150px;
 }
 
@@ -62,40 +62,40 @@
 .forex-level-grid span,
 .forex-score-row span {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--font-11);
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
 
 .forex-overview-card b {
   font-family: var(--sans);
-  font-size: 22px;
+  font-size: var(--font-20);
 }
 
 .forex-overview-card small,
 .forex-pair-list small {
   color: var(--muted);
-  line-height: 1.5;
+  line-height: var(--leading-body);
 }
 
 .forex-supported,
 .forex-signals-section {
   display: grid;
-  gap: 16px;
+  gap: var(--space-4);
 }
 
 .forex-pair-list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .forex-pair-list > span {
   display: grid;
-  gap: 5px;
-  padding: 14px;
+  gap: var(--space-1);
+  padding: var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--radius-card);
   background: var(--glass);
   font-weight: 800;
 }
@@ -103,15 +103,15 @@
 .forex-signal-list {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--space-3);
 }
 
 .forex-signal-card {
   display: grid;
-  gap: 14px;
-  padding: 18px;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--line);
-  border-radius: 26px;
+  border-radius: var(--radius-card);
   background:
     linear-gradient(145deg, rgba(255,255,255,0.08), rgba(255,255,255,0.02)),
     var(--paper);
@@ -136,12 +136,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: var(--space-3);
 }
 
 .forex-direction {
-  padding: 8px 12px;
-  border-radius: 999px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-pill);
   border: 1px solid var(--line);
 }
 
@@ -168,10 +168,10 @@
 .forex-bias-strip {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   color: var(--cyan);
   background: var(--glass);
 }
@@ -179,20 +179,20 @@
 .forex-level-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
+  gap: var(--space-2);
 }
 
 .forex-level-grid div {
   display: grid;
-  gap: 5px;
-  padding: 10px;
+  gap: var(--space-1);
+  padding: var(--space-2);
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   background: rgba(255,255,255,0.035);
 }
 
 .forex-level-grid b {
-  font-size: 13px;
+  font-size: var(--font-13);
 }
 
 @media (max-width: 980px) {
@@ -219,17 +219,17 @@
   }
 
   .forex-page {
-    padding-bottom: 86px;
+    padding-bottom: var(--space-8);
   }
 }
-.forex-limit-opportunities { margin-top: 22px; }
-.forex-limit-opportunities .graphite-section-head em { color: #e7b84b; font-style: normal; font-size: 12px; }
-.forex-limit-grid { display: grid; gap: 12px; margin-top: 12px; }
-.forex-limit-grid article { border: 1px solid rgba(231,184,75,.28); border-radius: 16px; padding: 16px; background: rgba(231,184,75,.05); }
-.forex-limit-grid header { display: flex; justify-content: space-between; gap: 12px; }
+.forex-limit-opportunities { margin-top: var(--space-6); }
+.forex-limit-opportunities .graphite-section-head em { color: #e7b84b; font-style: normal; font-size: var(--font-12); }
+.forex-limit-grid { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.forex-limit-grid article { border: 1px solid rgba(231,184,75,.28); border-radius: var(--radius-card); padding: var(--space-4); background: rgba(231,184,75,.05); }
+.forex-limit-grid header { display: flex; justify-content: space-between; gap: var(--space-3); }
 .forex-limit-grid header span { color: #e7b84b; font-weight: 700; }
-.forex-limit-grid dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 16px; }
-.forex-limit-grid dl div { display: flex; justify-content: space-between; gap: 8px; }
+.forex-limit-grid dl { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--space-2) var(--space-4); }
+.forex-limit-grid dl div { display: flex; justify-content: space-between; gap: var(--space-2); }
 .forex-limit-grid dt { color: var(--muted); }
 .forex-limit-grid dd { margin: 0; text-align: right; }
 .forex-limit-context { color: #9db9ff; }

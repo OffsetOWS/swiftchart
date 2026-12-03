@@ -1,4 +1,4 @@
-"""Bounded live provider experiment. Writes raw evidence only outside the repository."""
+"""Full active Solana catalog experiment. Writes evidence only outside the repository."""
 from __future__ import annotations
 
 import argparse
@@ -23,7 +23,7 @@ async def investigate(args):
     output.mkdir(mode=0o700, parents=True, exist_ok=True)
     output.chmod(0o700)
     settings = SentinelSettings(_env_file=args.env_file, sentinel_enabled=True, sentinel_admission_enabled=False,
-        sentinel_database=str(output/'sentinel.db'), sentinel_pages_per_sort=args.pages)
+        sentinel_database=str(output/'sentinel.db'))
     if not settings.coingecko_api_key.get_secret_value():
         raise SystemExit('Configure COINGECKO_API_KEY in the private environment file.')
     service = SentinelService(settings, SentinelStore(settings.sentinel_database))
@@ -48,7 +48,7 @@ async def investigate(args):
         'asset_states':snapshot['counts'], 'rejection_reasons':dict(Counter(reason for asset in assets for reason in asset['qualification_reasons'])),
         'metrics_accepted_examples':[{key:asset.get(key) for key in ('symbol','mint','pool_address','candidate_tier','state','qualification_reasons')} for asset in assets if asset.get('candidate_tier') in ('ESTABLISHED','EMERGING')][:5],
         'rejected_examples':[{key:asset.get(key) for key in ('symbol','mint','pool_address','state','qualification_reasons')} for asset in assets if asset['state']=='EXCLUDED'][:5],
-        'limitations':['Bounded pool rankings are not the whole Solana market.','Thresholds remain provisional.','A single experiment cannot establish sustained liquidity, stability, or performance.','Automatic admission remains disabled.'],
+        'limitations':['Catalog coverage is limited to active CoinGecko Solana listings; not every onchain token.','Pool data availability and rotating candle checks are separate from catalog coverage.','Thresholds remain provisional.','A single experiment cannot establish sustained liquidity, stability, or performance.','Automatic admission remains disabled.'],
     }
     for name, value in [('snapshot.json',snapshot),('experiment.json',report)]:
         path = output/name
@@ -61,5 +61,4 @@ if __name__ == '__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--env-file',required=True)
     parser.add_argument('--output',required=True)
-    parser.add_argument('--pages',type=int,default=3)
     asyncio.run(investigate(parser.parse_args()))

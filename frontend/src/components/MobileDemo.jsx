@@ -966,7 +966,7 @@ function ScanScreen({
           <strong className="graphite-results-status">{scanState === "scanning" || cryptoLoading ? "scanning…" : scanState === "error" ? "rescan failed" : `${visibleSignals.length} live`}</strong>
         </div>
         <div className="market-pair-list compact">
-          {visibleSignals.map((signal) => <MarketSignalRow key={`${signal.symbol}-scan`} signal={signal} onSelect={onSelect} />)}
+          {visibleSignals.map((signal, index) => <MarketSignalRow key={`${signal.rawIdea?.id ?? signal.symbol}-scan-${index}`} signal={signal} onSelect={onSelect} />)}
           {visibleSignals.length === 0 ? <p className="graphite-no-results">{appliedCoinQuery ? `No live setup on ${appliedCoinQuery.toUpperCase()} right now.` : "Nothing passed the filters on the last scan."}</p> : null}
         </div>
       </section>
@@ -1891,7 +1891,7 @@ export default function MobileDemo({
           <main className="graphite-content">
             {tab === "home" ? <HomeScreen activeSignals={activeSignals} onSelect={setSelectedSignal} onViewAll={() => selectTab("scan")} market={activeMarket} scanMeta={scanMeta} btc={btcMarket} loading={initialConfigLoading} forexSignals={forexSignals} forexOverview={forexOverview} forexStrength={forexStrength} onViewStrength={() => onNavigate?.("/app/forex/currency-strength")} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
             {tab === "scan" ? <ScanScreen signals={signals} onSelect={setSelectedSignal} market={activeMarket} forexSignals={forexSignals} onCryptoScan={onRefreshCrypto} onForexScan={scanForexNow} cryptoLoading={initialConfigLoading} scanningForex={forexScanLoading} forexScanResult={forexScanResult} forexFeedState={forexFeedState} forexScanError={forexScanError} onRetryForex={() => setForexReloadVersion((value) => value + 1)} tradingPreferences={preferences.trading} forexPairs={forexPairs} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
-            {tab === "sentinel" ? <SentinelScreen light={preferences.appearance.theme === "light"} onNavigate={onNavigate} /> : null}
+            {tab === "sentinel" ? <SentinelScreen light={preferences.appearance.theme === "light"} userId={auth.user?.id} onNavigate={onNavigate} /> : null}
             {tab === "history" ? <HistoryScreen market={activeMarket} paperTrades={paperTrades} outcomes={recentOutcomes} onSelect={openHistoryTrade} /> : null}
             {tab === "account" && accountView === "main" ? (
               <AccountScreen

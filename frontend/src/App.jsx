@@ -14,8 +14,10 @@ import { FOREX_ENABLED } from "./lib/markets.js";
 import { getActiveCryptoTrades, getCandles, getTopIdeas, getTradeHistory, refreshTopIdeasCache } from "./lib/api.js";
 import { summariseBtcCandles } from "./lib/btcMarket.js";
 import { normalizeOutcomes } from "./lib/homeSummary.js";
+import "./styles/tokens.css";
 import "./styles/global.css";
 import "./styles/terminal.css";
+import "./styles/appChrome.css";
 
 function appTabFromPath(pathname) {
   const match = String(pathname || "").match(/^\/app\/(home|scan|sentinel|history|account|notifications)$/i);

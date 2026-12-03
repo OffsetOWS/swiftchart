@@ -1,5 +1,11 @@
 # CoinGecko provider investigation
 
+## Full catalog discovery update — 3 December 2026
+
+The initial ranked-pool experiment below was a sample, not the required production discovery universe. The owner's requested scope is now all active CoinGecko-listed Solana coins. [Coins List](https://docs.coingecko.com/reference/coins-list) returns the complete active coin index with platform contracts in one response when `include_platform=true`. [Token market batches](https://docs.coingecko.com/reference/tokens-data-contract-addresses) accept up to 50 mints and `include=top_pools`. Requested mints are checked as both base and quote tokens; missing token data is explicitly recorded. Native SOL uses its canonical wrapped mint for pool data.
+
+The active catalog was verified live, including `pump-fun` under its Solana mint. An isolated quota read verified that the broader batch schedule fits the current key's allowance. Credentials, quota responses, provider cache, catalog evidence and database remain owner-only outside Git. Search now uses the full local catalog index, independently of public qualification filters. This change does not enable admission or alter qualification thresholds. Historical sample measurements below remain historical and must not be described as the expanded scanner's current coverage.
+
 Documentation checked on 2 December 2026. Authenticated responses were subsequently verified; see [actual experiment results](qualification-results.md). Documentation observations below are distinct from those live measurements.
 
 ## Documented interface

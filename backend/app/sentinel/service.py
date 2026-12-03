@@ -5,9 +5,11 @@ import logging
 import time
 
 from app.sentinel.config import get_sentinel_settings
+from app.sentinel.catalog import catalog_market_assets
 from app.sentinel.provider import CoinGeckoClient, ProviderUnavailable
-from app.sentinel.qualification import assets_from_pools, final_qualification, metric_tier, number, timestamp, validated_candles
+from app.sentinel.qualification import final_qualification, meets_volume_floor, metric_tier, number, validated_candles, volume_floor_reason
 from app.sentinel.store import SentinelStore
+from app.sentinel.stablecoins import is_usd_stablecoin
 
 logger = logging.getLogger(__name__)
 
@@ -39,8 +41,15 @@ def analyze_spot(asset, frames):
             if str(idea.direction).lower() != 'long' or idea.strategy_decision != 'TRADE' or idea.entry_status != 'READY':
                 continue
             opportunities.append(idea.model_dump(mode='json'))
-        output.append({'timeframe':timeframe, 'direction':result.higher_timeframe_bias, 'market_regime':result.market_condition,
-            'reason':result.no_trade_reason, 'opportunities':opportunities})
+        row = {'timeframe':timeframe, 'direction':result.higher_timeframe_bias, 'market_regime':result.market_condition,
+            'reason':result.no_trade_reason, 'opportunities':opportunities}
+        # Interpretation cannot change the decisions above, even if it fails.
+        try:
+            from app.sentinel.research import analysis_record
+            row['research'] = analysis_record(result, asset, timeframe, dataframes[timeframe])
+        except Exception:
+            logger.warning('Sentinel research evidence unavailable; strategy decisions preserved.')
+        output.append(row)
     return output
 
 
@@ -48,37 +57,86 @@ class SentinelService:
     def __init__(self, settings=None, store=None):
         self.settings = settings or get_sentinel_settings()
         self.store = store or SentinelStore(self.settings.sentinel_database)
+        self.usd_stablecoin_ids = self.store.stablecoin_ids()
         self.task = None
         self.worker = None
         self.error = None
 
     async def snapshot(self):
+        self.usd_stablecoin_ids.update(await asyncio.to_thread(self.store.stablecoin_ids))
         result = await asyncio.to_thread(self.store.snapshot)
+        result['assets'] = [asset for asset in result['assets'] if not is_usd_stablecoin(asset,self.usd_stablecoin_ids)]
+        self.apply_public_policy(result['assets'])
+        result.update(enabled=True, admission_enabled=self.settings.sentinel_admission_enabled, provisional_policy=True,
+            refreshing=bool(self.task and not self.task.done()), error=self.error,
+            counts=dict(Counter(a['state'] for a in result['assets'])), attribution='Data by CoinGecko API',
+            data_stale=bool(result['assets']) and all(a['stale'] for a in result['assets']))
+        return result
+
+    def apply_public_policy(self, assets):
         now = time.time()
-        for asset in result['assets']:
+        for asset in assets:
             asset['stale'] = now-asset['fetched_at'] > self.settings.sentinel_stale_seconds
             if asset['stale']:
                 asset['qualified'] = False
                 asset['analysis'] = []
                 asset['state'] = 'EXCLUDED'
                 asset['qualification_reasons'] = ['Market data is stale; automatic scanning is suspended.']
-        result.update(enabled=True, admission_enabled=self.settings.sentinel_admission_enabled, provisional_policy=True,
-            refreshing=bool(self.task and not self.task.done()), error=self.error,
-            counts=dict(Counter(a['state'] for a in result['assets'])), attribution='Data by CoinGecko API')
+            elif not meets_volume_floor(asset, self.settings.sentinel_min_volume_usd):
+                asset.update(qualified=False, analysis=[], state='EXCLUDED', qualification_reasons=[volume_floor_reason(self.settings)])
+
+    async def search(self, query):
+        self.usd_stablecoin_ids.update(await asyncio.to_thread(self.store.stablecoin_ids))
+        result = await asyncio.to_thread(self.store.search, query, 50, self.settings.sentinel_min_volume_usd, self.usd_stablecoin_ids)
+        self.apply_public_policy(result['assets'])
+        result.update(refreshing=bool(self.task and not self.task.done()), error=self.error)
         return result
 
+    async def asset(self, mint):
+        self.usd_stablecoin_ids.update(await asyncio.to_thread(self.store.stablecoin_ids))
+        asset = await asyncio.to_thread(self.store.asset, mint)
+        if asset:
+            if is_usd_stablecoin(asset,self.usd_stablecoin_ids) or not meets_volume_floor(asset, self.settings.sentinel_min_volume_usd):
+                return None
+            self.apply_public_policy([asset])
+            if not asset.get('market_research'):
+                metadata = await asyncio.to_thread(self.store.research_metadata, asset)
+                if metadata:
+                    asset['market_research'] = metadata
+        return asset
+
     async def refresh(self):
-        lease = await asyncio.to_thread(self.store.acquire, self.settings.sentinel_interval_seconds)
+        lease = await asyncio.to_thread(self.store.acquire, self.settings.sentinel_interval_seconds, 'coingecko_active_solana_catalog')
         if not lease:
             return
         client = CoinGeckoClient(self.settings, self.store)
         self.error = None
         try:
-            pools, included, pages = await client.discover()
+            if hasattr(client,'usd_stablecoin_ids'):
+                try:
+                    self.usd_stablecoin_ids.update(await client.usd_stablecoin_ids())
+                except ProviderUnavailable:
+                    logger.warning('Stablecoin classification refresh unavailable; verified exclusions retained.')
+            catalog = await client.catalog()
+            catalog = [entry for entry in catalog if not is_usd_stablecoin(entry,self.usd_stablecoin_ids)]
+            await asyncio.to_thread(self.store.replace_catalog, catalog)
+            previous_assets = {a['mint']:a for a in (await asyncio.to_thread(self.store.snapshot))['assets']}
+            assets, pool_addresses = [], set()
+            for offset in range(0, len(catalog), 50):
+                batch = catalog[offset:offset+50]
+                tokens, included = await client.token_markets(batch)
+                checked_at = time.time()
+                markets = catalog_market_assets(batch, tokens, included, checked_at)
+                for asset in markets:
+                    asset['technical_checked_at'] = previous_assets.get(asset['mint'], {}).get('technical_checked_at', 0)
+                    if asset['pool_address']:
+                        pool_addresses.add(asset['pool_address'])
+                assets.extend(markets)
             now = time.time()
-            assets = assets_from_pools(pools, included, now)
             metrics_passed, checked = Counter(), 0
-            for asset in sorted(assets, key=lambda a:a['volume_24h_usd'] or 0, reverse=True):
+            # Older unassessed candidates get the next candle slots; a fixed
+            # top-volume prefix must not permanently starve the rest of the catalog.
+            for asset in sorted(assets, key=lambda a:(a['technical_checked_at'], -(a['volume_24h_usd'] or 0))):
                 tier, issues = metric_tier(asset, self.settings)
                 asset['candidate_tier'] = tier
                 recent = await asyncio.to_thread(self.store.previous_observation, asset['pool_address'], now)
@@ -99,6 +157,7 @@ class SentinelService:
                     asset['qualification_reasons'] = ['Candle qualification is queued within the request budget.']
                     continue
                 checked += 1
+                asset['technical_checked_at'] = now
                 try:
                     metadata = await client.token_info(asset['pool_address'])
                     info = next((t.get('attributes', {}) for t in metadata.get('data', []) if t.get('attributes', {}).get('address') == asset['mint']), {})
@@ -128,8 +187,11 @@ class SentinelService:
                     except Exception:
                         asset.update(qualified=False, state='WATCHLIST', analysis=[], qualification_reasons=['Technical analysis is temporarily unavailable.'])
                         logger.warning('Sentinel strategy evaluation failed; asset removed from automatic scans.')
-            result = {'assets':assets, 'updated_at':datetime.now(UTC).isoformat(), 'discovered_pools':len(pools), 'discovered_assets':len(assets),
-                'coverage':{'partial':True, 'pages':pages, 'sorts':['liquidity','volume'], 'note':'Bounded discovery sample; not all Solana assets.'},
+            result = {'assets':assets, 'updated_at':datetime.now(UTC).isoformat(), 'discovered_pools':len(pool_addresses), 'discovered_assets':len(assets),
+                'coverage':{'partial':False, 'source':'coingecko_active_solana_catalog', 'catalog_tokens':len(catalog),
+                    'market_tokens_checked':len(assets), 'market_data_unavailable':sum(a['discovery_status'] != 'available' for a in assets),
+                    'technical_checks_partial':sum(metrics_passed[tier] for tier in ('ESTABLISHED','EMERGING')) > checked,
+                    'note':'Eligible non-USD-stablecoin CoinGecko Solana mints checked; onchain data availability and technical eligibility are separate.'},
                 'metrics_passed_by_candidate_tier':dict(metrics_passed), 'candle_assets_checked':checked, 'provider_requests':client.requests}
             await asyncio.to_thread(self.store.save, result)
         except ProviderUnavailable as exc:
