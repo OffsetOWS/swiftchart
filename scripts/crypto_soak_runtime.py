@@ -9,6 +9,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import resource
 import signal
 import socket
 import sqlite3
@@ -50,15 +51,19 @@ import httpx
 from urllib.parse import urlparse
 _original_http_request = httpx.Client.request
 _original_async_http_request = httpx.AsyncClient.request
+sentinel_capture = None
 
 
 def http_request(self, method, url, *args, **kwargs):
-    local_only((urlparse(str(url)).hostname, 0))
+    local_only((urlparse(str(self.base_url.join(str(url)))).hostname, 0))
     return _original_http_request(self, method, url, *args, **kwargs)
 
 
 async def async_http_request(self, method, url, *args, **kwargs):
-    local_only((urlparse(str(url)).hostname, 0))
+    host = urlparse(str(self.base_url.join(str(url)))).hostname
+    if not (sentinel_capture is not None and self._transport is sentinel_capture.transport
+            and host == 'pro-api.coingecko.com'):
+        local_only((host, 0))
     return await _original_async_http_request(self, method, url, *args, **kwargs)
 
 
@@ -111,6 +116,7 @@ def measured_connect(*args, **kwargs):
 
 sqlite3.connect = measured_connect
 import pandas as pd
+from app.services.candle_provenance import prepare_candle_provenance
 
 
 class StoredExchange:
@@ -131,7 +137,9 @@ class StoredExchange:
                 else:
                     records.append({**bar, 'timestamp': pd.to_datetime(bar['timestamp'], utc=True), 'complete': True})
             df = pd.DataFrame(records).sort_values('timestamp').drop_duplicates('timestamp')
-            df.attrs.update(requested_at=data.get('requested_end'), fetched_at=data.get('fetched_at'), timeframe='4h', source_snapshot='stored-offline-candles')
+            df.attrs.update(requested_at=data.get('requested_end'), fetched_at=data.get('fetched_at'), timeframe='4h',
+                source_snapshot={'provider':'hyperliquid', 'capture':'stored-offline-candles', 'candles':raw})
+            prepare_candle_provenance(df)
             self.frames[data.get('symbol', path.stem.rsplit('_', 1)[0])] = df
         if len(self.frames) < 45:
             raise ValueError('Soak requires at least 45 stored crypto markets')
@@ -154,7 +162,7 @@ class StoredExchange:
             else:
                 raise ValueError('Stored fixture does not contain requested timeframe')
         result = df.tail(limit).copy()
-        result.attrs.update(timeframe=timeframe, source_snapshot='stored-offline-candles')
+        result.attrs.update(timeframe=timeframe)
         return result
 
 
@@ -165,6 +173,32 @@ from app.services import tracking_funding
 from app import main
 factory.get_exchange = lambda _: exchange
 market_data.get_exchange = lambda _: exchange
+
+if os.environ.get('SOAK_SENTINEL_FIXTURES'):
+    from scripts.crypto_soak_sentinel import CapturedCoinGecko
+    from app.sentinel import provider, service as sentinel_service
+    sentinel_capture = CapturedCoinGecko(os.environ['SOAK_SENTINEL_FIXTURES'])
+    original_client_init = provider.CoinGeckoClient.__init__
+
+    def captured_client_init(self, settings, store, transport=None):
+        original_client_init(self, settings, store, transport=sentinel_capture.transport)
+
+    provider.CoinGeckoClient.__init__ = captured_client_init
+    original_refresh = sentinel_service.SentinelService.refresh
+
+    async def captured_refresh(self):
+        await original_refresh(self)
+        snapshot = await self.snapshot()
+        coverage = snapshot.get('coverage', {})
+        with METRIC_LOCK:
+            METRICS['sentinel_error'] = self.error
+            METRICS['sentinel_cycles_completed'] = int(not self.error and bool(coverage)
+                and coverage.get('market_tokens_checked', 0) == coverage.get('catalog_tokens', -1))
+            METRICS['sentinel_catalog_assets'] = coverage.get('catalog_tokens', 0)
+            METRICS['sentinel_asset_mint'] = next((a['mint'] for a in snapshot['assets']
+                if (a.get('volume_24h_usd') or 0) >= self.settings.sentinel_min_volume_usd), None)
+
+    sentinel_service.SentinelService.refresh = captured_refresh
 
 
 class StoredForex:
@@ -244,6 +278,13 @@ async def heartbeat():
                 data['queries'] = sorted((dict(sql=k, **v) for k, v in METRICS['queries'].items()), key=lambda q: q['seconds'], reverse=True)[:12]
                 data['stored_markets'] = len(exchange.frames)
                 data['candle_requests'] = exchange.requests
+                usage = resource.getrusage(resource.RUSAGE_SELF)
+                data['peak_rss_bytes'] = usage.ru_maxrss * (1 if sys.platform == 'darwin' else 1024)
+                data['process_cpu_seconds'] = usage.ru_utime + usage.ru_stime
+                if sentinel_capture is not None:
+                    data['sentinel_capture'] = {'sha256':sentinel_capture.digest,
+                        'responses':len(sentinel_capture.responses), 'requests':sentinel_capture.requests,
+                        'unavailable_requests':sentinel_capture.misses, 'mode':'captured-real-responses'}
                 (OUTPUT / 'runtime.json').write_text(json.dumps(data, indent=2, default=str))
                 last_write = now
         previous = now

@@ -11,6 +11,7 @@ import pandas as pd
 
 from app.exchanges.factory import get_exchange
 from app.config import get_settings
+from app.services.candle_provenance import prepare_candle_provenance
 
 logger = logging.getLogger(__name__)
 
@@ -96,7 +97,7 @@ async def _fetch_candles_with_retries(exchange: str, symbol: str, timeframe: str
                 requested_at = datetime.now(UTC)
                 df = await get_exchange(exchange).get_candles(symbol, timeframe, limit)
                 step = timeframe_duration(timeframe)
-                df = df.copy()
+                df = prepare_candle_provenance(df).copy()
                 df["complete"] = [(value.to_pydatetime() if hasattr(value, "to_pydatetime") else value) + step <= requested_at for value in df["timestamp"]]
                 df.attrs.update(requested_at=requested_at.isoformat(), fetched_at=datetime.now(UTC).isoformat(), timeframe=timeframe)
                 return df
@@ -157,14 +158,14 @@ async def get_candles_cached(exchange: str, symbol: str, timeframe: str, limit: 
     now = monotonic()
     cached = _candle_cache.get(key)
     if cached and now - cached[0] < candle_ttl(normalized_timeframe):
-        return cached[1].copy()
+        return prepare_candle_provenance(cached[1]).copy()
 
     async with _lock(f"candles:{':'.join(map(str, key))}"):
         cached = _candle_cache.get(key)
         now = monotonic()
         if cached and now - cached[0] < candle_ttl(normalized_timeframe):
-            return cached[1].copy()
+            return prepare_candle_provenance(cached[1]).copy()
 
         df = await _fetch_candles_with_retries(normalized_exchange, normalized_symbol, normalized_timeframe, int(limit))
-        _candle_cache[key] = (monotonic(), df.copy())
+        _candle_cache[key] = (monotonic(), prepare_candle_provenance(df).copy())
         return df

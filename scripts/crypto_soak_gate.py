@@ -57,11 +57,17 @@ def validate(report, commit, source_fingerprint, *, now=None):
         raise ValueError('Event-loop stalls or workload errors invalidate the soak')
     required = {'/api/top-ideas', '/api/active-crypto-trades', '/api/trade-history', '/api/trade-stats'}
     successful_endpoints = {p['endpoint'] for p in report.get('api_probes', []) if p.get('ok')}
+    if report.get('sentinel_enabled'):
+        if runtime.get('sentinel_cycles_completed', 0) < 1 or runtime.get('sentinel_catalog_assets', 0) < 1 or runtime.get('sentinel_error'):
+            raise ValueError('Enabled Sentinel must complete captured catalog discovery')
+        if not {'/api/sentinel/universe', '/api/sentinel/search'} <= successful_endpoints or not any(p.startswith('/api/sentinel/assets/') for p in successful_endpoints):
+            raise ValueError('Enabled Sentinel research endpoints must be exercised')
     if not required <= successful_endpoints:
         raise ValueError('Every release API probe must be exercised successfully')
     if report.get('failures') or report.get('api_probe_failures'):
         raise ValueError('API/workload probes must all pass')
-    return {'agent_load': report.get('agent_load'), 'passed': True, 'source_commit': commit, 'source_fingerprint': source_fingerprint,
+    return {'sentinel_enabled':report.get('sentinel_enabled', False), 'sentinel_cycles_completed':runtime.get('sentinel_cycles_completed', 0),
+            'agent_load': report.get('agent_load'), 'passed': True, 'source_commit': commit, 'source_fingerprint': source_fingerprint,
             'elapsed_seconds': report['elapsed_seconds'], 'completed_at': report['completed_at'],
             'health_successes': health['successes'], 'worst_health_seconds': health['worst_seconds'],
             'scans_completed': runtime['scans_completed'], 'lifecycle_completed': runtime['lifecycle_completed']}

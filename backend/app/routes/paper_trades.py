@@ -9,6 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from app.models.schemas import PaperTrade, PaperTradeCreate
 from app.forex.storage import ensure_forex_schema
 from app.services.market_data import get_candles_cached
+from app.services.crypto_work import run_crypto_work
 from app.utils.database import get_connection
 
 router = APIRouter()
@@ -188,21 +189,23 @@ async def _refresh_crypto_paper_trade_outcomes(rows: list[dict]) -> list[dict]:
                 candle_cache[key] = await get_candles_cached(*key, 1000)
             candles = candle_cache[key]
             model = _paper_tracking_row(row)
-            tracked = evaluate_crypto_paper_trade(row, candles)["_tracking_outcome"]
+            tracked = (await run_crypto_work(evaluate_crypto_paper_trade, row, candles))["_tracking_outcome"]
             tracked = await _refine_with_intrabar(model, tracked, model["first_delivered_at"], candle_cache)
-            tracked = apply_time_exit(model, tracked, candles.to_dict("records"))
+            tracked = await run_crypto_work(lambda: apply_time_exit(model, tracked, candles.to_dict("records")))
             tracked = await _cost_outcome(model, tracked, funding_cache)
             outcome = _paper_outcome(row, tracked, candles)
             outcome.pop("_tracking_outcome")
             enriched = {**row, **outcome}
-            with get_connection() as connection:
-                connection.execute("BEGIN IMMEDIATE")
-                current = connection.execute("SELECT * FROM paper_trades WHERE id=?", (row["id"],)).fetchone()
-                if current:
-                    record_correction(connection, "PAPER", row["id"], dict(current), enriched,
-                                      tracked["tracking_evidence"], tracked["outcome_checked_at"])
-                    connection.execute("UPDATE paper_trades SET status=?, result=?, pnl=? WHERE id=?",
-                        (outcome["status"], outcome["result"], outcome["pnl"], row["id"]))
+            def persist():
+                with get_connection() as connection:
+                    connection.execute("BEGIN IMMEDIATE")
+                    current = connection.execute("SELECT * FROM paper_trades WHERE id=?", (row["id"],)).fetchone()
+                    if current:
+                        record_correction(connection, "PAPER", row["id"], dict(current), enriched,
+                                          tracked["tracking_evidence"], tracked["outcome_checked_at"])
+                        connection.execute("UPDATE paper_trades SET status=?, result=?, pnl=? WHERE id=?",
+                            (outcome["status"], outcome["result"], outcome["pnl"], row["id"]))
+            await run_crypto_work(persist)
             refreshed.append(enriched)
         except Exception:
             logger.exception("Crypto paper-trade refresh failed id=%s symbol=%s", row.get("id"), row.get("symbol"))
@@ -280,8 +283,7 @@ async def create_paper_trade(payload: PaperTradeCreate):
     return PaperTrade(**dict(row))
 
 
-@router.get("/paper-trades", response_model=list[PaperTrade])
-async def list_paper_trades(background_tasks: BackgroundTasks, user_id: str | None = Query(default=None)):
+def _list_saved_paper_trades(user_id):
     ensure_forex_schema()
     with get_connection() as connection:
         if user_id:
@@ -292,12 +294,17 @@ async def list_paper_trades(background_tasks: BackgroundTasks, user_id: str | No
         else:
             rows = connection.execute("SELECT * FROM paper_trades ORDER BY taken_at DESC, created_at DESC").fetchall()
         enriched = [_enrich_paper_trade(connection, row) for row in rows]
+    return enriched
+
+
+@router.get("/paper-trades", response_model=list[PaperTrade])
+async def list_paper_trades(background_tasks: BackgroundTasks, user_id: str | None = Query(default=None)):
+    enriched = await run_crypto_work(_list_saved_paper_trades, user_id)
     background_tasks.add_task(_refresh_crypto_paper_trades, enriched)
     return [PaperTrade(**row) for row in enriched]
 
 
-@router.get("/paper-trades/{trade_id}", response_model=PaperTrade)
-async def get_paper_trade(trade_id: int, user_id: str | None = Query(default=None)):
+def _get_saved_paper_trade(trade_id, user_id):
     ensure_forex_schema()
     with get_connection() as connection:
         if user_id:
@@ -310,6 +317,12 @@ async def get_paper_trade(trade_id: int, user_id: str | None = Query(default=Non
         if row is None:
             raise HTTPException(status_code=404, detail="Paper trade not found.")
         enriched = _enrich_paper_trade(connection, row)
+    return enriched
+
+
+@router.get("/paper-trades/{trade_id}", response_model=PaperTrade)
+async def get_paper_trade(trade_id: int, user_id: str | None = Query(default=None)):
+    enriched = await run_crypto_work(_get_saved_paper_trade, trade_id, user_id)
     enriched = (await _refresh_crypto_paper_trades([enriched]))[0]
     return PaperTrade(**enriched)
 

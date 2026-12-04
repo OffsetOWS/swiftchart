@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from app.config import get_settings
+from app.services.crypto_work import run_crypto_work
 from app.forex.config import (
     PROVIDER_TIMEFRAMES,
     ForexPairConfig,
@@ -108,6 +109,19 @@ def _frame_from_rows(rows: list[dict]) -> pd.DataFrame:
     )
 
 
+async def _acquire_storage_lock(lock_key, owner, **kwargs):
+    # A cancelled waiter must not leave a worker-acquired SQLite lease behind.
+    task = asyncio.create_task(run_crypto_work(acquire_market_data_lock, lock_key, owner, **kwargs))
+    try:
+        return await asyncio.shield(task)
+    except asyncio.CancelledError:
+        try:
+            await task
+        finally:
+            await run_crypto_work(release_market_data_lock, lock_key, owner)
+        raise
+
+
 class ForexMarketDataService:
     """Canonical cache-first path for all Forex candle consumers."""
 
@@ -138,11 +152,11 @@ class ForexMarketDataService:
         expected = latest_expected_candle_open(timeframe, current)
         primary = getattr(self.provider, "primary", self.provider)
         preferred_provider = getattr(primary, "name", self.provider.name)
-        cached = latest_forex_candle(
+        cached = await run_crypto_work(latest_forex_candle,
             pair.pair, timeframe, provider=preferred_provider
         )
         if cached and datetime.fromisoformat(cached["candle_open_at"]) >= expected:
-            return _frame_from_rows(list_forex_candles(
+            return _frame_from_rows(await run_crypto_work(list_forex_candles,
                 pair.pair, timeframe, limit=limit, provider=cached["provider"]
             ))
 
@@ -152,7 +166,7 @@ class ForexMarketDataService:
         deadline = asyncio.get_running_loop().time() + settings.forex_data_lock_timeout_seconds
         acquired = False
         while asyncio.get_running_loop().time() < deadline:
-            acquired = acquire_market_data_lock(
+            acquired = await _acquire_storage_lock(
                 lock_key,
                 owner,
                 stale_seconds=settings.forex_data_lock_stale_seconds,
@@ -160,17 +174,17 @@ class ForexMarketDataService:
             if acquired:
                 break
             await asyncio.sleep(0.2)
-            cached = latest_forex_candle(
+            cached = await run_crypto_work(latest_forex_candle,
                 pair.pair, timeframe, provider=preferred_provider
             )
             if cached and datetime.fromisoformat(cached["candle_open_at"]) >= expected:
                 return _frame_from_rows(
-                    list_forex_candles(
+                    await run_crypto_work(list_forex_candles,
                         pair.pair, timeframe, limit=limit, provider=cached["provider"]
                     )
                 )
         if not acquired:
-            cached_rows = list_forex_candles(
+            cached_rows = await run_crypto_work(list_forex_candles,
                 pair.pair,
                 timeframe,
                 limit=limit,
@@ -182,12 +196,12 @@ class ForexMarketDataService:
             raise TimeoutError(f"Forex market-data synchronization timed out for {pair.pair} {timeframe}")
 
         try:
-            cached = latest_forex_candle(
+            cached = await run_crypto_work(latest_forex_candle,
                 pair.pair, timeframe, provider=preferred_provider
             )
             if cached and datetime.fromisoformat(cached["candle_open_at"]) >= expected:
                 return _frame_from_rows(
-                    list_forex_candles(
+                    await run_crypto_work(list_forex_candles,
                         pair.pair, timeframe, limit=limit, provider=cached["provider"]
                     )
                 )
@@ -233,7 +247,7 @@ class ForexMarketDataService:
                         "fetched_at": fetched_at,
                     }
                 )
-            upsert_forex_candles(rows)
+            await run_crypto_work(upsert_forex_candles, rows)
             logger.info(
                 "Forex candle sync provider=%s symbol=%s timeframe=%s fetched=%s expected=%s",
                 source_provider,
@@ -242,11 +256,11 @@ class ForexMarketDataService:
                 len(rows),
                 expected.isoformat(),
             )
-            return _frame_from_rows(list_forex_candles(
+            return _frame_from_rows(await run_crypto_work(list_forex_candles,
                 pair.pair, timeframe, limit=limit, provider=source_provider
             ))
         finally:
-            release_market_data_lock(lock_key, owner)
+            await run_crypto_work(release_market_data_lock, lock_key, owner)
 
     async def live_candle(
         self,

@@ -8,6 +8,7 @@ from app.forex.market_data import ForexMarketDataService, forex_market_is_open
 from app.forex.models import ForexSignalPlan
 from app.forex.providers import ForexDataProvider
 from app.forex.storage import list_signals, update_signal_market_state
+from app.services.crypto_work import run_crypto_work
 
 logger = logging.getLogger(__name__)
 
@@ -57,7 +58,7 @@ async def update_forex_lifecycle(provider: ForexDataProvider | None = None) -> l
     if not forex_market_is_open(checked_at):
         return []
     updated: list[ForexSignalPlan] = []
-    for signal in list_signals(("WAIT_FOR_RETEST", "PENDING_ENTRY", "OPEN", "TP1_HIT_TP2_RUNNING"), limit=200):
+    for signal in await run_crypto_work(list_signals, ("WAIT_FOR_RETEST", "PENDING_ENTRY", "OPEN", "TP1_HIT_TP2_RUNNING"), limit=200):
         pair = SUPPORTED_FOREX_PAIRS.get(signal.symbol)
         if not pair:
             continue
@@ -77,7 +78,7 @@ async def update_forex_lifecycle(provider: ForexDataProvider | None = None) -> l
                 checked_at=checked_at,
             )
             updated.append(
-                update_signal_market_state(
+                await run_crypto_work(update_signal_market_state,
                     signal.id,
                     status=status,
                     price=price,

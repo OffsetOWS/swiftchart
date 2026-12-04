@@ -61,6 +61,12 @@ def run(args):
     env['AGENT_INTERNAL_API_TOKEN'] = token
     if getattr(args, 'agent_forex_fixtures', None):
         env['SOAK_AGENT_FOREX_FIXTURES'] = str(args.agent_forex_fixtures.resolve())
+    sentinel_enabled = bool(getattr(args, 'sentinel_fixtures', None))
+    if sentinel_enabled:
+        env.update(SENTINEL_ENABLED='true', SENTINEL_ADMISSION_ENABLED='false',
+                   SENTINEL_DATABASE=str(output / 'sentinel.private.db'),
+                   COINGECKO_API_KEY='offline-capture-only',
+                   SOAK_SENTINEL_FIXTURES=str(args.sentinel_fixtures.resolve()))
     logs = open(output / 'runtime.private.log', 'w')
     cpu_before = resource.getrusage(resource.RUSAGE_CHILDREN)
     process = subprocess.Popen([sys.executable, str(ROOT / 'scripts/crypto_soak_runtime.py')], cwd=output, env=env, stdout=logs, stderr=logs)
@@ -74,6 +80,7 @@ def run(args):
     agent_pool = ThreadPoolExecutor(max_workers=1)
     agent_future = None
     agent_load = None
+    sentinel_detail_probed = False
     def api_probe(path, timeout):
         t = time.monotonic()
         try:
@@ -121,7 +128,19 @@ def run(args):
             except Exception as e:
                 failures.append({'reason': type(e).__name__, 'at_seconds': t-started})
             if not args.diagnose and t >= next_api_probe:
-                for path in ['/api/top-ideas?exchange=hyperliquid&timeframe=4h', '/api/active-crypto-trades', '/api/trade-history?limit=20']:
+                paths = ['/api/top-ideas?exchange=hyperliquid&timeframe=4h', '/api/active-crypto-trades', '/api/trade-history?limit=20']
+                if sentinel_enabled:
+                    paths.extend(['/api/sentinel/universe', '/api/sentinel/search?q=SOL'])
+                    runtime_path = output / 'runtime.json'
+                    try:
+                        current_runtime = json.loads(runtime_path.read_text())
+                    except (FileNotFoundError, ValueError):
+                        current_runtime = {}
+                    mint = current_runtime.get('sentinel_asset_mint')
+                    if mint and not sentinel_detail_probed:
+                        paths.append('/api/sentinel/assets/' + mint)
+                        sentinel_detail_probed = True
+                for path in paths:
                     pending_probes.append(probe_pool.submit(api_probe, path, args.max_latency))
                 next_api_probe = t + 10
             if not args.diagnose and t >= next_stats_probe:
@@ -172,7 +191,7 @@ def run(args):
     cpu_seconds = cpu_after.ru_utime + cpu_after.ru_stime - cpu_before.ru_utime - cpu_before.ru_stime
     api_failures = [row for row in api_probes if not row['ok']]
     sha = identity[0]
-    report = {'agent_load': agent_load, 'completed_at': datetime.now(UTC).isoformat(), 'source_commit': sha,
+    report = {'sentinel_enabled':sentinel_enabled, 'agent_load': agent_load, 'completed_at': datetime.now(UTC).isoformat(), 'source_commit': sha,
               'release_gate': not args.diagnose, 'requested_seconds': args.seconds, 'elapsed_seconds': elapsed, 'source_fingerprint': identity[1], 'cpu_seconds': cpu_seconds,
               'archive': args.archive, 'outcomes': args.outcomes, 'database_rows': sizes,
               'new_score_evaluations': new_evaluations, 'new_market_snapshots': new_snapshots, 'api_probes': api_probes, 'api_probe_failures': api_failures,
@@ -198,6 +217,7 @@ if __name__ == '__main__':
     p.add_argument('--code-root', type=Path, default=ROOT)
     p.add_argument('--seconds', type=float, default=900)
     p.add_argument('--agent-forex-fixtures', type=Path, help='Private captured production Forex chart responses')
+    p.add_argument('--sentinel-fixtures', type=Path, help='Private CoinGecko capture database; enables Sentinel beta replay with admission off')
     p.add_argument('--agent-questions', type=int, default=0, help='Run concurrent real-agent factual turns against this isolated API')
     p.add_argument('--diagnose', action='store_true', help='Short diagnostic only; never qualifies as a release gate')
     p.add_argument('--archive', choices=['on','off'], default='on')
