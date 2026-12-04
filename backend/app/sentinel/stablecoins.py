@@ -16,4 +16,6 @@ def classified_usd_ids(rows, category):
 
 def is_usd_stablecoin(asset, extra_ids=()):
     identities = {asset.get('coingecko_id'), *(asset.get('coingecko_ids') or [])}
-    return asset.get('mint') in USD_STABLECOIN_MINTS or bool(identities.intersection(USD_STABLECOIN_IDS.union(extra_ids)))
+    return (asset.get('mint') in USD_STABLECOIN_MINTS
+        or not identities.isdisjoint(USD_STABLECOIN_IDS)
+        or not identities.isdisjoint(extra_ids))

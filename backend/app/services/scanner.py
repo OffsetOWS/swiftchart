@@ -42,6 +42,7 @@ _refresh_started_at: dict[tuple[str, str], datetime] = {}
 _refresh_finished_at: dict[tuple[str, str], datetime] = {}
 _refresh_duration_seconds: dict[tuple[str, str], float] = {}
 _scan_offsets: dict[str, int] = {}
+_home_context_cache: dict[str, dict] = {}
 _scan_lock = asyncio.Lock()
 _background_task: asyncio.Task | None = None
 
@@ -242,11 +243,36 @@ async def _bounce_market_context(exchange: str, mode: str, stats: ScanFetchStats
             logger.warning("Bounce market filter context unavailable symbol=%s timeframe=%s error=%s", symbol, timeframe, exc)
             frames[(symbol, timeframe)] = pd.DataFrame()
     await asyncio.gather(*(fetch(symbol, timeframe) for symbol, timeframe in requested))
+    # Presentation only: reuse the completed BTC frames already fetched above.
+    # The strategy's candidate-based global score and market gate stay unchanged.
+    try:
+        _home_context_cache[selected_exchange] = home_context_from_frames(frames)
+    except Exception:
+        _home_context_cache[selected_exchange] = {"source": "BTCUSDT", "available": False, "score": None}
+        logger.warning("Home market context unavailable; strategy context preserved.")
     return build_btc_market_context(
         frames.get(("BTCUSDT", "4h"), pd.DataFrame()),
         frames.get(("BTCUSDT", "1d"), pd.DataFrame()),
         frames.get(("ETHUSDT", "4h")) if str(mode).upper() == "F2" else None,
     )
+
+
+def home_context_from_frames(frames: dict, *, as_of: datetime | None = None) -> dict:
+    now = as_of or datetime.now(UTC)
+    scores = {}
+    for timeframe, seconds in (("4h", 14400), ("1d", 86400)):
+        frame = frames.get(("BTCUSDT", timeframe))
+        if frame is None or len(frame) < 80:
+            continue
+        last = pd.Timestamp(frame["timestamp"].iloc[-1])
+        if pd.isna(last) or last.tzinfo is None or now.timestamp() - (last.timestamp() + seconds) > seconds:
+            continue
+        score = regime_score_from_dataframe(frame)
+        if pd.notna(score) and float("-inf") < score < float("inf"):
+            scores[timeframe] = score
+    return {"source": "BTCUSDT", "available": bool(scores), "timeframes": list(scores),
+            "score": round(sum(scores.values()) / len(scores), 1) if scores else None,
+            "observed_at": now.isoformat()}
 
 
 def btc_regime_from_scores(score_4h: float | None, score_1d: float | None) -> dict:
@@ -532,6 +558,7 @@ async def run_scan(exchange: str = "hyperliquid", timeframe: str = "4h", *, forc
                 "failed_symbols": fetch_stats.failed_symbols or [],
                 "duration_seconds": duration,
                 "global_regime_score": global_score,
+                "home_market_context": _home_context_cache.get("hyperliquid" if selected_exchange == "all" else selected_exchange),
                 "breadth_above_ma_pct": breadth_above_ma_pct,
                 "by_exchange": {
                     current_exchange: {

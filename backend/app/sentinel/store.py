@@ -12,7 +12,12 @@ class SentinelStore:
     def __init__(self, path):
         self.path = Path(path)
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.touch(mode=0o600, exist_ok=True)
+        self.path.chmod(0o600)
         with self.connect() as db:
+            # Readers must not block provider-cache commits while decoding the
+            # full Solana catalog. This is the separate Sentinel database only.
+            db.execute("PRAGMA journal_mode=WAL")
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, expires REAL, payload TEXT);
                 CREATE TABLE IF NOT EXISTS budgets (period TEXT PRIMARY KEY, requests INTEGER NOT NULL);
@@ -100,15 +105,22 @@ class SentinelStore:
 
     def snapshot(self, summary_only=False):
         with self.connect() as db:
+            db.execute('BEGIN')
             row = db.execute("SELECT payload FROM runs ORDER BY id DESC LIMIT 1").fetchone()
-            summary = json.loads(row[0]) if row else {}
             # Public discovery never returns these large research fields. Let
             # SQLite omit them before decoding the whole catalog in Python.
             projection = "json_remove(payload,'$.candles','$.security','$.pool_prices','$.market_research')" if summary_only else 'payload'
-            summary['assets'] = [json.loads(row[0]) for row in db.execute(f"""SELECT {projection} FROM assets
+            rows = db.execute(f"""SELECT {projection} FROM assets
                 WHERE NOT EXISTS (SELECT 1 FROM catalog)
-                   OR mint IN (SELECT mint FROM catalog) ORDER BY mint""")]
-            return summary
+                   OR mint IN (SELECT mint FROM catalog) ORDER BY mint""").fetchall()
+        summary = json.loads(row[0]) if row else {}
+        summary['assets'] = [json.loads(item[0]) for item in rows]
+        return summary
+
+    def technical_schedule(self):
+        """Read refresh scheduling evidence without loading candles/research."""
+        with self.connect() as db:
+            return dict(db.execute("SELECT mint,COALESCE(json_extract(payload,'$.technical_checked_at'),0) FROM assets"))
 
     def history(self, mint):
         with self.connect() as db:

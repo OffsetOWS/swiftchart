@@ -9,7 +9,9 @@ function finiteNumber(value) {
 }
 
 export function regimeFromScanStats(scanStats) {
-  const score = finiteNumber(scanStats?.global_regime_score);
+  const context = scanStats?.home_market_context;
+  const bitcoinScore = context?.available === true && context?.source === "BTCUSDT" ? finiteNumber(context.score) : null;
+  const score = bitcoinScore ?? finiteNumber(scanStats?.global_regime_score);
   const breadth = finiteNumber(scanStats?.breadth_above_ma_pct);
   const hasBreadth = breadth !== null;
   if (score === null) {
@@ -22,12 +24,12 @@ export function regimeFromScanStats(scanStats) {
     };
   }
   const position = Math.min(100, Math.max(0, (score + 100) / 2));
-  const breadthText = hasBreadth ? ` ${Math.round(breadth)}% of markets sit above their trend average.` : "";
+  const breadthText = hasBreadth ? ` ${Math.round(breadth)}% of analyzed markets sit above their trend average.` : "";
   if (score >= 25) {
     return {
       key: "up",
       label: "Trending up",
-      summary: `Buyers are in control. We look for longs on pullbacks instead of chasing.${breadthText}`,
+      summary: `${bitcoinScore !== null ? "Bitcoin’s trend is bullish." : "Buyers are in control."} We look for longs on pullbacks instead of chasing.${breadthText}`,
       position,
       breadth: hasBreadth ? Math.round(breadth) : null,
     };
@@ -36,7 +38,7 @@ export function regimeFromScanStats(scanStats) {
     return {
       key: "down",
       label: "Trending down",
-      summary: `Sellers are in control. We look for shorts into resistance.${breadthText}`,
+      summary: `${bitcoinScore !== null ? "Bitcoin’s trend is bearish." : "Sellers are in control."} We look for shorts into resistance.${breadthText}`,
       position,
       breadth: hasBreadth ? Math.round(breadth) : null,
     };
@@ -44,7 +46,7 @@ export function regimeFromScanStats(scanStats) {
   return {
     key: "range",
     label: "Range-bound",
-    summary: `No side has control. We only take sweeps at the edges, so expect fewer signals.${breadthText}`,
+    summary: `${bitcoinScore !== null ? "Bitcoin is range-bound." : "No side has control."} We only take sweeps at the edges, so expect fewer signals.${breadthText}`,
     position,
     breadth: hasBreadth ? Math.round(breadth) : null,
   };

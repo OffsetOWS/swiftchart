@@ -40,6 +40,18 @@ test("missing or null regime fields stay unknown instead of becoming zero", () =
   assert.equal(regimeFromScanStats({ global_regime_score: 30, breadth_above_ma_pct: null }).breadth, null);
 });
 
+test("Home uses verified Bitcoin context even when the rotating candidate window omits BTC and ETH", () => {
+  const result = regimeFromScanStats({
+    global_regime_score: null,
+    home_market_context: { source: "BTCUSDT", available: true, score: -42 },
+    breadth_above_ma_pct: 0,
+  });
+  assert.equal(result.key, "down");
+  assert.match(result.summary, /Bitcoin/);
+  assert.match(result.summary, /0% of analyzed markets/);
+  assert.equal(regimeFromScanStats({ home_market_context: { source: "BTCUSDT", available: false, score: 0 } }).key, "unknown");
+});
+
 test("older history responses preserve unknown R and prefer before-cost results", () => {
   const rows = normalizeOutcomes([
     { id: 1, result: "LOSS", gross_r_multiple: null, pnl_r_multiple: null },

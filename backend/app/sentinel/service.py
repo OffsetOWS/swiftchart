@@ -106,29 +106,34 @@ class SentinelService:
         return asset
 
     async def refresh(self):
-        lease = await asyncio.to_thread(self.store.acquire, self.settings.sentinel_interval_seconds, 'coingecko_active_solana_catalog')
-        if not lease:
-            return
-        client = CoinGeckoClient(self.settings, self.store)
-        self.error = None
+        lease, client, phase = None, None, 'lease'
         try:
+            lease = await asyncio.to_thread(self.store.acquire, self.settings.sentinel_interval_seconds, 'coingecko_active_solana_catalog')
+            if not lease:
+                return
+            phase = 'provider_initialization'
+            client = CoinGeckoClient(self.settings, self.store)
+            self.error = None
+            phase = 'stablecoin_classification'
             if hasattr(client,'usd_stablecoin_ids'):
                 try:
                     self.usd_stablecoin_ids.update(await client.usd_stablecoin_ids())
                 except ProviderUnavailable:
                     logger.warning('Stablecoin classification refresh unavailable; verified exclusions retained.')
+            phase = 'catalog'
             catalog = await client.catalog()
             catalog = [entry for entry in catalog if not is_usd_stablecoin(entry,self.usd_stablecoin_ids)]
             await asyncio.to_thread(self.store.replace_catalog, catalog)
-            previous_assets = {a['mint']:a for a in (await asyncio.to_thread(self.store.snapshot))['assets']}
+            previous_schedule = await asyncio.to_thread(self.store.technical_schedule)
             assets, pool_addresses = [], set()
             for offset in range(0, len(catalog), 50):
+                phase = 'token_markets'
                 batch = catalog[offset:offset+50]
                 tokens, included = await client.token_markets(batch)
                 checked_at = time.time()
                 markets = catalog_market_assets(batch, tokens, included, checked_at)
                 for asset in markets:
-                    asset['technical_checked_at'] = previous_assets.get(asset['mint'], {}).get('technical_checked_at', 0)
+                    asset['technical_checked_at'] = previous_schedule.get(asset['mint'], 0)
                     if asset['pool_address']:
                         pool_addresses.add(asset['pool_address'])
                 assets.extend(markets)
@@ -137,6 +142,7 @@ class SentinelService:
             # Older unassessed candidates get the next candle slots; a fixed
             # top-volume prefix must not permanently starve the rest of the catalog.
             for asset in sorted(assets, key=lambda a:(a['technical_checked_at'], -(a['volume_24h_usd'] or 0))):
+                phase = 'qualification'
                 tier, issues = metric_tier(asset, self.settings)
                 asset['candidate_tier'] = tier
                 recent = await asyncio.to_thread(self.store.previous_observation, asset['pool_address'], now)
@@ -193,27 +199,49 @@ class SentinelService:
                     'technical_checks_partial':sum(metrics_passed[tier] for tier in ('ESTABLISHED','EMERGING')) > checked,
                     'note':'Eligible non-USD-stablecoin CoinGecko Solana mints checked; onchain data availability and technical eligibility are separate.'},
                 'metrics_passed_by_candidate_tier':dict(metrics_passed), 'candle_assets_checked':checked, 'provider_requests':client.requests}
+            phase = 'snapshot_commit'
             await asyncio.to_thread(self.store.save, result)
         except ProviderUnavailable as exc:
             self.error = str(exc)
-        except Exception:
+        except Exception as exc:
             self.error = 'Sentinel discovery is temporarily unavailable.'
-            logger.warning('Sentinel discovery failed; prior snapshot retained and freshness checks remain active.')
+            logger.warning('Sentinel discovery failed phase=%s error_type=%s; prior snapshot retained and freshness checks remain active.', phase, type(exc).__name__)
         finally:
-            await client.close()
-            await asyncio.to_thread(self.store.release, lease)
+            try:
+                if client is not None:
+                    try:
+                        await client.close()
+                    except Exception as exc:
+                        logger.warning('Sentinel provider cleanup failed error_type=%s.', type(exc).__name__)
+            finally:
+                if lease is not None:
+                    try:
+                        await asyncio.to_thread(self.store.release, lease)
+                    except Exception as exc:
+                        logger.warning('Sentinel lease cleanup failed error_type=%s.', type(exc).__name__)
 
     def trigger(self):
         if not self.task or self.task.done():
             self.task = asyncio.create_task(self.refresh())
 
     async def loop(self):
+        failures = 0
         while True:
             self.trigger()
             # Measure the interval from completion so cooldown cannot skip every
             # other scheduled run when discovery takes longer than a moment.
-            await self.task
-            await asyncio.sleep(self.settings.sentinel_interval_seconds)
+            try:
+                await self.task
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                self.error = 'Sentinel discovery is temporarily unavailable.'
+                logger.warning('Sentinel worker cycle failed error_type=%s; retry remains scheduled.', type(exc).__name__)
+            failures = failures + 1 if self.error else 0
+            delay = self.settings.sentinel_interval_seconds
+            if failures and 'budget' not in self.error.lower():
+                delay = min(delay, 60 * 2 ** min(failures - 1, 6))
+            await asyncio.sleep(delay)
 
 
 _service = None
