@@ -9,7 +9,7 @@ from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
 from app.models.schemas import PaperTrade, PaperTradeCreate
 from app.forex.storage import ensure_forex_schema
 from app.services.market_data import get_candles_cached
-from app.services.crypto_work import run_crypto_work
+from app.services.crypto_work import run_crypto_work, run_api_read
 from app.utils.database import get_connection
 
 router = APIRouter()
@@ -299,7 +299,7 @@ def _list_saved_paper_trades(user_id):
 
 @router.get("/paper-trades", response_model=list[PaperTrade])
 async def list_paper_trades(background_tasks: BackgroundTasks, user_id: str | None = Query(default=None)):
-    enriched = await run_crypto_work(_list_saved_paper_trades, user_id)
+    enriched = await run_api_read(_list_saved_paper_trades, user_id)
     background_tasks.add_task(_refresh_crypto_paper_trades, enriched)
     return [PaperTrade(**row) for row in enriched]
 
@@ -322,7 +322,7 @@ def _get_saved_paper_trade(trade_id, user_id):
 
 @router.get("/paper-trades/{trade_id}", response_model=PaperTrade)
 async def get_paper_trade(trade_id: int, user_id: str | None = Query(default=None)):
-    enriched = await run_crypto_work(_get_saved_paper_trade, trade_id, user_id)
+    enriched = await run_api_read(_get_saved_paper_trade, trade_id, user_id)
     enriched = (await _refresh_crypto_paper_trades([enriched]))[0]
     return PaperTrade(**enriched)
 

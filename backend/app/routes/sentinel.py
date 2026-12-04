@@ -21,7 +21,7 @@ def enabled_service():
 
 @router.get('/universe')
 async def universe():
-    snapshot = await enabled_service().snapshot()
+    snapshot = await enabled_service().snapshot(summary_only=True)
     # Charts are loaded on asset selection, not in every recurring universe poll.
     snapshot['assets'] = [market_summary(asset)
         for asset in snapshot['assets'] if asset['state'] != 'EXCLUDED']

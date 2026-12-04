@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from app.config import get_settings
-from app.services.crypto_work import run_crypto_work
+from app.services.crypto_work import run_crypto_work, run_api_read
 from app.forex.config import (
     PROVIDER_TIMEFRAMES,
     ForexPairConfig,
@@ -152,11 +152,11 @@ class ForexMarketDataService:
         expected = latest_expected_candle_open(timeframe, current)
         primary = getattr(self.provider, "primary", self.provider)
         preferred_provider = getattr(primary, "name", self.provider.name)
-        cached = await run_crypto_work(latest_forex_candle,
+        cached = await run_api_read(latest_forex_candle,
             pair.pair, timeframe, provider=preferred_provider
         )
         if cached and datetime.fromisoformat(cached["candle_open_at"]) >= expected:
-            return _frame_from_rows(await run_crypto_work(list_forex_candles,
+            return _frame_from_rows(await run_api_read(list_forex_candles,
                 pair.pair, timeframe, limit=limit, provider=cached["provider"]
             ))
 
@@ -174,17 +174,17 @@ class ForexMarketDataService:
             if acquired:
                 break
             await asyncio.sleep(0.2)
-            cached = await run_crypto_work(latest_forex_candle,
+            cached = await run_api_read(latest_forex_candle,
                 pair.pair, timeframe, provider=preferred_provider
             )
             if cached and datetime.fromisoformat(cached["candle_open_at"]) >= expected:
                 return _frame_from_rows(
-                    await run_crypto_work(list_forex_candles,
+                    await run_api_read(list_forex_candles,
                         pair.pair, timeframe, limit=limit, provider=cached["provider"]
                     )
                 )
         if not acquired:
-            cached_rows = await run_crypto_work(list_forex_candles,
+            cached_rows = await run_api_read(list_forex_candles,
                 pair.pair,
                 timeframe,
                 limit=limit,
@@ -196,12 +196,12 @@ class ForexMarketDataService:
             raise TimeoutError(f"Forex market-data synchronization timed out for {pair.pair} {timeframe}")
 
         try:
-            cached = await run_crypto_work(latest_forex_candle,
+            cached = await run_api_read(latest_forex_candle,
                 pair.pair, timeframe, provider=preferred_provider
             )
             if cached and datetime.fromisoformat(cached["candle_open_at"]) >= expected:
                 return _frame_from_rows(
-                    await run_crypto_work(list_forex_candles,
+                    await run_api_read(list_forex_candles,
                         pair.pair, timeframe, limit=limit, provider=cached["provider"]
                     )
                 )
@@ -256,7 +256,7 @@ class ForexMarketDataService:
                 len(rows),
                 expected.isoformat(),
             )
-            return _frame_from_rows(await run_crypto_work(list_forex_candles,
+            return _frame_from_rows(await run_api_read(list_forex_candles,
                 pair.pair, timeframe, limit=limit, provider=source_provider
             ))
         finally:

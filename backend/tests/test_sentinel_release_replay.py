@@ -37,3 +37,29 @@ def test_sentinel_enabled_receipt_requires_discovery_and_all_research_routes():
         ['/api/sentinel/universe','/api/sentinel/search','/api/sentinel/assets/real-mint'])
     summary = validate(report, 'candidate', 'fingerprint')
     assert summary['sentinel_enabled'] and summary['sentinel_cycles_completed'] == 1
+
+
+def test_catalog_sql_projection_preserves_public_market_output_and_private_evidence(tmp_path, monkeypatch):
+    from app.sentinel import store as module
+    from app.routes.sentinel import market_summary
+    store = module.SentinelStore(tmp_path / 'sentinel.db')
+    asset = {'mint':'A'*32,'state':'EMERGING','qualified':True,'qualification_reasons':[],
+        'candles':{'4h':[{'private':'RESEARCH_PAYLOAD_ONLY'}]},'security':{},'pool_prices':[],
+        'market_research':{'details':'RESEARCH_PAYLOAD_ONLY'},
+        'analysis':[{'timeframe':'4h','opportunities':[], 'research':{
+            'candidates':[{'thesis':{'status':'developing'}}]}}]}
+    store.save({'assets':[asset]})
+    original = store.snapshot()['assets'][0]
+    loads = module.json.loads
+    decoded = []
+
+    def record(value):
+        decoded.append(value)
+        return loads(value)
+
+    monkeypatch.setattr(module.json, 'loads', record)
+    projected = store.snapshot(summary_only=True)['assets'][0]
+    assert not any('RESEARCH_PAYLOAD_ONLY' in value for value in decoded)
+    assert market_summary(projected) == market_summary(original)
+    assert market_summary(projected)['analysis'][0]['setup_status'] == 'developing'
+    assert store.snapshot()['assets'][0] == original

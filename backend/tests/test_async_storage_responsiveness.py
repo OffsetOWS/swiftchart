@@ -73,3 +73,28 @@ def test_saved_history_storage_wait_does_not_block_the_event_loop(monkeypatch):
         assert await paper_trades.list_paper_trades(BackgroundTasks(),user_id="test-user") == []
 
     asyncio.run(run())
+
+
+def test_interactive_reads_keep_capacity_while_both_background_workers_are_busy():
+    from app.services.crypto_work import run_api_read, run_crypto_work
+    from contextvars import ContextVar
+    marker = ContextVar('read-context', default=None)
+    release = threading.Event()
+    entered = [threading.Event(), threading.Event()]
+
+    def busy(index):
+        entered[index].set()
+        assert release.wait(3)
+
+    async def run():
+        jobs = [asyncio.create_task(run_crypto_work(busy, i)) for i in range(2)]
+        try:
+            while not all(event.is_set() for event in entered):
+                await asyncio.sleep(.001)
+            marker.set('request-context')
+            assert await asyncio.wait_for(run_api_read(marker.get), timeout=.5) == 'request-context'
+        finally:
+            release.set()
+            await asyncio.gather(*jobs)
+
+    asyncio.run(run())

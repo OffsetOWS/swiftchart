@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException, Query
-from app.services.crypto_work import run_crypto_work
+from app.services.crypto_work import run_crypto_work, run_api_read
 
 from app.models.schemas import TradeHistoryPage, TradeHistoryRecord, TradeIdea, TradeStats
 from app.services.strategy_experiments import strict_trend_short_shadow_report
@@ -23,7 +23,7 @@ async def trade_history(
     limit: int = Query(default=20, ge=1, le=250),
     sort: str = Query(default="desc", pattern="^(asc|desc)$"),
 ):
-    return await run_crypto_work(query_trade_history,
+    return await run_api_read(query_trade_history,
         {
             "symbol": symbol,
             "timeframe": timeframe,
@@ -48,7 +48,7 @@ async def trade_history_save(idea: TradeIdea):
 
 @router.get("/trade-history/{trade_id}", response_model=TradeHistoryRecord)
 async def trade_history_detail(trade_id: int):
-    record = await run_crypto_work(get_trade_history, trade_id)
+    record = await run_api_read(get_trade_history, trade_id)
     if record is None:
         raise HTTPException(status_code=404, detail="Trade idea not found.")
     return record

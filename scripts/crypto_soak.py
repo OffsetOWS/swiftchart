@@ -127,7 +127,7 @@ def run(args):
                     failures.append({'reason': 'health-slow', 'at_seconds': t-started})
             except Exception as e:
                 failures.append({'reason': type(e).__name__, 'at_seconds': t-started})
-            if not args.diagnose and t >= next_api_probe:
+            if (not args.diagnose or args.api_diagnostics) and t >= next_api_probe:
                 paths = ['/api/top-ideas?exchange=hyperliquid&timeframe=4h', '/api/active-crypto-trades', '/api/trade-history?limit=20']
                 if sentinel_enabled:
                     paths.extend(['/api/sentinel/universe', '/api/sentinel/search?q=SOL'])
@@ -143,7 +143,7 @@ def run(args):
                 for path in paths:
                     pending_probes.append(probe_pool.submit(api_probe, path, args.max_latency))
                 next_api_probe = t + 10
-            if not args.diagnose and t >= next_stats_probe:
+            if (not args.diagnose or args.api_diagnostics) and t >= next_stats_probe:
                 pending_probes.append(probe_pool.submit(api_probe, '/api/trade-stats', 30))
                 next_stats_probe = t + 120
             for job in list(pending_probes):
@@ -220,6 +220,7 @@ if __name__ == '__main__':
     p.add_argument('--sentinel-fixtures', type=Path, help='Private CoinGecko capture database; enables Sentinel beta replay with admission off')
     p.add_argument('--agent-questions', type=int, default=0, help='Run concurrent real-agent factual turns against this isolated API')
     p.add_argument('--diagnose', action='store_true', help='Short diagnostic only; never qualifies as a release gate')
+    p.add_argument('--api-diagnostics', action='store_true', help='Exercise release HTTP probes during a short diagnostic; never grants release approval')
     p.add_argument('--archive', choices=['on','off'], default='on')
     p.add_argument('--outcomes', choices=['on','off'], default='on')
     p.add_argument('--profile', action='store_true')

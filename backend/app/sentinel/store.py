@@ -98,11 +98,14 @@ class SentinelStore:
             db.execute("DELETE FROM observations WHERE fetched_at<?", (now-30*86400,))
             db.execute("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 200)")
 
-    def snapshot(self):
+    def snapshot(self, summary_only=False):
         with self.connect() as db:
             row = db.execute("SELECT payload FROM runs ORDER BY id DESC LIMIT 1").fetchone()
             summary = json.loads(row[0]) if row else {}
-            summary['assets'] = [json.loads(row[0]) for row in db.execute("""SELECT payload FROM assets
+            # Public discovery never returns these large research fields. Let
+            # SQLite omit them before decoding the whole catalog in Python.
+            projection = "json_remove(payload,'$.candles','$.security','$.pool_prices','$.market_research')" if summary_only else 'payload'
+            summary['assets'] = [json.loads(row[0]) for row in db.execute(f"""SELECT {projection} FROM assets
                 WHERE NOT EXISTS (SELECT 1 FROM catalog)
                    OR mint IN (SELECT mint FROM catalog) ORDER BY mint""")]
             return summary

@@ -62,9 +62,9 @@ class SentinelService:
         self.worker = None
         self.error = None
 
-    async def snapshot(self):
+    async def snapshot(self, summary_only=False):
         self.usd_stablecoin_ids.update(await asyncio.to_thread(self.store.stablecoin_ids))
-        result = await asyncio.to_thread(self.store.snapshot)
+        result = await asyncio.to_thread(self.store.snapshot, summary_only)
         result['assets'] = [asset for asset in result['assets'] if not is_usd_stablecoin(asset,self.usd_stablecoin_ids)]
         self.apply_public_policy(result['assets'])
         result.update(enabled=True, admission_enabled=self.settings.sentinel_admission_enabled, provisional_policy=True,
