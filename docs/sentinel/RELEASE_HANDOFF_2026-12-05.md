@@ -1,5 +1,32 @@
 # SwiftChart release handoff — 5 December 2026
 
+## Update — 5 December 2026, 22:50 UTC (supersedes "Where work stopped" below)
+
+**Current deployment candidate: `490e7053ee9a77a1e0eb11be693585d2b82211d9`.** It is 7b28c1e plus one fix: the `vercel.ts` SPA fallback no longer rewrites `/_vercel/*` to `index.html`, with a routing regression test. Backend runtime files are byte-identical to 7b28c1e. Any later commit on this branch (including the documentation commit that adds this section) is **not** covered by the soak receipt: pack with `--ref 490e7053ee9a77a1e0eb11be693585d2b82211d9`.
+
+Production remains **NO-GO** pending explicit owner approval. Production, main, DNS, Vercel aliases and production environment were not changed.
+
+Validation for 490e7053:
+- 675 backend/execution/agent tests and 99 frontend tests passed; pre-commit secret scan clean.
+- Exact-candidate 900-second soak, **run 1 failed** (897/900 health; three timeouts around 308–366 s; peak event-loop lag 2.25 s). It was not bypassed. **Run 2 passed** (900/900, worst 1.78 s, peak lag 1.62 s, 16 scans, 7 lifecycle cycles, 0 API failures). The gate validator and packer accept run 2; the receipt expires 72 hours after 2026-12-05T22:46:52Z.
+- Margin caveat: the same backend measured peak lag 0.36 s (7b28c1e), 2.25 s and 1.62 s on the same local machine. The 2-second margin is load-sensitive; residual local stalls exist and were not attributed (30-second watchdog dumps were too coarse).
+- Payload packed (131 files); the two payload secret-scan hits are again verified SHA-256 file digests in the release manifest.
+- A production-configured frontend was built locally only (not deployed): correct release SHA, production public Auth, no staging Auth/API, demo assets, elevated keys or server addresses.
+
+Blocker status:
+1. **Production API instability still present.** Public `/health` through swiftchart.xyz, 180 probes (22:15–22:30 UTC): 6 failed, 13 exceeded 2 s, worst 10.0 s. Only the approved API-only cutover can address it; recovery is not claimed.
+2. **Ingress/DNS needs an owner decision.** `api.swiftchart.xyz` still has no DNS record. Options (keep the current server-side backend origin after confirming it is HTTPS, or add an `api` record plus TLS proxy) are in the private cutover plan. The production frontend must be a Vercel remote build of 490e7053, never the staging-Auth preview.
+3. **Production API Auth config verified ready** (production project, publishable key; production Auth accepts it and rejects forged bearers). Apply only during the approved cutover. No subscription change or migration.
+4. **Analytics root cause fixed in source.** The protected preview was deployed with a hand-written prebuilt route table whose catch-all served HTML for `/_vercel/insights/script.js`. Live production (a Vercel remote build) serves that script as JavaScript. Verify on the production-configured preview before promotion.
+5. **Approval request is ready.** Concrete API-only rollout and rollback: private `release-cutover-plan-490e705.private.txt`. GO/NO-GO: private `go-no-go-report.private.txt`.
+
+Next step: the owner reviews and approves (or declines) decisions D1–D4 in the private cutover plan. Nothing further should be executed against production before that. If approval arrives after the receipt expires, or after any source change, rerun the full gate.
+
+Evidence root for this update: `/private/tmp/swiftchart-release-final-20261205/` (soak-490e705, soak-490e705-run2, payload, production probe log, local production build, plan, report). Earlier roots below remain relevant. These are temporary paths; move them into owner-only storage outside Git before cleanup.
+
+---
+
+
 ## Where work stopped
 
 Implementation and protected staging validation are complete for runtime candidate **7b28c1ec3de0dadb6f12aececc724a6c417f9d2f** on `codex/sentinel-integration`. Production remains **NO-GO** pending the prerequisites below and explicit owner approval. No main merge, production deployment, production service restart, subscription migration or stored subscription-status changes were performed.
