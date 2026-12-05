@@ -239,11 +239,11 @@ def test_manual_scan_verifies_auth_service_and_never_accepts_missing_configurati
                 assert url=='https://auth.example.test/auth/v1/user'
                 assert headers['Authorization']=='Bearer isolated-test-token'
                 return httpx.Response(status,json=body)
-        monkeypatch.setattr(sentinel.httpx,'AsyncClient',lambda **kwargs:AuthClient())
+        monkeypatch.setattr(httpx,'AsyncClient',lambda **kwargs:AuthClient())
         assert client.post('/api/sentinel/scan',headers=headers).status_code==401
         status=503
         assert client.post('/api/sentinel/scan',headers=headers).status_code==503
-        status,body=200,{'id':'isolated-user'}
+        status,body=200,{'id':'00000000-0000-4000-8000-000000000001'}
         assert client.post('/api/sentinel/scan',headers=headers).status_code==202
         assert triggered==[True]
 

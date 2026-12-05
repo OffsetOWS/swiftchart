@@ -203,6 +203,10 @@ def test_pending_setup_is_not_dispatched_to_executor(monkeypatch):
 def test_pending_shape_cannot_be_saved_as_paper_trade():
     pending = build_pending_setup(analysis(), candles())
     assert pending is not None
-    response = TestClient(app).post("/api/paper-trade", json=pending.model_dump(mode="json"))
-
+    from app.services.authentication import require_user_id
+    app.dependency_overrides[require_user_id] = lambda: "signed-in-test-user"
+    try:
+        response = TestClient(app).post("/api/paper-trade", json=pending.model_dump(mode="json"))
+    finally:
+        app.dependency_overrides.pop(require_user_id, None)
     assert response.status_code == 422

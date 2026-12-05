@@ -20,7 +20,7 @@ test("production behavior sources remain connected", () => {
   assert.match(mobileApp, /onForexScan/);
   assert.match(mobileApp, /saveTradeToHistory/);
   assert.match(mobileApp, /setActiveMarket/);
-  assert.match(mobileApp, /MarketToggle/);
+  assert.doesNotMatch(mobileApp, /function MarketToggle/);
 });
 
 test("Refined motion is scoped and reduced-motion aware", () => {

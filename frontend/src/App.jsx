@@ -5,8 +5,6 @@ import MobileDemo from "./components/MobileDemo.jsx";
 const Auth = lazy(() => import("./pages/Auth.jsx"));
 const Docs = lazy(() => import("./pages/Docs.jsx"));
 const LaunchFlow = lazy(() => import("./pages/LaunchFlow.jsx"));
-const PairChartScreen = lazy(() => import("./pages/ForexPairPage.jsx"));
-const CurrencyStrengthPage = lazy(() => import("./pages/CurrencyStrengthPage.jsx"));
 import { AuthProvider, useAuth } from "./lib/AuthContext.jsx";
 import { getCanonicalRedirectUrl } from "./lib/siteUrl.js";
 import { safeReturnTo } from "./lib/authRedirects.js";
@@ -74,18 +72,23 @@ export default function App() {
         const value = result || {};
         setTopIdeas(value.ideas || []);
         setPendingSetups(value.pending_setups || []);
-        setScanMeta({
+        setScanMeta((current) => ({
+          ...current,
           scanStats: value.scan_stats || null,
           lastScanAt: value.last_refresh_finished_at || null,
           refreshing: Boolean(value.refresh_in_progress),
           unavailable: false,
-        });
+        }));
       }).catch((error) => {
         setScanMeta((current) => ({ ...current, unavailable: true }));
         throw error;
       }).finally(() => setLoadingTopIdeas(false));
       const activeRequest = getActiveCryptoTrades("all").then((value) => {
         setActiveCryptoTrades(Array.isArray(value) ? value : value?.trades || []);
+        setScanMeta((current) => ({ ...current, activeLoaded: true, activeUnavailable: false }));
+      }).catch((error) => {
+        setScanMeta((current) => ({ ...current, activeUnavailable: true }));
+        throw error;
       });
       const historyRequest = getTradeHistory({ limit: 40, sort: "desc" }).then((value) => {
         setRecentOutcomes(normalizeOutcomes(Array.isArray(value) ? value : value?.records || []));
@@ -176,28 +179,6 @@ export default function App() {
 
   if (!isAppPage && path.startsWith("/app/")) return <AuthLoading />;
 
-  if (path === "/app/forex/currency-strength") {
-    return (
-      <>
-        <main className="app-shell dark-mode app-view mobile-only-app">
-          <CurrencyStrengthPage onNavigate={navigate} />
-        </main>
-        <Analytics />
-      </>
-    );
-  }
-
-  const forexPairMatch = path.match(/^\/app\/forex\/([A-Z0-9]+)$/i);
-  if (forexPairMatch) {
-    return (
-      <>
-        <main className="app-shell dark-mode app-view mobile-only-app">
-          <PairChartScreen symbol={forexPairMatch[1].toUpperCase()} onNavigate={navigate} />
-        </main>
-        <Analytics />
-      </>
-    );
-  }
 
   return (
     <>

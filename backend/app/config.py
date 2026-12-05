@@ -1,12 +1,14 @@
 from functools import lru_cache
 
-from pydantic import Field
+from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     app_name: str = "SwiftChart"
     environment: str = "development"
+    supabase_url: str = Field("", validation_alias=AliasChoices("SUPABASE_URL", "VITE_SUPABASE_URL"))
+    supabase_anon_key: SecretStr = Field(SecretStr(""), validation_alias=AliasChoices("SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY"))
     database_url: str = "sqlite:///./swiftchart.db"
     hyperliquid_base_url: str = "https://api.hyperliquid.xyz"
     variational_api_base_url: str = "https://omni-client-api.prod.ap-northeast-1.variational.io"

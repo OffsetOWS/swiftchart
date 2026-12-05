@@ -364,36 +364,8 @@ function Direction({ direction }) {
   return <span className={`graphite-side ${side}`}>{direction}</span>;
 }
 
-function MarketToggle({ activeMarket, onChange }) {
-  const forexActive = activeMarket === MARKET_TYPES.forex;
-
-  return (
-    <div className="graphite-market-toggle" aria-label="Market type">
-      <button
-        type="button"
-        className={!forexActive ? "active" : ""}
-        aria-pressed={!forexActive}
-        onClick={() => onChange(MARKET_TYPES.crypto)}
-      >
-        Crypto
-      </button>
-      <button
-        type="button"
-        className={forexActive ? "active" : ""}
-        aria-pressed={forexActive}
-        onClick={() => onChange(MARKET_TYPES.forex)}
-      >
-        Forex
-      </button>
-    </div>
-  );
-}
-
 function GraphiteHeader({
   title,
-  activeMarket,
-  onMarketChange,
-  showMarketToggle = false,
   onOpenNotifications,
   unreadCount = 0,
   notificationPriority = "",
@@ -412,7 +384,7 @@ function GraphiteHeader({
         </div>
       </div>
       <div className="graphite-header-actions">
-        {showMarketToggle ? <MarketToggle activeMarket={activeMarket} onChange={onMarketChange} /> : <BtcTicker btc={btc} />}
+        <BtcTicker btc={btc} />
         <button
           type="button"
           className="graphite-theme-button"
@@ -440,7 +412,7 @@ function GraphiteHeader({
 }
 
 function HomeScreen({ activeSignals, onSelect, onViewAll, market, scanMeta, btc = null, loading = false, forexSignals, forexOverview, forexStrength, onViewStrength, onSelectPair }) {
-  if (market === MARKET_TYPES.forex) {
+  if (FOREX_ENABLED && market === MARKET_TYPES.forex) {
     return <ForexHomeScreen signals={forexSignals} overview={forexOverview} strength={forexStrength} onSelect={onSelect} onViewAll={onViewAll} onViewStrength={onViewStrength} onSelectPair={onSelectPair} />;
   }
   const regime = regimeFromScanStats(scanMeta?.scanStats);
@@ -453,6 +425,10 @@ function HomeScreen({ activeSignals, onSelect, onViewAll, market, scanMeta, btc 
         <GraphiteStateCard eyebrow="Market data" title="Live data is temporarily unavailable" message="Your last loaded signals stay visible. Try refreshing in a moment." />
       ) : null}
 
+      {scanMeta?.activeUnavailable && !scanMeta?.unavailable ? (
+        <GraphiteStateCard tone="error" eyebrow="Active signals" title="Active signals are temporarily unavailable" message="Your last loaded signals stay visible. Please try again shortly." />
+      ) : null}
+
       {activeSignals.length ? (
         <section className="market-pair-section">
           <div className="graphite-section-head">
@@ -463,6 +439,12 @@ function HomeScreen({ activeSignals, onSelect, onViewAll, market, scanMeta, btc 
             {activeSignals.slice(0, 6).map((signal) => <MarketSignalRow key={signal.id} signal={signal} onSelect={onSelect} />)}
           </div>
         </section>
+      ) : scanMeta?.activeLoaded && !scanMeta?.activeUnavailable && !scanMeta?.unavailable && lastScanAt ? (
+        <GraphiteStateCard tone="empty" eyebrow="Active signals" title="No active signals"
+          message={Number(scanMeta?.scanStats?.pending_setups) > 0
+            ? `${scanMeta.scanStats.pending_setups} developing setups are listed in Scan. Entry confirmation is still pending.`
+            : "Signals appear here once they become active. View Scan for the latest market assessments."}
+          actionLabel="View scan" onAction={onViewAll} />
       ) : null}
 
     </div>
@@ -753,7 +735,7 @@ function ScanScreen({
     }
   }
 
-  if (market === MARKET_TYPES.forex) {
+  if (FOREX_ENABLED && market === MARKET_TYPES.forex) {
     const filterTimeframe = canonicalForexTimeframe(forexTimeframe);
     const visibleForexSignals = filterForexSignalsByTimeframe(activeForexSignals(forexSignals), filterTimeframe);
     const resultSignals = [
@@ -1116,7 +1098,7 @@ function HistoryScreen({ market, paperTrades = [], outcomes = [], onSelect }) {
   useEffect(() => {
     setMarketFilter(market);
   }, [market]);
-  const allRows = paperTrades.map(buildHistoryRow);
+  const allRows = paperTrades.map(buildHistoryRow).filter((row) => FOREX_ENABLED || row.market !== MARKET_TYPES.forex);
   const rows = allRows
     .filter((item) => (marketFilter === "all" ? true : item.market === marketFilter))
     .filter((item) => statusFilter === "all" || item.group === statusFilter);
@@ -1850,9 +1832,6 @@ export default function MobileDemo({
       <>
           <GraphiteHeader
             title={tab === "home" || tab === "scan" ? "" : tab}
-            activeMarket={activeMarket}
-            onMarketChange={setActiveMarket}
-            showMarketToggle={FOREX_ENABLED && (tab === "home" || tab === "scan")}
             onOpenNotifications={openNotifications}
             unreadCount={notificationCenter.unreadCount}
             notificationPriority={notificationCenter.priorityIndicator}

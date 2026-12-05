@@ -1,4 +1,5 @@
 import { supabase } from "./supabase.js";
+import { readProfileRow } from "./profileSchema.js";
 
 const usernameWords = [
   "swift_trader",
@@ -65,18 +66,6 @@ function createFallbackProfile(user, now, avatarUrl) {
   };
 }
 
-const PROFILE_FIELDS = [
-  "id",
-  "email",
-  "username",
-  "avatar_url",
-  "signup_date",
-  "last_login",
-  "subscription_status",
-  "subscription_started_at",
-  "subscription_expires_at",
-].join(",");
-
 async function refreshExpiredSubscription() {
   const { error } = await supabase.rpc("refresh_my_subscription_status");
   if (error && !["PGRST202", "42883"].includes(error.code)) throw error;
@@ -90,11 +79,7 @@ export async function ensureUserProfile(session) {
   const avatarUrl = getAvatar(user);
   await refreshExpiredSubscription();
 
-  const { data: existingProfile, error: selectError } = await supabase
-    .from("profiles")
-    .select(PROFILE_FIELDS)
-    .eq("id", user.id)
-    .maybeSingle();
+  const { data: existingProfile, error: selectError, fields } = await readProfileRow(supabase, user.id);
 
   if (selectError) {
     if (isProfilesTableMissing(selectError)) {
@@ -112,7 +97,7 @@ export async function ensureUserProfile(session) {
         last_login: now,
       })
       .eq("id", user.id)
-      .select(PROFILE_FIELDS)
+      .select(fields)
       .single();
 
     if (error) throw error;
@@ -131,7 +116,7 @@ export async function ensureUserProfile(session) {
         signup_date: now,
         last_login: now,
       })
-      .select(PROFILE_FIELDS)
+      .select(fields)
       .single();
 
     if (!error) return data;

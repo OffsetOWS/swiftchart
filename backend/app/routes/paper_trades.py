@@ -4,11 +4,12 @@ import json
 import logging
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
 
 from app.models.schemas import PaperTrade, PaperTradeCreate
 from app.forex.storage import ensure_forex_schema
 from app.services.market_data import get_candles_cached
+from app.services.authentication import require_user_id, require_owner
 from app.services.crypto_work import run_crypto_work, run_api_read
 from app.utils.database import get_connection
 
@@ -216,24 +217,22 @@ async def _refresh_crypto_paper_trade_outcomes(rows: list[dict]) -> list[dict]:
 
 
 
-def _payload_user_id(payload: PaperTradeCreate) -> str:
-    if payload.user_id:
-        return str(payload.user_id)
+@router.post("/paper-trade", response_model=PaperTrade)
+async def create_paper_trade(payload: PaperTradeCreate, current_user_id: str = Depends(require_user_id)):
+    user_id = require_owner(current_user_id, payload.user_id)
     if payload.notes:
         try:
-            user_id = json.loads(payload.notes).get("user_id")
-            if user_id:
-                return str(user_id)
+            notes = json.loads(payload.notes)
         except (TypeError, json.JSONDecodeError):
-            pass
-    return "anonymous"
+            notes = None
+        if isinstance(notes, dict):
+            require_owner(current_user_id, notes.get("user_id"))
+    return await run_crypto_work(_create_saved_paper_trade, payload, user_id)
 
 
-@router.post("/paper-trade", response_model=PaperTrade)
-async def create_paper_trade(payload: PaperTradeCreate):
+def _create_saved_paper_trade(payload, user_id):
     if not payload.signal_id or not payload.symbol or not payload.entry_price or not payload.stop_loss:
         raise HTTPException(status_code=422, detail="Missing required trade data.")
-    user_id = _payload_user_id(payload)
     with get_connection() as connection:
         existing = connection.execute(
             "SELECT * FROM paper_trades WHERE user_id = ? AND signal_id = ?",
@@ -298,7 +297,9 @@ def _list_saved_paper_trades(user_id):
 
 
 @router.get("/paper-trades", response_model=list[PaperTrade])
-async def list_paper_trades(background_tasks: BackgroundTasks, user_id: str | None = Query(default=None)):
+async def list_paper_trades(background_tasks: BackgroundTasks, user_id: str | None = Query(default=None),
+                            current_user_id: str = Depends(require_user_id)):
+    user_id = require_owner(current_user_id, user_id)
     enriched = await run_api_read(_list_saved_paper_trades, user_id)
     background_tasks.add_task(_refresh_crypto_paper_trades, enriched)
     return [PaperTrade(**row) for row in enriched]
@@ -321,14 +322,22 @@ def _get_saved_paper_trade(trade_id, user_id):
 
 
 @router.get("/paper-trades/{trade_id}", response_model=PaperTrade)
-async def get_paper_trade(trade_id: int, user_id: str | None = Query(default=None)):
+async def get_paper_trade(trade_id: int, user_id: str | None = Query(default=None),
+                          current_user_id: str = Depends(require_user_id)):
+    user_id = require_owner(current_user_id, user_id)
     enriched = await run_api_read(_get_saved_paper_trade, trade_id, user_id)
     enriched = (await _refresh_crypto_paper_trades([enriched]))[0]
     return PaperTrade(**enriched)
 
 
 @router.patch("/paper-trades/{trade_id}", response_model=PaperTrade)
-async def update_paper_trade_status(trade_id: int, payload: dict, user_id: str | None = Query(default=None)):
+async def update_paper_trade_status(trade_id: int, payload: dict, user_id: str | None = Query(default=None),
+                                    current_user_id: str = Depends(require_user_id)):
+    user_id = require_owner(current_user_id, user_id)
+    return await run_crypto_work(_update_saved_paper_trade, trade_id, payload, user_id)
+
+
+def _update_saved_paper_trade(trade_id, payload, user_id):
     allowed_status = {"taken", "open", "tp_hit", "sl_hit", "closed"}
     allowed_result = {"open", "win", "loss", "closed"}
     status = str(payload.get("status") or "").lower()

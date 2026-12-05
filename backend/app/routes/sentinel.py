@@ -1,10 +1,9 @@
 import asyncio
-import os
 import re
 
 from fastapi import APIRouter, Header, HTTPException, Query
-import httpx
 
+from app.services.authentication import require_user_id
 from app.sentinel.config import get_sentinel_settings
 from app.sentinel.service import get_sentinel_service
 from app.sentinel.explanation import qualification_explanation
@@ -38,21 +37,7 @@ async def search(q: str = Query(min_length=2, max_length=100)):
 @router.post('/scan', status_code=202)
 async def scan(authorization: str | None = Header(default=None)):
     service = enabled_service()
-    if not authorization or not authorization.lower().startswith('bearer '):
-        raise HTTPException(401, 'Sign in to scan Solana markets.')
-    url = os.getenv('SUPABASE_URL') or os.getenv('VITE_SUPABASE_URL')
-    anon_key = os.getenv('SUPABASE_ANON_KEY') or os.getenv('VITE_SUPABASE_ANON_KEY')
-    if not url or not anon_key:
-        raise HTTPException(503, 'Authentication service is unavailable.')
-    try:
-        async with httpx.AsyncClient(timeout=5) as client:
-            response = await client.get(f'{url.rstrip("/")}/auth/v1/user', headers={'Authorization':authorization, 'apikey':anon_key})
-        if response.status_code >= 500 or response.status_code == 429:
-            raise HTTPException(503, 'Authentication service is unavailable.')
-        if response.status_code != 200 or not response.json().get('id'):
-            raise HTTPException(401, 'Your session has expired. Please sign in again.')
-    except (httpx.HTTPError, ValueError):
-        raise HTTPException(503, 'Authentication service is unavailable.') from None
+    await require_user_id(authorization)
     service.trigger()
     return {'status':'scheduled', 'message':'Discovery uses the shared scan schedule and request budget.'}
 

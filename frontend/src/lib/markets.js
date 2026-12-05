@@ -3,8 +3,8 @@ export const MARKET_TYPES = Object.freeze({
   forex: "forex",
 });
 
-// Forex is paused. Set VITE_FOREX_ENABLED=true at build time to bring it back.
-export const FOREX_ENABLED = String(import.meta.env?.VITE_FOREX_ENABLED || "").toLowerCase() === "true";
+// The redesigned product is Crypto and Sentinel only. Legacy data stays intact.
+export const FOREX_ENABLED = false;
 
 export const MARKET_OPTIONS = Object.freeze([
   { key: MARKET_TYPES.crypto, label: "Crypto" },

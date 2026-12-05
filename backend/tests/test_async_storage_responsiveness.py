@@ -70,7 +70,7 @@ def test_saved_history_storage_wait_does_not_block_the_event_loop(monkeypatch):
 
     async def run():
         asyncio.get_running_loop().call_later(.01,release.set)
-        assert await paper_trades.list_paper_trades(BackgroundTasks(),user_id="test-user") == []
+        assert await paper_trades.list_paper_trades(BackgroundTasks(),user_id="test-user",current_user_id="test-user") == []
 
     asyncio.run(run())
 
