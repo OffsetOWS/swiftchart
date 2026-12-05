@@ -59,7 +59,9 @@ export const config = {
       "destination": `${backendOrigin}/health`
     },
     {
-      "source": "/(.*)",
+      // Platform-owned paths such as /_vercel/insights/script.js must never fall
+      // through to the SPA shell; a missing platform route should 404, not return HTML.
+      "source": "/((?!_vercel/).*)",
       "destination": "/index.html"
     }
   ]
