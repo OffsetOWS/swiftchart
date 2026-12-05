@@ -24,11 +24,29 @@ class SentinelStore:
                 CREATE TABLE IF NOT EXISTS lease (id INTEGER PRIMARY KEY CHECK(id=1), token TEXT, expires REAL);
                 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, fetched_at REAL, payload TEXT);
                 CREATE TABLE IF NOT EXISTS assets (mint TEXT PRIMARY KEY, payload TEXT);
+                CREATE TABLE IF NOT EXISTS market_assets (mint TEXT PRIMARY KEY, payload TEXT);
+                CREATE TRIGGER IF NOT EXISTS sentinel_market_insert AFTER INSERT ON assets BEGIN
+                    INSERT OR REPLACE INTO market_assets VALUES (NEW.mint,
+                        json_remove(NEW.payload,'$.candles','$.security','$.pool_prices','$.market_research'));
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_market_update AFTER UPDATE ON assets BEGIN
+                    DELETE FROM market_assets WHERE mint=OLD.mint;
+                    INSERT OR REPLACE INTO market_assets VALUES (NEW.mint,
+                        json_remove(NEW.payload,'$.candles','$.security','$.pool_prices','$.market_research'));
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_market_delete AFTER DELETE ON assets BEGIN
+                    DELETE FROM market_assets WHERE mint=OLD.mint;
+                END;
                 CREATE TABLE IF NOT EXISTS catalog (mint TEXT PRIMARY KEY, payload TEXT);
                 CREATE TABLE IF NOT EXISTS qualifications (id INTEGER PRIMARY KEY, mint TEXT, assessed_at REAL, state TEXT, reasons TEXT);
                 CREATE INDEX IF NOT EXISTS qualifications_mint ON qualifications(mint, assessed_at);
                 CREATE TABLE IF NOT EXISTS observations (pool TEXT, fetched_at REAL, liquidity REAL, volume REAL, PRIMARY KEY(pool, fetched_at));
             """)
+            # Backfill an older Sentinel database once. Triggers keep this
+            # derived projection atomic with raw evidence, including on rollback.
+            db.execute("""INSERT INTO market_assets SELECT mint,
+                json_remove(payload,'$.candles','$.security','$.pool_prices','$.market_research')
+                FROM assets WHERE mint NOT IN (SELECT mint FROM market_assets)""")
         self.path.chmod(0o600)
 
     @contextmanager
@@ -107,10 +125,10 @@ class SentinelStore:
         with self.connect() as db:
             db.execute('BEGIN')
             row = db.execute("SELECT payload FROM runs ORDER BY id DESC LIMIT 1").fetchone()
-            # Public discovery never returns these large research fields. Let
-            # SQLite omit them before decoding the whole catalog in Python.
-            projection = "json_remove(payload,'$.candles','$.security','$.pool_prices','$.market_research')" if summary_only else 'payload'
-            rows = db.execute(f"""SELECT {projection} FROM assets
+            # List reads use the compact projection maintained at write time;
+            # they never reparse every asset's candle/research evidence in SQL.
+            table = 'market_assets' if summary_only else 'assets'
+            rows = db.execute(f"""SELECT payload FROM {table}
                 WHERE NOT EXISTS (SELECT 1 FROM catalog)
                    OR mint IN (SELECT mint FROM catalog) ORDER BY mint""").fetchall()
         summary = json.loads(row[0]) if row else {}

@@ -40,6 +40,30 @@ def test_refresh_scheduling_keeps_evidence_without_decoding_large_research(tmp_p
     assert store.technical_schedule() == {"assessed": 123.5, "queued": 0}
 
 
+def test_existing_evidence_is_backfilled_and_projection_tracks_legacy_writes(tmp_path):
+    path = tmp_path / "existing.db"
+    asset = {"mint": "existing", "price_usd": 12, "candles": {"1h": [1] * 1000},
+             "security": {"status": "unverified"}, "pool_prices": [12], "market_research": {"pools": []}}
+    with sqlite3.connect(path) as db:
+        db.execute("CREATE TABLE assets (mint TEXT PRIMARY KEY, payload TEXT)")
+        db.execute("INSERT INTO assets VALUES (?,?)", (asset["mint"], json.dumps(asset)))
+    store = SentinelStore(path)
+    expected = {"mint": "existing", "price_usd": 12}
+    assert store.snapshot(summary_only=True)["assets"] == [expected]
+    assert store.snapshot()["assets"] == [asset]
+    # Old releases write the raw table directly. Rollback must not leave a
+    # stale cached price if this database is later reopened by the new release.
+    with store.connect() as db:
+        db.execute("UPDATE assets SET payload=json_set(payload,'$.price_usd',15)")
+    assert store.snapshot(summary_only=True)["assets"] == [expected | {"price_usd": 15}]
+    with store.connect() as db:
+        db.execute("INSERT OR REPLACE INTO assets VALUES (?,?)", (asset["mint"], json.dumps(asset | {"price_usd": 20})))
+    assert store.snapshot(summary_only=True)["assets"] == [expected | {"price_usd": 20}]
+    with store.connect() as db:
+        db.execute("DELETE FROM assets")
+    assert store.snapshot(summary_only=True)["assets"] == []
+
+
 def test_acquisition_error_is_reported_without_crashing_refresh_or_leaking_details(tmp_path, monkeypatch, caplog):
     store = SentinelStore(tmp_path / "sentinel.db")
 
