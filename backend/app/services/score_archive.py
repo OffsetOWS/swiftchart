@@ -12,8 +12,29 @@ CONTEXT = ContextVar("crypto_score_context", default=None)
 ROOT = Path(__file__).resolve().parents[3]
 COMPONENTS = ("regime", "zone", "sweep", "htf", "rr", "momentum", "distance")
 
+from app.services.candle_provenance import FrozenDict, freeze_provenance
+
+
+class _ArchivedSnapshot(FrozenDict):
+    """Already normalized, immutable market evidence shared by a scan."""
+    __slots__ = ("_archive_encoding",)
+
+
+def _snapshot_blob(snapshot):
+    if isinstance(snapshot, _ArchivedSnapshot):
+        cached = getattr(snapshot, "_archive_encoding", None)
+        if cached is not None:
+            return cached
+    body = encode(snapshot).encode()
+    result = hashlib.sha256(body).hexdigest(), zlib.compress(body)
+    if isinstance(snapshot, _ArchivedSnapshot):
+        snapshot._archive_encoding = result
+    return result
+
 
 def normal(v):
+    if isinstance(v, _ArchivedSnapshot):
+        return v  # Constructed only after normalizing and freezing every value.
     if v is None or isinstance(v, (str, bool, int)):
         return v
     if isinstance(v, float):
@@ -36,6 +57,8 @@ def encode(v):
 
 
 def digest(v):
+    if isinstance(v, _ArchivedSnapshot):
+        return _snapshot_blob(v)[0]
     return hashlib.sha256(encode(v).encode()).hexdigest()
 
 
@@ -104,7 +127,7 @@ def candle_snapshot(df, *, exchange, symbol, timeframe):
             finalized=row.get("complete"),
         )
         rows.append(row)
-    return normal(
+    return _ArchivedSnapshot(freeze_provenance(normal(
         {
             "exchange": exchange,
             "symbol": symbol,
@@ -136,7 +159,7 @@ def candle_snapshot(df, *, exchange, symbol, timeframe):
                 "CAPTURED" if df.attrs.get("requested_at") else "LEGACY_UNTIMED_INPUT"
             ),
         }
-    )
+    )))
 
 
 @contextmanager
@@ -404,12 +427,15 @@ def persist(c, evidence):
     snapshots = payload.pop("market_snapshots", [])
     now = datetime.now(UTC).isoformat()
     for snapshot in snapshots:
-        body = encode(snapshot).encode()
-        key = hashlib.sha256(body).hexdigest()
-        c.execute(
-            "INSERT OR IGNORE INTO score_market_snapshots VALUES(?,?,?)",
-            (key, zlib.compress(body), now),
-        )
+        key, compressed = _snapshot_blob(snapshot)
+        # Existing evidence is append-only. A read avoids repeatedly taking a
+        # write lock and passing the same large blob for an ignored insert.
+        # Always check this connection: a prior transaction may have rolled back.
+        if c.execute("SELECT 1 FROM score_market_snapshots WHERE content_hash=?", (key,)).fetchone() is None:
+            c.execute(
+                "INSERT OR IGNORE INTO score_market_snapshots VALUES(?,?,?)",
+                (key, compressed, now),
+            )
     body = encode(payload)
     key = hashlib.sha256(body.encode()).hexdigest()
     identifier = payload["evaluation_id"]

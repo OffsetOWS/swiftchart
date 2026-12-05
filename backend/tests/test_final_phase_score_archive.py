@@ -185,3 +185,50 @@ def test_volume_ranking_is_independent_of_score(monkeypatch):
     assert cap_signals_per_scan([high_score, high_volume]) == [high_volume]
     assert high_volume.setup_score == 65 and high_score.setup_score == 99
     get_settings.cache_clear()
+
+
+def test_canonical_snapshot_reuses_exact_hash_and_compressed_evidence(enabled, monkeypatch):
+    import hashlib
+    artifact, frame = evaluated()
+    snapshot = archive.candle_snapshot(frame, exchange='hyperliquid', symbol='BTCUSDT', timeframe='1h')
+    plain = json.loads(archive.encode(snapshot))
+    expected = archive.encode(plain).encode()
+    real_encode = archive.encode
+    calls = []
+    def measured(value):
+        if value is snapshot: calls.append(True)
+        return real_encode(value)
+    monkeypatch.setattr(archive, 'encode', measured)
+    assert archive.digest(snapshot) == hashlib.sha256(expected).hexdigest()
+    for _ in range(20):
+        assert archive.digest(snapshot) == hashlib.sha256(expected).hexdigest()
+    assert len(calls) == 1
+    key, compressed = archive._snapshot_blob(snapshot)
+    assert zlib.decompress(compressed) == expected
+    assert key == archive.digest(plain)
+    assert archive.normal({'snapshots':[snapshot]})['snapshots'][0] is snapshot
+    with pytest.raises(TypeError): snapshot['rows'][0]['close'] = 999
+    # Arbitrary mutable evidence is never cached.
+    old = archive.digest(plain)
+    plain['rows'][0]['close'] = 999
+    assert archive.digest(plain) != old
+
+
+def test_archive_reuses_existing_snapshots_but_reinserts_after_rollback(enabled):
+    artifact, _ = evaluated()
+    from app.utils.database import get_connection
+    with get_connection() as connection:
+        statements = []
+        connection.set_trace_callback(statements.append)
+        archive.persist(connection, artifact)
+        initial = sum('INSERT OR IGNORE INTO score_market_snapshots' in sql for sql in statements)
+        assert initial == len(set(artifact['market_snapshot_refs']))
+        archive.persist(connection, dict(artifact, evaluation_id='second-audit-evaluation'))
+        assert sum('INSERT OR IGNORE INTO score_market_snapshots' in sql for sql in statements) == initial
+        connection.rollback()
+        assert connection.execute('SELECT count(*) FROM score_market_snapshots').fetchone()[0] == 0
+        archive.persist(connection, artifact)
+        rows = connection.execute('SELECT content_hash,payload_zlib FROM score_market_snapshots').fetchall()
+        assert len(rows) == len(set(artifact['market_snapshot_refs']))
+        for row in rows:
+            assert archive.digest(json.loads(zlib.decompress(row['payload_zlib']))) == row['content_hash']
