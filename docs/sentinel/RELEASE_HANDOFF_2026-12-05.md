@@ -1,5 +1,12 @@
 # SwiftChart release handoff — 5 December 2026
 
+## Update — 5 December 2026, 23:30 UTC (latest stopping point)
+
+- Private cutover plan corrected to v2: packing must use the **run-2** receipt (`soak-490e705-run2/report.json`). The v1 plan had cited the failed run-1 report. Run 1's failure stays in the risk assessment.
+- **Analytics verified working**, not just "not HTML": a protected preview built by Vercel from exactly 490e7053 with production public Auth (`swiftchart-b0wb7px6g-offsetows-projects.vercel.app`) served `/_vercel/insights/script.js` as JavaScript and its pageview beacon returned 200 on direct loads. A client-side route-change pageview was not observed while the browser pane was hidden; recheck with the pane visible. Nothing was promoted or aliased; project protection and the production target are unchanged.
+- **API route:** production is currently reached over plain HTTP on the VPS. The recommended route is `https://api.swiftchart.xyz`, using the same Caddy and Let's Encrypt setup already verified for `staging-api` (TLS 1.3, HSTS). It needs owner approval for one DNS record and one Caddy site block. The preview above already targets this origin, so its `/api` calls fail until the route exists.
+- Production remains NO-GO pending owner approval of D1–D4 in the private plan v2.
+
 ## Update — 5 December 2026, 22:50 UTC (supersedes "Where work stopped" below)
 
 **Current deployment candidate: `490e7053ee9a77a1e0eb11be693585d2b82211d9`.** It is 7b28c1e plus one fix: the `vercel.ts` SPA fallback no longer rewrites `/_vercel/*` to `index.html`, with a routing regression test. Backend runtime files are byte-identical to 7b28c1e. Any later commit on this branch (including the documentation commit that adds this section) is **not** covered by the soak receipt: pack with `--ref 490e7053ee9a77a1e0eb11be693585d2b82211d9`.
