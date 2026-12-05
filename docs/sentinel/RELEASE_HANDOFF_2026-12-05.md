@@ -1,6 +1,16 @@
 # SwiftChart release handoff — 5 December 2026
 
-## Update — 5 December 2026, 23:30 UTC (latest stopping point)
+## Update — 6 December 2026, 00:00 UTC (latest stopping point)
+
+Private cutover plan **v3** is ready for owner approval. Nothing in production or staging was changed; server inspection was read-only.
+
+- **HTTPS route design:** Vercel → `https://api.swiftchart.xyz` → the existing Caddy edge on :443 → host-gateway → the existing nginx :80 → the production API on loopback :8000. There is no new public port, and nginx, ufw, the API's loopback bind and the staging app stay unchanged. Caddy exposes only `/health` and `/api/*`. The combined config (staging block byte-identical, production block appended) passed `caddy validate` in a throwaway, network-less container. The container-to-host-gateway path was confirmed to reach the production health endpoint.
+- **Staging impact:** the current Caddy runs with its admin API off, so applying the config requires one edge-container restart: a few seconds of staging-api downtime. The previous container is kept stopped for rollback.
+- **Verification is split in two.** Pre-cutover DNS/TLS/routing checks are functional and security checks only. Performance is judged only by a post-cutover gate run on the VPS: full 900 s, health every second on both loopback and the HTTPS edge, zero failures, nothing over 2 s, the offline gate's route and trade-stats probes, and bot/executor identity checks. It stops at the first failure and requires rollback. The gate script was tested locally against stubs.
+- **Backup headroom rule corrected:** the live DB is 15 GiB with 32 GiB free, so the rule is now "free ≥ DB + 10 GiB" (the old 3× rule could never be met).
+- Pack only with the run-2 receipt. Run 1's failure stays in the risk assessment.
+
+## Update — 5 December 2026, 23:30 UTC
 
 - Private cutover plan corrected to v2: packing must use the **run-2** receipt (`soak-490e705-run2/report.json`). The v1 plan had cited the failed run-1 report. Run 1's failure stays in the risk assessment.
 - **Analytics verified working**, not just "not HTML": a protected preview built by Vercel from exactly 490e7053 with production public Auth (`swiftchart-b0wb7px6g-offsetows-projects.vercel.app`) served `/_vercel/insights/script.js` as JavaScript and its pageview beacon returned 200 on direct loads. A client-side route-change pageview was not observed while the browser pane was hidden; recheck with the pane visible. Nothing was promoted or aliased; project protection and the production target are unchanged.
