@@ -128,11 +128,15 @@ class SentinelStore:
             # List reads use the compact projection maintained at write time;
             # they never reparse every asset's candle/research evidence in SQL.
             table = 'market_assets' if summary_only else 'assets'
-            rows = db.execute(f"""SELECT payload FROM {table}
+            # Fetch one JSON document: thousands of cursor steps repeatedly
+            # contend for the GIL with the crypto scanner's worker threads.
+            # SQLite builds this unchanged, ordered result without holding it.
+            assets = db.execute(f"""SELECT json_group_array(json(payload)) FROM (
+                SELECT payload FROM {table}
                 WHERE NOT EXISTS (SELECT 1 FROM catalog)
-                   OR mint IN (SELECT mint FROM catalog) ORDER BY mint""").fetchall()
+                   OR mint IN (SELECT mint FROM catalog) ORDER BY mint)""").fetchone()[0]
         summary = json.loads(row[0]) if row else {}
-        summary['assets'] = [json.loads(item[0]) for item in rows]
+        summary['assets'] = json.loads(assets)
         return summary
 
     def technical_schedule(self):
@@ -167,7 +171,7 @@ class SentinelStore:
     def search(self, query, limit=50, min_volume=None, excluded_stablecoin_ids=()):
         needle = query.strip().casefold()
         with self.connect() as db:
-            entries = [json.loads(row[0]) for row in db.execute('SELECT payload FROM catalog')]
+            entries = json.loads(db.execute('SELECT json_group_array(json(payload)) FROM catalog').fetchone()[0])
             matches = [entry for entry in entries if any(needle in str(value).casefold()
                 for value in [entry.get('symbol', ''), entry.get('name', ''), entry.get('coingecko_id', ''), *entry.get('coingecko_ids', [])])
                 or (len(needle) >= 8 and needle in entry['mint'].casefold())]

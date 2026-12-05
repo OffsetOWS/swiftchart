@@ -64,6 +64,24 @@ def test_existing_evidence_is_backfilled_and_projection_tracks_legacy_writes(tmp
     assert store.snapshot(summary_only=True)["assets"] == []
 
 
+
+def test_bulk_market_read_preserves_order_catalog_scope_and_json_values(tmp_path):
+    store = SentinelStore(tmp_path / "sentinel.db")
+    assets = [
+        {"mint": "z", "name": 'Quote " and unicode £', "price_usd": 1.23456789, "analysis": [], "stale": False},
+        {"mint": "a", "name": "First", "price_usd": None, "analysis": [{"opportunities": []}]},
+    ]
+    with store.connect() as db:
+        db.executemany("INSERT INTO assets VALUES (?,?)", [(a["mint"], json.dumps(a)) for a in assets])
+    assert store.snapshot(summary_only=True)["assets"] == list(reversed(assets))
+    store.replace_catalog([{"mint": "z", "symbol": "Z", "name": assets[0]["name"]}])
+    assert store.snapshot(summary_only=True)["assets"] == [assets[0]]
+    assert store.search("quote")["assets"] == [assets[0]]
+    with store.connect() as db:
+        db.execute("DELETE FROM assets")
+    assert store.snapshot(summary_only=True)["assets"] == []
+
+
 def test_acquisition_error_is_reported_without_crashing_refresh_or_leaking_details(tmp_path, monkeypatch, caplog):
     store = SentinelStore(tmp_path / "sentinel.db")
 
