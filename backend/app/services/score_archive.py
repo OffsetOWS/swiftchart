@@ -1,6 +1,8 @@
 """Immutable decision-time score evidence. Never serialize the application environment."""
 
 from contextvars import ContextVar
+from collections import OrderedDict
+from threading import Lock
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import lru_cache
@@ -109,6 +111,34 @@ def source_version():
     }
 
 
+# Reuse only explicitly immutable provider evidence. Frames still receive fresh
+# row/metadata snapshots; mutable caller-owned evidence is never memoized.
+_SOURCE_CACHE_LIMIT = 64
+_SOURCE_CACHE = OrderedDict()
+_SOURCE_CACHE_LOCK = Lock()
+
+
+def _normalized_candle_source(source):
+    if not isinstance(source, FrozenDict):
+        return source
+    key = id(source)
+    with _SOURCE_CACHE_LOCK:
+        cached = _SOURCE_CACHE.get(key)
+        if cached is not None and cached[0] is source:
+            _SOURCE_CACHE.move_to_end(key)
+            return cached[1]
+    normalized = _ArchivedSnapshot(freeze_provenance(normal(source)))
+    with _SOURCE_CACHE_LOCK:
+        cached = _SOURCE_CACHE.get(key)
+        if cached is not None and cached[0] is source:
+            _SOURCE_CACHE.move_to_end(key)
+            return cached[1]
+        _SOURCE_CACHE[key] = (source, normalized)
+        while len(_SOURCE_CACHE) > _SOURCE_CACHE_LIMIT:
+            _SOURCE_CACHE.popitem(last=False)
+    return normalized
+
+
 def candle_snapshot(df, *, exchange, symbol, timeframe):
     from app.services.tracking_rules import timestamp, timeframe_duration
 
@@ -132,7 +162,7 @@ def candle_snapshot(df, *, exchange, symbol, timeframe):
             "exchange": exchange,
             "symbol": symbol,
             "timeframe": timeframe,
-            "source": df.attrs.get("source_snapshot"),
+            "source": _normalized_candle_source(df.attrs.get("source_snapshot")),
             "requested_at": df.attrs.get("requested_at"),
             "fetched_at": df.attrs.get("fetched_at"),
             "rows": rows,
