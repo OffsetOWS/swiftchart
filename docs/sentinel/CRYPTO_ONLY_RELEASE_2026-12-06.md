@@ -61,3 +61,24 @@ The new exact-commit run is `soak-optimized/report.json`, with the same real inp
    - 180-second live read-only staging observation (`staging-observe-df0318b.private.json`): **180/180** 1-second health probes passed (p95 `0.067 s`, worst `0.475 s`); `/api/active-crypto-trades` 12/12 med `6.4 ms` / max `27.6 ms`; `/api/sentinel/universe` 12/12 med `76.9 ms` / max `356 ms`; `/api/sentinel/search?q=pump` 12/12 med `21.5 ms` / max `390 ms`; RAM steady `174–184 MiB / 1 GiB`; 0 restarts/OOM; production processes identical before and after.
 
 **Next step (awaiting owner approval):** Obtain explicit owner approval for (a) API-only production rollout of `df0318b03fe31ee491520a0801d9e5a56f6c56bc` and (b) its persistent shared-database startup changes (`PRAGMA journal_mode=WAL` with `synchronous=FULL` + `idx_trade_ideas_result_lifecycle` index), following `production-cutover-addendum.private.txt`. D4 remains on hold.
+
+## Approved API-only production rollout & frontend preview verification (completed 6 December 2026)
+
+With explicit owner approval, the API-only production rollout of **`df0318b03fe31ee491520a0801d9e5a56f6c56bc`** completed and passed all gates. **D4 (website promotion to `swiftchart.xyz`) remains on hold awaiting explicit publication approval.**
+
+1. **Pre-cutover baseline, WAL transition, and fresh online backup:**
+   - Verified `test_api_cutover.py` (9/9 scenarios passed), `api_cutover.py` and `post_cutover_gate.py` SHA-256 digests, and disk headroom (`28.62 GiB` free >= `25.06 GiB` required).
+   - Applied approved persistent `PRAGMA journal_mode=WAL` (`0.005 s`, keeping `synchronous=FULL` and 5 s busy timeout), then took a single-pass non-blocking online SQLite backup (`15.06 GiB` in `80.8 s`, `PRAGMA quick_check = ok`, `41,153` trades / `1,814,649` reviews / `461,690` tracking corrections, `13.54 GiB` free remaining; `production-backup-df0318b.private.json`).
+   - Staged `df0318b` (`131/131` manifest files verified, `require_soak` passed, clean smoke import with `0` Forex routes, `pip check` clean).
+2. **API-only cutover & full 900-second live production gate (`cutover-df0318b/report.json`) — PASSED (`CUTOVER-PASSED`):**
+   - Executed via durable systemd unit `swiftchart-api-cutover-df0318b.service`.
+   - **Health (900/900 each, 0 failures):** loopback p95 `0.153 s` / worst `0.698 s`; HTTPS edge (`https://api.swiftchart.xyz/health`) p95 `0.159 s` / worst `0.698 s`.
+   - **Routes (433/433 passed, 0 failures):** `/api/top-ideas` max `0.406 s`; `/api/active-crypto-trades` max `0.630 s`; `/api/trade-history` max `0.684 s`; `/api/sentinel/universe` max `0.674 s`; `/api/sentinel/search?q=SOL` max `0.951 s`; `/api/trade-stats` 8/8 passed (max `5.80 s`).
+   - **Workloads & process integrity:** `439` new live score snapshots written; `29` identity checks passed; `pm2 save` ran only after gate pass. `swiftchart-bot` (PID `844288`, `255351c`, `0` restarts), `swiftchart-executor` (PID `844278`, `0` restarts), and shared `.env` remained untouched.
+   - **Phase 8 checks (`phase8-https-checks.private.json`):** 131/131 manifest files verified; `journal_mode=wal` and `idx_trade_ideas_result_lifecycle` present; `/api/forex/*` 404 (GET/POST); `/api/paper-trades` and `POST /api/sentinel/scan` 401 on missing/forged Bearer; `/api/sentinel/universe` 200 (live Solana assets, fresh, `admission_enabled=false`); zero `database is locked` or Forex startup lines in production logs.
+3. **Production-configured frontend preview (`dpl_8uxwRiKc4mca9ZQUfSiuMwzo6TQ7`) — READY FOR PUBLICATION APPROVAL:**
+   - Preview URL: `https://swiftchart-9ta4006ha-offsetows-projects.vercel.app` (Vercel remote build from exact `git archive df0318b03fe31ee491520a0801d9e5a56f6c56bc`, `SWIFTCHART_BACKEND_ORIGIN=https://api.swiftchart.xyz`, production public Supabase Auth, payments/dev-bypass off, `vercel_authentication` intact, production target `dpl_AGBsgdio4o8UkDgAHHvpAFZc5CFg` unchanged).
+   - Local bundle audit & gitleaks: clean (`release.json == df0318b`, production Auth present, staging Auth/API, demo assets, and `service_role` all absent).
+   - Live signed-in browser verification (`prodcfg-preview-df0318b-verification.private.json`): `/release.json` returns `df0318b03fe31ee491520a0801d9e5a56f6c56bc`; `/_vercel/insights/script.js` returns `200 application/javascript` and `POST /_vercel/insights/view` returns `200` on direct load (`/` and `/docs`) **and** on client-side tab transitions; live Crypto APIs, signed-in profile & `/api/paper-trades` (31 saved trades), and Sentinel (23 live Solana assets, search, asset detail) all return `200`; zero Forex UI/filters; zero console errors; zero 4xx/5xx HTTP errors.
+
+**Ready for D4 approval:** Promote `dpl_8uxwRiKc4mca9ZQUfSiuMwzo6TQ7` to `swiftchart.xyz` once explicitly approved by the owner.
