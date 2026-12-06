@@ -1,6 +1,19 @@
 # SwiftChart release handoff — 5 December 2026
 
-## Update — 6 December 2026, 10:00 UTC (latest stopping point)
+## Update — 6 December 2026, 10:15 UTC (latest stopping point)
+
+**The production cutover of 490e7053 was attempted with owner approval (D1, D2, D3a, D3b). It failed the gate and rolled back automatically. Production API is unchanged (c510294).**
+
+- **Done and still live:** the `api.swiftchart.xyz` DNS record, and the edge container swap to `swiftchart-edge` (staging-api was down for 1.41 s and kept its certificate). The pre-cutover route checks all passed. The website does not use this route yet.
+- **Backup:** no fresh backup was taken, by owner decision. On ext4 with live writes, a consistent 15 GiB copy would make production writes time out. The 25 Nov integrity-checked backup is the disaster-recovery copy.
+- **Gate result:** 20 s into the gate, a loopback `/health` probe took 2.04 s, over the 2.0 s limit. Up to that point every health, edge and route probe was fast. The new API's log shows a `database is locked` failure on a lifecycle outcome commit during its startup scan burst. This is the same pattern as the failed run-1 offline soak (risk R1).
+- **Automatic rollback:** completed in about 4 s. The old API is healthy with its exact original start command. Bot and executor were untouched. The pm2 dump and shared env are unchanged. The live DB was never restored, so post-switch writes are kept.
+- Production logs already contained historical `database is locked` errors (23 in the API log, 20 in the bot log).
+- The gate script change (`COUNT(*)` → `MAX(rowid)`) was owner-approved; sha256 `da948a10c236c70ccd442b97832cae644d66ddb3af8d86127b30b175d60aa7fc`.
+- Executor removal is deferred by the owner to a separate decision after release validation.
+- **Next:** do not retry this candidate as-is. Diagnose the startup event-loop stall and SQLite write contention, fix them in a new candidate, and run a new full soak (ideally reproducing the startup burst against a production-sized copy) before another approved attempt. D4 stays on hold.
+
+## Update — 6 December 2026, 10:00 UTC
 
 Private runbook **v4** is ready for owner approval. Nothing in production or staging was changed; server checks were read-only.
 
