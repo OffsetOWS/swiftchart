@@ -87,7 +87,7 @@ class SentinelService:
 
     async def search(self, query):
         self.usd_stablecoin_ids.update(await asyncio.to_thread(self.store.stablecoin_ids))
-        result = await asyncio.to_thread(self.store.search, query, 50, self.settings.sentinel_min_volume_usd, self.usd_stablecoin_ids)
+        result = await asyncio.to_thread(self.store.search, query, 50, self.settings.sentinel_min_volume_usd, self.usd_stablecoin_ids, summary_only=True)
         self.apply_public_policy(result['assets'])
         result.update(refreshing=bool(self.task and not self.task.done()), error=self.error)
         return result

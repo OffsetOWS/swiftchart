@@ -2,11 +2,13 @@ import sqlite3
 from contextlib import closing, contextmanager
 import logging
 from pathlib import Path
+import threading
 
 from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 _INITIALIZED = False
+_INIT_LOCK = threading.Lock()
 
 
 def _sqlite_path() -> Path:
@@ -45,10 +47,12 @@ def ensure_wal(connection: sqlite3.Connection) -> None:
 
 
 def ensure_db() -> None:
-    global _INITIALIZED
     if _INITIALIZED:
         return
-    init_db()
+    with _INIT_LOCK:
+        if _INITIALIZED:
+            return
+        init_db()
 
 
 @contextmanager
@@ -260,6 +264,7 @@ def init_db() -> None:
         connection.execute("CREATE INDEX IF NOT EXISTS idx_trade_ideas_dedupe ON trade_ideas(symbol, timeframe, exchange, direction, entry_zone_low, entry_zone_high, stop_loss, take_profit_1, take_profit_2, created_at)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_trade_ideas_fingerprint ON trade_ideas(signal_fingerprint)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_trade_ideas_lifecycle ON trade_ideas(lifecycle_status)")
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_trade_ideas_result_lifecycle ON trade_ideas(result, lifecycle_status)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_trade_ideas_v2_strategy ON trade_ideas(setup_family, strategy_version, edge_status, strategy_decision)")
         _ensure_telegram_dispatch_schema(connection)
         from app.services.score_archive import ensure_schema as ensure_scores

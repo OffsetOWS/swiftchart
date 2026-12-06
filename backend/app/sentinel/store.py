@@ -1,9 +1,11 @@
 """Separate SQLite state: cached provider reads, budgets, leases and audit history."""
 from contextlib import contextmanager
+import copy
 from datetime import UTC, datetime
 import json
 from pathlib import Path
 import sqlite3
+import threading
 import time
 import uuid
 
@@ -11,6 +13,9 @@ import uuid
 class SentinelStore:
     def __init__(self, path):
         self.path = Path(path)
+        self._cache_lock = threading.Lock()
+        self._summary_cache = None
+        self._catalog_cache = None
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.touch(mode=0o600, exist_ok=True)
         self.path.chmod(0o600)
@@ -41,6 +46,35 @@ class SentinelStore:
                 CREATE TABLE IF NOT EXISTS qualifications (id INTEGER PRIMARY KEY, mint TEXT, assessed_at REAL, state TEXT, reasons TEXT);
                 CREATE INDEX IF NOT EXISTS qualifications_mint ON qualifications(mint, assessed_at);
                 CREATE TABLE IF NOT EXISTS observations (pool TEXT, fetched_at REAL, liquidity REAL, volume REAL, PRIMARY KEY(pool, fetched_at));
+                CREATE TABLE IF NOT EXISTS snapshot_version (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL);
+                INSERT OR IGNORE INTO snapshot_version VALUES (1, 0);
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_assets_insert AFTER INSERT ON assets BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_assets_update AFTER UPDATE ON assets BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_assets_delete AFTER DELETE ON assets BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_catalog_insert AFTER INSERT ON catalog BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_catalog_update AFTER UPDATE ON catalog BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_catalog_delete AFTER DELETE ON catalog BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_runs_insert AFTER INSERT ON runs BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_runs_update AFTER UPDATE ON runs BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
+                CREATE TRIGGER IF NOT EXISTS sentinel_version_runs_delete AFTER DELETE ON runs BEGIN
+                    UPDATE snapshot_version SET version = version + 1 WHERE id = 1;
+                END;
             """)
             # Backfill an older Sentinel database once. Triggers keep this
             # derived projection atomic with raw evidence, including on rollback.
@@ -122,17 +156,37 @@ class SentinelStore:
             db.execute("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 200)")
 
     def snapshot(self, summary_only=False):
+        if summary_only:
+            with self.connect() as db:
+                version = db.execute("SELECT version FROM snapshot_version WHERE id=1").fetchone()[0]
+                with self._cache_lock:
+                    cached = self._summary_cache
+                if cached is not None and cached[0] == version:
+                    _, base_summary, base_assets = cached
+                    result = copy.deepcopy(base_summary)
+                    result['assets'] = [dict(asset) for asset in base_assets]
+                    return result
+                db.execute('BEGIN')
+                version = db.execute("SELECT version FROM snapshot_version WHERE id=1").fetchone()[0]
+                row = db.execute("SELECT payload FROM runs ORDER BY id DESC LIMIT 1").fetchone()
+                assets = db.execute("""SELECT json_group_array(json(payload)) FROM (
+                    SELECT payload FROM market_assets
+                    WHERE NOT EXISTS (SELECT 1 FROM catalog)
+                       OR mint IN (SELECT mint FROM catalog) ORDER BY mint)""").fetchone()[0]
+            summary = json.loads(row[0]) if row else {}
+            parsed_assets = json.loads(assets)
+            with self._cache_lock:
+                self._summary_cache = (version, copy.deepcopy(summary), [dict(asset) for asset in parsed_assets])
+            summary['assets'] = parsed_assets
+            return summary
         with self.connect() as db:
             db.execute('BEGIN')
             row = db.execute("SELECT payload FROM runs ORDER BY id DESC LIMIT 1").fetchone()
-            # List reads use the compact projection maintained at write time;
-            # they never reparse every asset's candle/research evidence in SQL.
-            table = 'market_assets' if summary_only else 'assets'
             # Fetch one JSON document: thousands of cursor steps repeatedly
             # contend for the GIL with the crypto scanner's worker threads.
             # SQLite builds this unchanged, ordered result without holding it.
-            assets = db.execute(f"""SELECT json_group_array(json(payload)) FROM (
-                SELECT payload FROM {table}
+            assets = db.execute("""SELECT json_group_array(json(payload)) FROM (
+                SELECT payload FROM assets
                 WHERE NOT EXISTS (SELECT 1 FROM catalog)
                    OR mint IN (SELECT mint FROM catalog) ORDER BY mint)""").fetchone()[0]
         summary = json.loads(row[0]) if row else {}
@@ -168,25 +222,43 @@ class SentinelStore:
             db.execute('DELETE FROM catalog')
             db.executemany('INSERT INTO catalog VALUES (?,?)', [(entry['mint'], json.dumps(entry)) for entry in entries])
 
-    def search(self, query, limit=50, min_volume=None, excluded_stablecoin_ids=()):
+    def search(self, query, limit=50, min_volume=None, excluded_stablecoin_ids=(), *, summary_only=False):
         needle = query.strip().casefold()
+        table = 'market_assets' if summary_only else 'assets'
         with self.connect() as db:
-            entries = json.loads(db.execute('SELECT json_group_array(json(payload)) FROM catalog').fetchone()[0])
+            db.execute('BEGIN')
+            version = db.execute("SELECT version FROM snapshot_version WHERE id=1").fetchone()[0]
+            with self._cache_lock:
+                cached = self._catalog_cache
+            if cached is not None and cached[0] == version:
+                entries = cached[1]
+            else:
+                entries = json.loads(db.execute('SELECT json_group_array(json(payload)) FROM catalog').fetchone()[0])
+                with self._cache_lock:
+                    self._catalog_cache = (version, entries)
             matches = [entry for entry in entries if any(needle in str(value).casefold()
                 for value in [entry.get('symbol', ''), entry.get('name', ''), entry.get('coingecko_id', ''), *entry.get('coingecko_ids', [])])
                 or (len(needle) >= 8 and needle in entry['mint'].casefold())]
             matches.sort(key=lambda entry:(entry['symbol'].casefold() != needle,
                 entry['name'].casefold() != needle, entry['name'].casefold(), entry['mint']))
-            assets = []
-            from app.sentinel.catalog import catalog_asset
-            from app.sentinel.qualification import meets_volume_floor
-            from app.sentinel.stablecoins import is_usd_stablecoin
-            for entry in matches:
-                row = db.execute('SELECT payload FROM assets WHERE mint=?', (entry['mint'],)).fetchone()
-                current = json.loads(row[0]) if row else catalog_asset(entry, time.time())
-                if not is_usd_stablecoin(current, excluded_stablecoin_ids) and (min_volume is None or meets_volume_floor(current, min_volume)):
-                    assets.append(current)
-            return {'assets':assets[:limit], 'total':len(assets), 'catalog_size':len(entries)}
+            rows_by_mint = {}
+            mints = [entry['mint'] for entry in matches]
+            for offset in range(0, len(mints), 500):
+                chunk = mints[offset:offset + 500]
+                placeholders = ','.join('?' for _ in chunk)
+                for mint, payload in db.execute(f'SELECT mint, payload FROM {table} WHERE mint IN ({placeholders})', chunk):
+                    rows_by_mint[mint] = payload
+        assets = []
+        now = time.time()
+        from app.sentinel.catalog import catalog_asset
+        from app.sentinel.qualification import meets_volume_floor
+        from app.sentinel.stablecoins import is_usd_stablecoin
+        for entry in matches:
+            payload = rows_by_mint.get(entry['mint'])
+            current = json.loads(payload) if payload is not None else catalog_asset(entry, now)
+            if not is_usd_stablecoin(current, excluded_stablecoin_ids) and (min_volume is None or meets_volume_floor(current, min_volume)):
+                assets.append(current)
+        return {'assets':assets[:limit], 'total':len(assets), 'catalog_size':len(entries)}
 
     def stablecoin_ids(self):
         from app.sentinel.stablecoins import CACHE_KEY

@@ -98,8 +98,25 @@ def _release_stale_active_trades(connection, *, now_iso: str | None = None) -> i
     """Repair rows whose outcome/expiry already makes them non-locking."""
 
     current = now_iso or _now_iso()
+    stale_where = """
+        lifecycle_status = 'active'
+          AND (
+              tp1_hit_at IS NOT NULL
+              OR tp2_hit_at IS NOT NULL
+              OR sl_hit_at IS NOT NULL
+              OR expired_at IS NOT NULL
+              OR closed_at IS NOT NULL
+              OR status IN (
+                  'TP1_HIT', 'TP2_HIT', 'SL_HIT', 'EXPIRED', 'AMBIGUOUS',
+                  'BREAK_EVEN', 'CLOSED_AFTER_TP1', 'PARTIAL_WIN', 'PARTIAL_LOSS'
+              )
+              OR (expires_at IS NOT NULL AND datetime(expires_at) <= datetime(?))
+          )
+    """
+    if connection.execute(f"SELECT 1 FROM trade_ideas WHERE {stale_where} LIMIT 1", (current,)).fetchone() is None:
+        return 0
     cursor = connection.execute(
-        """
+        f"""
         UPDATE trade_ideas
         SET lifecycle_status = CASE
             WHEN sl_hit_at IS NOT NULL
@@ -119,19 +136,7 @@ def _release_stale_active_trades(connection, *, now_iso: str | None = None) -> i
               THEN 'closed'
             ELSE lifecycle_status
         END
-        WHERE lifecycle_status = 'active'
-          AND (
-              tp1_hit_at IS NOT NULL
-              OR tp2_hit_at IS NOT NULL
-              OR sl_hit_at IS NOT NULL
-              OR expired_at IS NOT NULL
-              OR closed_at IS NOT NULL
-              OR status IN (
-                  'TP1_HIT', 'TP2_HIT', 'SL_HIT', 'EXPIRED', 'AMBIGUOUS',
-                  'BREAK_EVEN', 'CLOSED_AFTER_TP1', 'PARTIAL_WIN', 'PARTIAL_LOSS'
-              )
-              OR (expires_at IS NOT NULL AND datetime(expires_at) <= datetime(?))
-          )
+        WHERE {stale_where}
         """,
         (current, current),
     )
