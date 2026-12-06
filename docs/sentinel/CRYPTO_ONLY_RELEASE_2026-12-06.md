@@ -82,3 +82,20 @@ With explicit owner approval, the API-only production rollout of **`df0318b03fe3
    - Live signed-in browser verification (`prodcfg-preview-df0318b-verification.private.json`): `/release.json` returns `df0318b03fe31ee491520a0801d9e5a56f6c56bc`; `/_vercel/insights/script.js` returns `200 application/javascript` and `POST /_vercel/insights/view` returns `200` on direct load (`/` and `/docs`) **and** on client-side tab transitions; live Crypto APIs, signed-in profile & `/api/paper-trades` (31 saved trades), and Sentinel (23 live Solana assets, search, asset detail) all return `200`; zero Forex UI/filters; zero console errors; zero 4xx/5xx HTTP errors.
 
 **Ready for D4 approval:** Promote `dpl_8uxwRiKc4mca9ZQUfSiuMwzo6TQ7` to `swiftchart.xyz` once explicitly approved by the owner.
+
+## D4 Website Publication to `swiftchart.xyz` — COMPLETED (6 December 2026)
+
+With explicit D4 owner approval, candidate **`df0318b03fe31ee491520a0801d9e5a56f6c56bc`** is now live on **`https://swiftchart.xyz`**:
+
+- **Production Deployment:** `dpl_HTHByXkhpikB2qVcrpMVaZg2zoem` (deployed directly to Vercel `production` target from the exact verified `df0318b` archive with identical production build-env after `vercel promote` failed closed when rebuilding without CLI `-b SWIFTCHART_BACKEND_ORIGIN`; rollback target `dpl_AGBsgdio4o8UkDgAHHvpAFZc5CFg` preserved).
+- **Automated Post-Promotion Checks (`post-promote-verification-df0318b.private.json`):**
+  - `https://swiftchart.xyz/release.json` returns `{"release":"df0318b03fe31ee491520a0801d9e5a56f6c56bc"}` (`Cache-Control: no-store, max-age=0`).
+  - All 5 served production bundle hashes (`index.html`, CSS, JS chunks) match the verified local/preview artifact byte-for-byte.
+  - `https://swiftchart.vercel.app/` returns `308` permanent redirect to `https://swiftchart.xyz/`.
+  - `https://swiftchart.xyz/_vercel/insights/script.js` returns `200 application/javascript; charset=utf-8` (`4,518` bytes).
+  - Same-origin `/health` `200`, Crypto & Sentinel routes `200` (`admission_enabled=false`), Forex routes `404` (GET/POST), `/api/paper-trades` & `POST /api/sentinel/scan` fail closed `401` on missing/forged Bearer; Vercel project settings unchanged.
+- **Live Browser Verification (`https://swiftchart.xyz`):**
+  - Public UI loads without SSO wall; 5-button navigation (`Home`, `Scan`, `Sentinel`, `History`, `Account`) with zero Forex tabs/filters; live Crypto setups, Sentinel universe/search/asset detail, Account/History auth gating (production Supabase sign-in form), `/docs`, and direct + client-side `POST /_vercel/insights/view` (`200`) beacons all verified with **0 console errors** and **0 HTTP 4xx/5xx errors**.
+- **15-Minute External Probes (`post-promote-15m-probes.private.json`) & Final VPS Check (`final-vps-post-publish.private.json`):**
+  - `180/180` external `/health` probes passed (`0` failures, med `0.264 s`, p95 `0.543 s`, worst `1.800 s`); `15/15` periodic probes passed across `/release.json`, `/_vercel/insights/script.js`, `/api/top-ideas`, `/api/active-crypto-trades`, and `/api/sentinel/universe` (`admission_enabled=false`).
+  - Production VPS unchanged and healthy: `swiftchart-api` (`df0318b`, PID `1157079`), `swiftchart-bot` (`255351c`, PID `844288`), and `swiftchart-executor` (PID `844278`) all `online` with `0` restarts and `0` `database is locked` errors; `journal_mode=wal` (`wal_bytes=0`, `max_snap_rowid=599292`, `13.42 GiB` free).
