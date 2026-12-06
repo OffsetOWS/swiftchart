@@ -51,12 +51,21 @@ def run(args):
     with socket.socket() as s:
         s.bind(('127.0.0.1', 0)); port = s.getsockname()[1]
     env = {k: os.environ[k] for k in ('PATH', 'LANG', 'LC_ALL', 'SYSTEMROOT') if k in os.environ}
+    if args.diagnose:
+        # Diagnostic fault injection (e.g. slow fsync) only; a release gate never inherits it.
+        env.update({k: os.environ[k] for k in ('LD_PRELOAD', 'SLOW_FSYNC_MS') if k in os.environ})
+    elif os.environ.get('LD_PRELOAD') or os.environ.get('SLOW_FSYNC_MS'):
+        raise ValueError('Release soak refuses fault-injection environment')
     env.update(PYTHONDONTWRITEBYTECODE='1', DATABASE_URL='sqlite:///' + str(database), ENVIRONMENT='offline-soak',
                CRYPTO_SCORE_ARCHIVE_ENABLED=str(args.archive == 'on').lower(), FOREX_SCANNER_ENABLED='false',
                VARIATIONAL_ENABLED='false', GENLAYER_ENABLED='false', EXECUTION_AUTOTRADE_ENABLED='false',
                HYPERLIQUID_CANDLE_REQUEST_DELAY_SECONDS='0', API_RATE_LIMIT_PER_MINUTE='100000',
                SCANNER_RATE_LIMIT_PER_MINUTE='100000', SOAK_CODE_ROOT=str(args.code_root.resolve()), SOAK_OUTPUT=str(output), SOAK_CANDLES=str(args.candles.resolve()),
                SOAK_PROFILE=str(args.profile).lower(), SOAK_PORT=str(port), SOAK_OUTCOMES=args.outcomes)
+    if getattr(args, 'forex_worker', False):
+        if not args.diagnose:
+            raise ValueError('The Forex worker replay has no captured provider data; diagnostics only')
+        env.update(FOREX_SCANNER_ENABLED='true', SOAK_FOREX_WORKER='true')
     token = secrets.token_urlsafe(32)
     env['AGENT_INTERNAL_API_TOKEN'] = token
     if getattr(args, 'agent_forex_fixtures', None):
@@ -67,6 +76,31 @@ def run(args):
                    SENTINEL_DATABASE=str(output / 'sentinel.private.db'),
                    COINGECKO_API_KEY='offline-capture-only',
                    SOAK_SENTINEL_FIXTURES=str(args.sentinel_fixtures.resolve()))
+    bot_root = getattr(args, 'bot_writer_root', None)
+    bot_writer = None
+    bot_logs = None
+    if bot_root is not None or getattr(args, 'lock_trace', False):
+        env['SOAK_LOCK_TRACE'] = 'true'
+    if bot_root is not None:
+        # The production bot is already running when an API-only cutover starts the
+        # new API, so the concurrent writer starts first and stays up throughout.
+        bot_env = {k: env[k] for k in ('PATH', 'LANG', 'LC_ALL', 'SYSTEMROOT', 'PYTHONDONTWRITEBYTECODE', 'DATABASE_URL', 'ENVIRONMENT', 'LD_PRELOAD', 'SLOW_FSYNC_MS') if k in env}
+        bot_env.update(BOT_WRITER_CODE_ROOT=str(bot_root.resolve()), SOAK_OUTPUT=str(output),
+                       BOT_STATE_PATH=str(output / 'bot-state.private.json'), TELEGRAM_ALERT_CHAT_IDS=args.bot_writer_chat_ids,
+                       FOREX_SCANNER_ENABLED='false', EXECUTION_AUTOTRADE_ENABLED='false')
+        bot_logs = open(output / 'bot-writer.private.log', 'w')
+        bot_writer = subprocess.Popen([sys.executable, str(ROOT / 'scripts/crypto_soak_bot_writer.py')], cwd=output, env=bot_env, stdout=bot_logs, stderr=bot_logs)
+        writer_deadline = time.monotonic() + 60
+        while True:
+            try:
+                if json.loads((output / 'bot-writer.json').read_text()).get('crypto_polls', 0) >= 1:
+                    break
+            except (FileNotFoundError, ValueError):
+                pass
+            if bot_writer.poll() is not None or time.monotonic() > writer_deadline:
+                bot_writer.kill()
+                raise RuntimeError('Concurrent bot writer did not start; inspect private log')
+            time.sleep(0.2)
     logs = open(output / 'runtime.private.log', 'w')
     cpu_before = resource.getrusage(resource.RUSAGE_CHILDREN)
     process = subprocess.Popen([sys.executable, str(ROOT / 'scripts/crypto_soak_runtime.py')], cwd=output, env=env, stdout=logs, stderr=logs)
@@ -117,6 +151,8 @@ def run(args):
         while time.monotonic() - started < args.seconds:
             if process.poll() is not None:
                 failures.append({'reason': 'api-exited'}); break
+            if bot_writer is not None and bot_writer.poll() is not None:
+                failures.append({'reason': 'bot-writer-exited'}); break
             t = time.monotonic()
             try:
                 with urlopen(f'http://127.0.0.1:{port}/health', timeout=args.max_latency) as r:
@@ -171,6 +207,13 @@ def run(args):
         except subprocess.TimeoutExpired:
             process.kill(); process.wait()
         logs.close()
+        if bot_writer is not None:
+            bot_writer.terminate()
+            try:
+                bot_writer.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                bot_writer.kill(); bot_writer.wait()
+            bot_logs.close()
         agent_pool.shutdown(wait=True, cancel_futures=True)
         probe_pool.shutdown(wait=True, cancel_futures=True)
     runtime = json.loads((output/'runtime.json').read_text()) if (output/'runtime.json').exists() else {}
@@ -180,6 +223,28 @@ def run(args):
         failures.append({'reason': 'workload-errors'})
     if runtime.get('max_event_loop_lag_seconds', 0) > args.max_latency:
         failures.append({'reason': 'event-loop-lag'})
+    bot_writer_report = None
+    if bot_root is not None:
+        try:
+            stats = json.loads((output / 'bot-writer.json').read_text())
+        except (FileNotFoundError, ValueError):
+            stats = {}
+        try:
+            bot_commit = subprocess.check_output(['git', '-C', str(bot_root), 'rev-parse', 'HEAD'], text=True).strip()
+        except (OSError, subprocess.CalledProcessError):
+            bot_commit = None
+        bot_writer_report = {'code_commit': bot_commit, 'stats': stats, 'chat_ids': len(args.bot_writer_chat_ids.split(','))}
+        if not stats or stats.get('crypto_polls', 0) < 1:
+            failures.append({'reason': 'bot-writer-not-exercised'})
+        if stats.get('loop_failures', 0) or stats.get('lock_failures', 0):
+            failures.append({'reason': 'bot-writer-failures'})
+    lock_trace = None
+    if env.get('SOAK_LOCK_TRACE') == 'true':
+        from scripts.sqlite_lock_trace import summarize
+        lock_trace = summarize(output / 'sqlite-locks.jsonl')
+        # A failed write is a failure even when application code logs and continues.
+        if lock_trace['busy']:
+            failures.append({'reason': 'sqlite-busy-failures'})
     if source_identity(args.code_root.resolve()) != identity:
         failures.append({'reason': 'source-changed-during-soak'})
     if not args.diagnose and subprocess.check_output(['git', '-C', str(args.code_root), 'status', '--porcelain'], text=True).strip():
@@ -191,11 +256,11 @@ def run(args):
     cpu_seconds = cpu_after.ru_utime + cpu_after.ru_stime - cpu_before.ru_utime - cpu_before.ru_stime
     api_failures = [row for row in api_probes if not row['ok']]
     sha = identity[0]
-    report = {'sentinel_enabled':sentinel_enabled, 'agent_load': agent_load, 'completed_at': datetime.now(UTC).isoformat(), 'source_commit': sha,
+    report = {'bot_writer': bot_writer_report, 'sqlite_lock_trace': lock_trace, 'sentinel_enabled':sentinel_enabled, 'agent_load': agent_load, 'completed_at': datetime.now(UTC).isoformat(), 'source_commit': sha,
               'release_gate': not args.diagnose, 'requested_seconds': args.seconds, 'elapsed_seconds': elapsed, 'source_fingerprint': identity[1], 'cpu_seconds': cpu_seconds,
               'archive': args.archive, 'outcomes': args.outcomes, 'database_rows': sizes,
               'new_score_evaluations': new_evaluations, 'new_market_snapshots': new_snapshots, 'api_probes': api_probes, 'api_probe_failures': api_failures,
-              'health': {'successes': len(observed), 'failures': sum(f['reason'] not in {'full-scan-and-lifecycle-not-completed', 'workload-errors', 'event-loop-lag', 'source-changed-during-soak', 'source-dirty-after-soak'} for f in failures), 'worst_seconds': max(observed, default=None),
+              'health': {'successes': len(observed), 'failures': sum(f['reason'] not in {'full-scan-and-lifecycle-not-completed', 'workload-errors', 'event-loop-lag', 'source-changed-during-soak', 'source-dirty-after-soak', 'bot-writer-not-exercised', 'bot-writer-failures', 'sqlite-busy-failures'} for f in failures), 'worst_seconds': max(observed, default=None),
                          'p95_seconds': sorted(observed)[int((len(observed)-1)*.95)] if observed else None},
               'passed': not failures and not api_failures, 'failures': failures, 'runtime': runtime}
     if not args.diagnose:
@@ -224,6 +289,10 @@ if __name__ == '__main__':
     p.add_argument('--archive', choices=['on','off'], default='on')
     p.add_argument('--outcomes', choices=['on','off'], default='on')
     p.add_argument('--profile', action='store_true')
+    p.add_argument('--bot-writer-root', type=Path, help='Code root of the production bot; runs its dispatch loops concurrently (delivery disabled)')
+    p.add_argument('--bot-writer-chat-ids', default='1000,1001,1002,1003,1004,1005', help='Synthetic recipient ids for the delivery-disabled writer')
+    p.add_argument('--forex-worker', action='store_true', help='Diagnostics: run the real Forex worker (provider calls blocked) with production startup timing')
+    p.add_argument('--lock-trace', action='store_true', help='Trace SQLite write reservations and busy failures in the API')
     p.add_argument('--max-latency', type=float, default=2)
     p.add_argument('--probe-interval', type=float, default=1)
     p.add_argument('--min-trades', type=int, default=40000)

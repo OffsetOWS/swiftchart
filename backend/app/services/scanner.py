@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import sqlite3
 import logging
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -356,6 +357,9 @@ async def _analyze_candidate(
             for idea in valid:
                 evaluate_strategy_decision(idea)
             return valid
+        except sqlite3.Error:
+            # A failed signal-review write is a workload failure, never a silent skip.
+            raise
         except Exception as exc:
             logger.debug("Full scan skipped %s %s: %s", candidate.exchange, candidate.symbol, exc)
             return []
@@ -485,6 +489,9 @@ async def run_scan(exchange: str = "hyperliquid", timeframe: str = "4h", *, forc
                         _analyze_with_scan_context, candidate, timeframe, risk, htf_dfs,
                         global_score, breadth_above_ma_pct, market_metadata, external_context_snapshots, btc_market_context,
                     )
+                except sqlite3.Error:
+                    # A failed signal-review write is a workload failure, never a silent skip.
+                    raise
                 except Exception as exc:
                     logger.debug("Full scan skipped %s %s: %s", candidate.exchange, candidate.symbol, exc)
                     return [], None

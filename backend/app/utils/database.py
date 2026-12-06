@@ -16,12 +16,32 @@ def _sqlite_path() -> Path:
     return Path(url.replace("sqlite:///", "", 1))
 
 
+# Unchanged from sqlite3's default; stated explicitly so it cannot drift.
+BUSY_TIMEOUT_SECONDS = 5.0
+
+
 def _connect():
     path = _sqlite_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path)
+    connection = sqlite3.connect(path, timeout=BUSY_TIMEOUT_SECONDS)
     connection.row_factory = sqlite3.Row
+    # WAL keeps full durability here: every commit is fsynced before it returns.
+    connection.execute("PRAGMA synchronous=FULL")
     return connection
+
+
+def ensure_wal(connection: sqlite3.Connection) -> None:
+    """Put the shared database in WAL mode, or refuse to start.
+
+    In the default rollback-journal mode every commit takes an exclusive lock that
+    blocks all readers, and the API and bot (separate processes) share this file.
+    WAL lets readers proceed during commits and needs one fsync per commit instead
+    of several. The mode is stored in the database file, so processes that never
+    run this (the separately deployed bot, an older API) use WAL automatically.
+    """
+    mode = str(connection.execute("PRAGMA journal_mode=WAL").fetchone()[0]).lower()
+    if mode != "wal":
+        raise RuntimeError(f"SwiftChart database must use WAL journaling; SQLite reported {mode!r}")
 
 
 def ensure_db() -> None:
@@ -45,7 +65,8 @@ def get_connection():
 def init_db() -> None:
     global _INITIALIZED
     with _connect() as connection:
-        logger.info("SwiftChart database connected at %s", _sqlite_path())
+        ensure_wal(connection)
+        logger.info("SwiftChart database connected at %s (journal_mode=wal)", _sqlite_path())
         connection.execute(
             """
             CREATE TABLE IF NOT EXISTS paper_trades (

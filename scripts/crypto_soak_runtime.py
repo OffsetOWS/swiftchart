@@ -106,6 +106,15 @@ class MeasuredConnection(sqlite3.Connection):
         return self.cursor(MeasuredCursor).execute(sql, parameters)
 
 
+if os.environ.get('SOAK_LOCK_TRACE') == 'true':
+    # Installed beneath the query metrics so both compose on one connection class.
+    import importlib.util
+    _spec = importlib.util.spec_from_file_location('soak_sqlite_lock_trace', Path(__file__).resolve().parent / 'sqlite_lock_trace.py')
+    sqlite_lock_trace = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(sqlite_lock_trace)
+    sqlite_lock_trace.install(OUTPUT / 'sqlite-locks.jsonl', 'api')
+else:
+    sqlite_lock_trace = None
 _original_sqlite_connect = sqlite3.connect
 
 
@@ -238,7 +247,10 @@ async def no_forex_startup():
 
 tracking_funding.fetch_rates = no_external_funding
 main.verify_oanda_startup = no_forex_startup
-main.start_forex_worker = lambda: None
+if os.environ.get('SOAK_FOREX_WORKER') != 'true':
+    main.start_forex_worker = lambda: None
+# Otherwise the real Forex worker runs with production timing; its provider calls
+# fail closed against the socket guard, but its scan/lifecycle storage still runs.
 # No bot, executor or subscription loop is started by this runner.
 
 
@@ -276,6 +288,8 @@ async def heartbeat():
             if now - last_write >= 1:
                 data = dict(METRICS)
                 data['queries'] = sorted((dict(sql=k, **v) for k, v in METRICS['queries'].items()), key=lambda q: q['seconds'], reverse=True)[:12]
+                if sqlite_lock_trace is not None:
+                    data['sqlite_locks'] = dict(sqlite_lock_trace.SUMMARY)
                 data['stored_markets'] = len(exchange.frames)
                 data['candle_requests'] = exchange.requests
                 usage = resource.getrusage(resource.RUSAGE_SELF)

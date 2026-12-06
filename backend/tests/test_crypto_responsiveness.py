@@ -144,6 +144,14 @@ def test_stats_releases_reader_before_enrichment_and_keeps_snapshot(monkeypatch,
     at = datetime.now(UTC).isoformat()
     def evidence(value):
         return {'category': 'resolved', 'booked_r': value, 'validated_entry_at': at, 'remaining_quantity': 0}
+    # Production now runs WAL, where readers never block writers. Keep this check
+    # strict: under rollback journaling a reader still held during enrichment
+    # would make the writer below time out.
+    import gc, sqlite3
+    gc.collect()  # close connections left open by schema setup
+    switch = sqlite3.connect(tmp_path / 'swiftchart.db', isolation_level=None)
+    assert switch.execute('PRAGMA journal_mode=DELETE').fetchone()[0] == 'delete'
+    switch.close()
     with database.get_connection() as c:
         assert c.execute('PRAGMA journal_mode').fetchone()[0] == 'delete'
         c.execute("UPDATE trade_ideas SET pnl_r_multiple=1,closed_at=?,status='TP2_HIT',result='WIN',strategy_decision='TRADE',entry_status='READY',outcome_tracking_mode='PRODUCTION',strategy_version=NULL,executable_at=? WHERE id=?", (at, at, identifier))
