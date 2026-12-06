@@ -137,3 +137,28 @@ def test_scan_still_skips_a_market_on_non_database_errors(monkeypatch):
 
     assert _run_candidate(monkeypatch, save=broken) == []
 
+
+
+def test_wal_transition_preserves_an_existing_bot_connection(monkeypatch, tmp_path):
+    path = tmp_path / "legacy.db"
+    bot = sqlite3.connect(path)
+    bot.execute("CREATE TABLE historical_marker(value TEXT)")
+    bot.execute("INSERT INTO historical_marker VALUES('before cutover')")
+    bot.commit()
+    assert bot.execute("PRAGMA journal_mode").fetchone()[0] == "delete"
+    monkeypatch.setenv("DATABASE_URL", "sqlite:///" + str(path))
+    get_settings.cache_clear()
+    database._INITIALIZED = False
+    try:
+        database.init_db()
+        # Existing bot stays connected across API initialization, as on the VPS.
+        bot.execute("INSERT INTO historical_marker VALUES('after cutover')")
+        bot.commit()
+        with database.get_connection() as api:
+            assert api.execute("SELECT value FROM historical_marker ORDER BY rowid").fetchall()[0][0] == 'before cutover'
+            assert api.execute("SELECT COUNT(*) FROM historical_marker").fetchone()[0] == 2
+        assert bot.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+    finally:
+        bot.close()
+        database._INITIALIZED = False
+        get_settings.cache_clear()

@@ -1,5 +1,5 @@
 import sqlite3
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import logging
 from pathlib import Path
 
@@ -64,7 +64,7 @@ def get_connection():
 
 def init_db() -> None:
     global _INITIALIZED
-    with _connect() as connection:
+    with closing(_connect()) as connection, connection:
         ensure_wal(connection)
         logger.info("SwiftChart database connected at %s (journal_mode=wal)", _sqlite_path())
         connection.execute(

@@ -65,7 +65,7 @@ class Settings(BaseSettings):
     oanda_retry_backoff_seconds: float = Field(default=0.5, ge=0, le=10)
     twelve_data_api_key: str = ""
     internal_api_secret: str = ""
-    forex_scanner_enabled: bool = True
+    forex_scanner_enabled: bool = False
     forex_enabled_timeframes: str = "15M,1H,4H,1D"
     forex_candle_close_delay_seconds: int = Field(default=15, ge=0, le=300)
     forex_bootstrap_candle_limit: int = Field(default=500, ge=60, le=5000)

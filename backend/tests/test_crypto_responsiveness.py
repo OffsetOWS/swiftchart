@@ -147,8 +147,7 @@ def test_stats_releases_reader_before_enrichment_and_keeps_snapshot(monkeypatch,
     # Production now runs WAL, where readers never block writers. Keep this check
     # strict: under rollback journaling a reader still held during enrichment
     # would make the writer below time out.
-    import gc, sqlite3
-    gc.collect()  # close connections left open by schema setup
+    import sqlite3
     switch = sqlite3.connect(tmp_path / 'swiftchart.db', isolation_level=None)
     assert switch.execute('PRAGMA journal_mode=DELETE').fetchone()[0] == 'delete'
     switch.close()
