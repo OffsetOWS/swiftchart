@@ -1,6 +1,15 @@
 # SwiftChart release handoff — 5 December 2026
 
-## Update — 6 December 2026, 00:00 UTC (latest stopping point)
+## Update — 6 December 2026, 10:00 UTC (latest stopping point)
+
+Private runbook **v4** is ready for owner approval. Nothing in production or staging was changed; server checks were read-only.
+
+- **Automated API-only rollout.** A prepared orchestrator records a pre-cutover baseline of the API, bot and executor before any change, then replaces only `swiftchart-api` and runs the 900-second zero-failure gate. Any of the following triggers an **automatic API-only rollback**: gate failure, nonzero exit, missing or failed report, timeout, exception, or termination signal. The bot and executor must match the pre-cutover baseline before the switch, throughout the gate, and at the end. The live database is never restored, so post-switch writes are kept. pm2's saved process list is updated only after the gate passes, so a reboot mid-gate brings back the old API. A local harness covers 9 scenarios, all passing.
+- **Shared env file untouched.** `/opt/swiftchart/.env` is used by the API, bot and executor, so it is never edited. The Sentinel settings and the CoinGecko key go in an API-only env file that only the API's start command reads.
+- **Correction:** the running production API already has the production Supabase URL and a valid anon key. No Supabase change is needed.
+- Pack only with the run-2 receipt. Run 1's failure stays in the risk assessment.
+
+## Update — 6 December 2026, 00:00 UTC
 
 Private cutover plan **v3** is ready for owner approval. Nothing in production or staging was changed; server inspection was read-only.
 
