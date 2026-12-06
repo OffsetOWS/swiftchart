@@ -8,7 +8,7 @@
 
 ## 3 December — owner-requested general volume floor
 
-- Added a configurable general $1,000,000 minimum in selected-pool 24-hour USD volume, inclusive at the boundary. It gates every tier and final admission; unknown/invalid volume fails closed. Other qualification and trading rules are unchanged.
+- Added a configurable general $1,000,000 minimum in selected-pool 24-hour USD volume (later updated to $200,000 on 6 December 2026), inclusive at the boundary. It gates every tier and final admission; unknown/invalid volume fails closed. Other qualification and trading rules are unchanged.
 - Applied the same floor to existing cached public rows, catalog search before its limit/count, and public detail lookup. The full private catalog/history remain available for subsequent refreshes; reads do not rewrite prior evidence. Low-volume tokens do not reach new candle qualification.
 - Backend regression suite: 538 passed, including 29 Sentinel cases covering threshold boundaries, unknown volume, cached qualification invalidation, search pagination and direct detail access. No production deployment or release soak performed.
 

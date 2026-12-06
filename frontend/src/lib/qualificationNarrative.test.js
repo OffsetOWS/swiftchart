@@ -6,7 +6,7 @@ function asset() {
   return {symbol:"PUMP",state:"WATCHLIST",qualified:false,stale:false,updated_at:"2026-12-03T12:00:00Z",
     qualification_explanation:{qualified:false,stale:false,updated_at:"2026-12-03T12:00:00Z",blockers:[],checks:[
       {title:"Available liquidity",status:"passed",observed:522409,required:500000},
-      {title:"24-hour trading volume",status:"passed",observed:10354477,required:1000000},
+      {title:"24-hour trading volume",status:"passed",observed:10354477,required:200000},
       {title:"Market capitalization",status:"passed",observed:41187781,required:5000000},
       {title:"Pool history",status:"passed",observed:113,required:90},
       {title:"Recent buying and selling",status:"passed",observed:112000},
@@ -18,7 +18,7 @@ test("three paragraphs retain actual values, thresholds and the outstanding char
   const value=asset(),paragraphs=qualificationNarrative(value);
   assert.equal(paragraphs.length,3);
   assert.match(paragraphs[0],/\$522K against a \$500K minimum/);
-  assert.match(paragraphs[0],/\$10\.35M against a \$1M minimum/);
+  assert.match(paragraphs[0],/\$10\.35M against a \$200K minimum/);
   assert.match(paragraphs[0],/113 days old against a 90-day minimum/);
   assert.match(paragraphs[1],/daily chart has 95 of 220/);
   assert.doesNotMatch(paragraphs[1],/1-hour chart has/);

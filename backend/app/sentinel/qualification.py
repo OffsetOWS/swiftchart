@@ -139,7 +139,7 @@ def final_qualification(asset, tier, settings, previous, now, issues):
         reasons.append('Previous liquidity or volume observation is unavailable.')
     elif asset['liquidity_usd'] < previous['liquidity'] * 0.5:
         reasons.append('Critical liquidity deterioration detected.')
-    elif previous['liquidity'] < policy.liquidity or previous['volume'] < policy.volume:
+    elif previous['liquidity'] < policy.liquidity or previous['volume'] < max(settings.sentinel_min_volume_usd, policy.volume):
         reasons.append('Liquidity or volume has not remained above admission thresholds.')
     if not settings.sentinel_admission_enabled:
         reasons.append('Automatic admission is pending qualification review.')

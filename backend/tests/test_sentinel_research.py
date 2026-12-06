@@ -124,7 +124,7 @@ def test_qualification_groups_thresholds_and_missing_security_are_honest():
         'market_cap_usd':8e6,'pool_age_days':100,'transactions_24h':50,'price_usd':1,'candles':{},'qualification_reasons':[]}
     explanation=qualification_explanation(asset,settings)
     volume=next(c for c in explanation['checks'] if 'volume' in c['title'])
-    assert volume['required']==1e6 and volume['observed']==2e6
+    assert volume['required']==2e5 and volume['observed']==2e6
     assert 'Chart history' in explanation['pending_requirements']
     assert not any(c['group']=='Token Security' for c in explanation['checks'])
 

@@ -435,9 +435,9 @@ def test_search_endpoint_is_local_bounded_and_redacts_engine_diagnostics(setting
 
 
 def test_general_volume_floor_applies_to_every_tier_with_inclusive_boundary(settings):
-    for cap in (60e6, 10e6, 2e6):
-        assert metric_tier(asset() | {'market_cap_usd':cap, 'volume_24h_usd':999999.99},settings)[0]=='EXCLUDED'
-        assert metric_tier(asset() | {'market_cap_usd':cap, 'volume_24h_usd':1000000},settings)[0]!='EXCLUDED'
+    for cap, expected_tier in ((60e6, 'ESTABLISHED'), (10e6, 'EMERGING'), (2e6, 'WATCHLIST')):
+        assert metric_tier(asset() | {'market_cap_usd':cap, 'volume_24h_usd':199999.99},settings)[0]=='EXCLUDED'
+        assert metric_tier(asset() | {'market_cap_usd':cap, 'volume_24h_usd':200000},settings)[0]==expected_tier
     for volume in (None, '', 0, -1, True, float('nan'), float('inf')):
         assert metric_tier(asset() | {'volume_24h_usd':volume},settings)[0]=='EXCLUDED'
     stricter=settings.model_copy(update={'sentinel_min_volume_usd':3e6})
@@ -446,10 +446,15 @@ def test_general_volume_floor_applies_to_every_tier_with_inclusive_boundary(sett
 
 def test_final_admission_cannot_bypass_general_volume_floor(settings):
     enabled=settings.model_copy(update={'sentinel_admission_enabled':True})
-    current=asset() | {'volume_24h_usd':999999, 'qualified':True, 'analysis':[{'opportunities':['old']}]}
+    current=asset() | {'volume_24h_usd':199999, 'qualified':True, 'analysis':[{'opportunities':['old']}]}
     result=final_qualification(current,'ESTABLISHED',enabled,{'liquidity':3e6,'volume':2e6,'fetched_at':6400},10000,[])
     assert result['state']=='EXCLUDED' and not result['qualified'] and result['analysis']==[]
-    assert '$1,000,000' in result['qualification_reasons'][0]
+    assert '$200,000' in result['qualification_reasons'][0]
+    boundary=asset() | {'volume_24h_usd':200000}
+    admitted=final_qualification(boundary,'ESTABLISHED',enabled,{'liquidity':3e6,'volume':200000,'fetched_at':6400},10000,[])
+    assert admitted['state']=='ESTABLISHED' and admitted['qualified']
+    low_prev=final_qualification(asset() | {'volume_24h_usd':250000},'ESTABLISHED',enabled,{'liquidity':3e6,'volume':199999,'fetched_at':6400},10000,[])
+    assert not low_prev['qualified']
 
 
 def test_volume_filter_precedes_search_limit_and_excludes_unknown_volume(settings, store):
@@ -458,10 +463,10 @@ def test_volume_filter_precedes_search_limit_and_excludes_unknown_volume(setting
         [('A','PUMP','Pump low'),('C','BOUNDARY','Pump boundary'),('D','HIGH','Pump high'),('E','UNKNOWN','Pump unknown')]]
     store.replace_catalog(entries)
     store.save({'assets':[asset() | entry | {'volume_24h_usd':volume,'fetched_at':time.time()} for entry,volume in
-        zip(entries[:3],[999999.99,1000000,2000000])]})
-    result=store.search('pump',limit=1,min_volume=1000000)
+        zip(entries[:3],[199999.99,200000,2000000])]})
+    result=store.search('pump',limit=1,min_volume=200000)
     assert result['total']==2 and len(result['assets'])==1
-    assert result['assets'][0]['volume_24h_usd']>=1000000
+    assert result['assets'][0]['volume_24h_usd']>=200000
     assert len(asyncio.run(SentinelService(settings,store).search('pump'))['assets'])==2
 
 
@@ -470,7 +475,7 @@ def test_cached_low_volume_rows_lose_qualification_and_public_access_immediately
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from app.routes import sentinel
-    current=asset() | {'state':'ESTABLISHED','qualified':True,'volume_24h_usd':500000,
+    current=asset() | {'state':'ESTABLISHED','qualified':True,'volume_24h_usd':150000,
         'fetched_at':time.time(),'symbol':'LOW','analysis':[{'opportunities':['old']}]}
     store.replace_catalog([{'mint':current['mint'],'symbol':'LOW','name':'Low token','coingecko_id':'low'}])
     store.save({'assets':[current]})
@@ -496,7 +501,8 @@ def test_qualification_explanation_reports_actual_thresholds_and_passed_evidence
     assert explanation['title']=='Why FIXTURE qualified'
     assert all(check['status']=='passed' for check in explanation['checks'])
     volume=next(check for check in explanation['checks'] if check['title']=='24-hour trading volume')
-    assert '$2,000,000' in volume['text'] and '$1,000,000' in volume['text']
+    assert '$2,000,000' in volume['text'] and '$200,000' in volume['text']
+    assert volume['required']==200000
     assert '220 of 220' in next(check['text'] for check in explanation['checks'] if check['title']=='Chart history')
     assert current==original
 

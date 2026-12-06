@@ -159,8 +159,8 @@ def test_sentinel_store_caches_isolate_mutations_and_invalidate_on_direct_writes
     assert second["assets"][0]["state"] == "WATCHLIST"
     assert "candles" not in second["assets"][0]
 
-    full_search = store.search("pump", min_volume=1_000_000, summary_only=False)
-    summary_search = store.search("pump", min_volume=1_000_000, summary_only=True)
+    full_search = store.search("pump", min_volume=200_000, summary_only=False)
+    summary_search = store.search("pump", min_volume=200_000, summary_only=True)
     assert full_search["total"] == summary_search["total"] == 1
     assert full_search["catalog_size"] == summary_search["catalog_size"] == 2
     assert summary_search["assets"][0]["mint"] == full_search["assets"][0]["mint"] == "A" * 32

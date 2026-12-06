@@ -32,7 +32,7 @@ export function createQualifiedPreview() {
     intro:"Fictional qualification for layout review.",blockers:[],
     checks:[
       {title:"Available liquidity",status:"passed",observed:asset.liquidity_usd,required:2000000},
-      {title:"24-hour trading volume",status:"passed",observed:asset.volume_24h_usd,required:1000000},
+      {title:"24-hour trading volume",status:"passed",observed:asset.volume_24h_usd,required:200000},
       {title:"Market capitalization",status:"passed",observed:asset.market_cap_usd,required:50000000},
       {title:"Pool history",status:"passed",observed:asset.pool_age_days,required:180},
       {title:"Recent buying and selling",status:"passed",observed:asset.transactions_24h},
