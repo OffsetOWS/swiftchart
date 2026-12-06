@@ -1,0 +1,1221 @@
+{
+ "synthetic_fixture": true,
+ "note": "All runs use the seeded synthetic fixture from scripts/sqlite_contention_fixture.py; no production data. Not release-qualifying.",
+ "runs": {
+  "repro-baseline-bot": {
+   "description": "0403f92 backend; 4 CPU; production bot writer",
+   "release_gate": false,
+   "passed": true,
+   "failures": [],
+   "source_commit": "0403f924963605ce9581821dc060bbce3162db03",
+   "source_fingerprint": "18b33c6701c9fb2717a40a1317f65960f79cd58738be9f6d540cc2e3feb327b8",
+   "completed_at": "2026-12-06T10:28:47.858113+00:00",
+   "elapsed_seconds": 300.0,
+   "database_rows": {
+    "trade_ideas": 40500,
+    "signal_reviews": 1050000,
+    "tracking_corrections": 0
+   },
+   "health": {
+    "successes": 300,
+    "failures": 0,
+    "worst_seconds": 0.1376529379999738,
+    "p95_seconds": 0.014659726999980194
+   },
+   "api_probes": 90,
+   "api_probe_failures": [],
+   "api_probe_worst": [
+    0.938,
+    "/api/trade-stats"
+   ],
+   "runtime": {
+    "scans_completed": 7,
+    "lifecycle_completed": 2,
+    "errors": 0,
+    "max_event_loop_lag_seconds": 0.19973022200003926,
+    "max_lifecycle_checked": 120,
+    "stored_markets": 50,
+    "sqlite_locks": {
+     "holds": 602,
+     "hold_seconds_max": 0.3389993709999999,
+     "busy_failures": 0,
+     "main_thread_sql_seconds_max": 0.0016221799999129871,
+     "main_thread_sql_calls": 132
+    }
+   },
+   "new_score_evaluations": 40,
+   "new_market_snapshots": 108,
+   "bot_writer": {
+    "code_commit": "255351c58c9db37583c42565ab73231c69ce3163",
+    "stats": {
+     "started_at": 1796552621.0942366,
+     "deliveries_recorded": 24,
+     "loop_failures": 0,
+     "lock_failures": 0,
+     "crypto_polls": 11,
+     "forex_polls": 6,
+     "max_event_loop_lag_seconds": 0.016017162000093774,
+     "failure_messages": [],
+     "sqlite": {
+      "holds": 72,
+      "hold_seconds_max": 1.5419699400000582,
+      "busy_failures": 0,
+      "main_thread_sql_seconds_max": 1.5182935359999874,
+      "main_thread_sql_calls": 526
+     }
+    },
+    "chat_ids": 6
+   },
+   "sqlite_lock_trace": {
+    "holds": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 1.542,
+      "total_seconds": 1.542
+     },
+     "api|services/score_archive.py:persist": {
+      "count": 23,
+      "max_seconds": 0.3076,
+      "total_seconds": 2.7144
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 2,
+      "max_seconds": 0.339,
+      "total_seconds": 0.3986
+     }
+    },
+    "busy": {},
+    "main_thread_sql": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 1.5183,
+      "total_seconds": 1.5183
+     }
+    },
+    "acquire_wait": {}
+   }
+  },
+  "repro-1cpu-bot": {
+   "description": "0403f92 backend; 1 CPU; bot writer",
+   "release_gate": false,
+   "passed": true,
+   "failures": [],
+   "source_commit": "0403f924963605ce9581821dc060bbce3162db03",
+   "source_fingerprint": "18b33c6701c9fb2717a40a1317f65960f79cd58738be9f6d540cc2e3feb327b8",
+   "completed_at": "2026-12-06T10:34:18.033141+00:00",
+   "elapsed_seconds": 300.0,
+   "database_rows": {
+    "trade_ideas": 40500,
+    "signal_reviews": 1050000,
+    "tracking_corrections": 0
+   },
+   "health": {
+    "successes": 300,
+    "failures": 0,
+    "worst_seconds": 0.02245408299995688,
+    "p95_seconds": 0.0030982860000676737
+   },
+   "api_probes": 90,
+   "api_probe_failures": [],
+   "api_probe_worst": [
+    1.153,
+    "/api/trade-stats"
+   ],
+   "runtime": {
+    "scans_completed": 7,
+    "lifecycle_completed": 2,
+    "errors": 0,
+    "max_event_loop_lag_seconds": 0.08206081199996333,
+    "max_lifecycle_checked": 120,
+    "stored_markets": 50,
+    "sqlite_locks": {
+     "holds": 602,
+     "hold_seconds_max": 0.43863543200006916,
+     "busy_failures": 0,
+     "main_thread_sql_seconds_max": 0.0016790959999752886,
+     "main_thread_sql_calls": 132
+    }
+   },
+   "new_score_evaluations": 40,
+   "new_market_snapshots": 109,
+   "bot_writer": {
+    "code_commit": "255351c58c9db37583c42565ab73231c69ce3163",
+    "stats": {
+     "started_at": 1796552950.487265,
+     "deliveries_recorded": 24,
+     "loop_failures": 0,
+     "lock_failures": 0,
+     "crypto_polls": 11,
+     "forex_polls": 6,
+     "max_event_loop_lag_seconds": 0.013200973999983032,
+     "failure_messages": [],
+     "sqlite": {
+      "holds": 72,
+      "hold_seconds_max": 1.8140590060000932,
+      "busy_failures": 0,
+      "main_thread_sql_seconds_max": 1.795625730000097,
+      "main_thread_sql_calls": 526
+     }
+    },
+    "chat_ids": 6
+   },
+   "sqlite_lock_trace": {
+    "holds": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 1.8141,
+      "total_seconds": 1.8141
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 1,
+      "max_seconds": 0.4386,
+      "total_seconds": 0.4386
+     }
+    },
+    "busy": {},
+    "main_thread_sql": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 1.7956,
+      "total_seconds": 1.7956
+     }
+    },
+    "acquire_wait": {}
+   }
+  },
+  "repro-1cpu-fsync100-nobot": {
+   "description": "0403f92 backend; 1 CPU; +100ms fsync; no bot",
+   "release_gate": false,
+   "passed": false,
+   "failures": [],
+   "source_commit": "0403f924963605ce9581821dc060bbce3162db03",
+   "source_fingerprint": "18b33c6701c9fb2717a40a1317f65960f79cd58738be9f6d540cc2e3feb327b8",
+   "completed_at": "2026-12-06T10:45:51.053853+00:00",
+   "elapsed_seconds": 300.0,
+   "database_rows": {
+    "trade_ideas": 40500,
+    "signal_reviews": 1050000,
+    "tracking_corrections": 0
+   },
+   "health": {
+    "successes": 300,
+    "failures": 0,
+    "worst_seconds": 0.09602369200001704,
+    "p95_seconds": 0.0054796070000975305
+   },
+   "api_probes": 90,
+   "api_probe_failures": [
+    {
+     "endpoint": "/api/active-crypto-trades",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0005496690000655
+    },
+    {
+     "endpoint": "/api/trade-history",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0002779579999697
+    },
+    {
+     "endpoint": "/api/active-crypto-trades",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0006705140001486
+    },
+    {
+     "endpoint": "/api/trade-history",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0006070140000247
+    },
+    {
+     "endpoint": "/api/active-crypto-trades",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.000597794999976
+    },
+    {
+     "endpoint": "/api/trade-history",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0005985430000237
+    }
+   ],
+   "api_probe_worst": [
+    2.47,
+    "/api/trade-stats"
+   ],
+   "runtime": {
+    "scans_completed": 7,
+    "lifecycle_completed": 2,
+    "errors": 0,
+    "max_event_loop_lag_seconds": 0.0927669039999273,
+    "max_lifecycle_checked": 120,
+    "stored_markets": 50,
+    "sqlite_locks": {
+     "holds": 602,
+     "hold_seconds_max": 1.4045903239998552,
+     "busy_failures": 0,
+     "main_thread_sql_seconds_max": 1.3853671510000822,
+     "main_thread_sql_calls": 195
+    }
+   },
+   "new_score_evaluations": 40,
+   "new_market_snapshots": 109,
+   "bot_writer": null,
+   "sqlite_lock_trace": {
+    "holds": {
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 1.4046,
+      "total_seconds": 1.4046
+     },
+     "api|services/score_archive.py:persist": {
+      "count": 40,
+      "max_seconds": 0.4404,
+      "total_seconds": 16.2631
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 237,
+      "max_seconds": 0.9353,
+      "total_seconds": 96.4945
+     },
+     "api|services/trade_history.py:save_trade_ideas": {
+      "count": 1,
+      "max_seconds": 0.539,
+      "total_seconds": 0.539
+     }
+    },
+    "busy": {},
+    "main_thread_sql": {
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 1.3854,
+      "total_seconds": 1.3854
+     },
+     "api|forex/limit_storage.py:ensure_limit_opportunity_schema": {
+      "count": 4,
+      "max_seconds": 0.4041,
+      "total_seconds": 1.6148
+     }
+    },
+    "acquire_wait": {
+     "api|services/score_archive.py:persist": {
+      "count": 3,
+      "max_seconds": 0.4325,
+      "total_seconds": 1.292
+     },
+     "api|services/trade_history.py:save_trade_ideas": {
+      "count": 2,
+      "max_seconds": 1.431,
+      "total_seconds": 2.6614
+     },
+     "api|services/trade_history.py:_release_stale_active_trades": {
+      "count": 2,
+      "max_seconds": 0.8325,
+      "total_seconds": 1.663
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 1,
+      "max_seconds": 0.3295,
+      "total_seconds": 0.3295
+     }
+    }
+   }
+  },
+  "repro-1cpu-fsync100-bot": {
+   "description": "0403f92 backend; 1 CPU; +100ms fsync; bot writer",
+   "release_gate": false,
+   "passed": false,
+   "failures": [
+    {
+     "reason": "sqlite-busy-failures"
+    }
+   ],
+   "source_commit": "0403f924963605ce9581821dc060bbce3162db03",
+   "source_fingerprint": "18b33c6701c9fb2717a40a1317f65960f79cd58738be9f6d540cc2e3feb327b8",
+   "completed_at": "2026-12-06T10:40:10.218206+00:00",
+   "elapsed_seconds": 300.0,
+   "database_rows": {
+    "trade_ideas": 40500,
+    "signal_reviews": 1050000,
+    "tracking_corrections": 0
+   },
+   "health": {
+    "successes": 300,
+    "failures": 0,
+    "worst_seconds": 0.01619226399998297,
+    "p95_seconds": 0.0027047599999150407
+   },
+   "api_probes": 90,
+   "api_probe_failures": [
+    {
+     "endpoint": "/api/active-crypto-trades",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0024482559999797
+    },
+    {
+     "endpoint": "/api/trade-history",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.002046156999995
+    },
+    {
+     "endpoint": "/api/active-crypto-trades",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0026255719999426
+    },
+    {
+     "endpoint": "/api/trade-history",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0022096100001363
+    }
+   ],
+   "api_probe_worst": [
+    2.479,
+    "/api/trade-stats"
+   ],
+   "runtime": {
+    "scans_completed": 7,
+    "lifecycle_completed": 2,
+    "errors": 0,
+    "max_event_loop_lag_seconds": 0.10160340500005986,
+    "max_lifecycle_checked": 120,
+    "stored_markets": 50,
+    "sqlite_locks": {
+     "holds": 606,
+     "hold_seconds_max": 1.0375162870000167,
+     "busy_failures": 2,
+     "main_thread_sql_seconds_max": 0.4033678340001643,
+     "main_thread_sql_calls": 132
+    }
+   },
+   "new_score_evaluations": 44,
+   "new_market_snapshots": 109,
+   "bot_writer": {
+    "code_commit": "255351c58c9db37583c42565ab73231c69ce3163",
+    "stats": {
+     "started_at": 1796553300.3997102,
+     "deliveries_recorded": 24,
+     "loop_failures": 0,
+     "lock_failures": 0,
+     "crypto_polls": 11,
+     "forex_polls": 6,
+     "max_event_loop_lag_seconds": 3.190808629999947,
+     "failure_messages": [],
+     "sqlite": {
+      "holds": 72,
+      "hold_seconds_max": 2.3579693560000123,
+      "busy_failures": 0,
+      "main_thread_sql_seconds_max": 3.23593591000008,
+      "main_thread_sql_calls": 526
+     }
+    },
+    "chat_ids": 6
+   },
+   "sqlite_lock_trace": {
+    "holds": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 2.358,
+      "total_seconds": 2.358
+     },
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 0.4049,
+      "total_seconds": 0.4049
+     },
+     "api|services/score_archive.py:persist": {
+      "count": 44,
+      "max_seconds": 0.4711,
+      "total_seconds": 17.9833
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 237,
+      "max_seconds": 1.0375,
+      "total_seconds": 96.5861
+     },
+     "bot|services/outcome_events.py:claim": {
+      "count": 2,
+      "max_seconds": 0.41,
+      "total_seconds": 0.8146
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 24,
+      "max_seconds": 0.4057,
+      "total_seconds": 9.6859
+     }
+    },
+    "busy": {
+     "api|services/trade_history.py:list_active_crypto_trades": {
+      "count": 1,
+      "max_seconds": 5.0105,
+      "total_seconds": 5.0105
+     },
+     "api|services/trade_history.py:query_trade_history": {
+      "count": 1,
+      "max_seconds": 5.0116,
+      "total_seconds": 5.0116
+     }
+    },
+    "main_thread_sql": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 2.3394,
+      "total_seconds": 2.3394
+     },
+     "bot|forex/limit_storage.py:ensure_limit_opportunity_schema": {
+      "count": 4,
+      "max_seconds": 0.4048,
+      "total_seconds": 1.6153
+     },
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 0.4034,
+      "total_seconds": 0.4034
+     },
+     "bot|services/telegram_dispatch.py:claim_telegram_dispatches": {
+      "count": 4,
+      "max_seconds": 3.2359,
+      "total_seconds": 8.2346
+     },
+     "bot|services/outcome_events.py:claim": {
+      "count": 2,
+      "max_seconds": 0.4036,
+      "total_seconds": 0.8064
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 27,
+      "max_seconds": 0.8317,
+      "total_seconds": 11.3755
+     }
+    },
+    "acquire_wait": {
+     "bot|services/telegram_dispatch.py:claim_telegram_dispatches": {
+      "count": 4,
+      "max_seconds": 3.236,
+      "total_seconds": 8.235
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 4,
+      "max_seconds": 0.237,
+      "total_seconds": 0.8758
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 3,
+      "max_seconds": 0.8318,
+      "total_seconds": 1.6928
+     },
+     "api|services/score_archive.py:persist": {
+      "count": 4,
+      "max_seconds": 0.4378,
+      "total_seconds": 1.7419
+     },
+     "api|services/trade_history.py:save_trade_ideas": {
+      "count": 1,
+      "max_seconds": 1.6306,
+      "total_seconds": 1.6306
+     }
+    }
+   }
+  },
+  "repro-1cpu-fsync100-bot-forex": {
+   "description": "0403f92 backend; 1 CPU; +100ms fsync; bot writer; Forex worker on (diagnostic)",
+   "release_gate": false,
+   "passed": false,
+   "failures": [
+    {
+     "reason": "bot-writer-failures"
+    },
+    {
+     "reason": "sqlite-busy-failures"
+    }
+   ],
+   "source_commit": "0403f924963605ce9581821dc060bbce3162db03",
+   "source_fingerprint": "18b33c6701c9fb2717a40a1317f65960f79cd58738be9f6d540cc2e3feb327b8",
+   "completed_at": "2026-12-06T10:57:36.777487+00:00",
+   "elapsed_seconds": 300.0,
+   "database_rows": {
+    "trade_ideas": 40500,
+    "signal_reviews": 1050000,
+    "tracking_corrections": 0
+   },
+   "health": {
+    "successes": 300,
+    "failures": 0,
+    "worst_seconds": 1.2371506519998547,
+    "p95_seconds": 0.005605193000064901
+   },
+   "api_probes": 90,
+   "api_probe_failures": [
+    {
+     "endpoint": "/api/active-crypto-trades",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.002234452000266
+    },
+    {
+     "endpoint": "/api/active-crypto-trades",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.002292296000178
+    },
+    {
+     "endpoint": "/api/active-crypto-trades",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.0023536589997093
+    },
+    {
+     "endpoint": "/api/trade-history",
+     "ok": false,
+     "reason": "TimeoutError",
+     "seconds": 2.002118540000083
+    }
+   ],
+   "api_probe_worst": [
+    2.002,
+    "/api/trade-history"
+   ],
+   "runtime": {
+    "scans_completed": 7,
+    "lifecycle_completed": 1,
+    "errors": 0,
+    "max_event_loop_lag_seconds": 1.440286327999911,
+    "max_lifecycle_checked": 120,
+    "stored_markets": 50,
+    "sqlite_locks": {
+     "holds": 677,
+     "hold_seconds_max": 0.9333088160001353,
+     "busy_failures": 3,
+     "main_thread_sql_seconds_max": 1.130837597000209,
+     "main_thread_sql_calls": 188
+    }
+   },
+   "new_score_evaluations": 43,
+   "new_market_snapshots": 109,
+   "bot_writer": {
+    "code_commit": "255351c58c9db37583c42565ab73231c69ce3163",
+    "stats": {
+     "started_at": 1796554346.8049276,
+     "deliveries_recorded": 24,
+     "loop_failures": 1,
+     "lock_failures": 1,
+     "crypto_polls": 11,
+     "forex_polls": 4,
+     "max_event_loop_lag_seconds": 4.992257570999937,
+     "failure_messages": [
+      {
+       "at": 1796554416.5709035,
+       "logger": "bot.alerts",
+       "message": "Forex Telegram dispatch failed OperationalError('database is locked')"
+      }
+     ],
+     "sqlite": {
+      "holds": 72,
+      "hold_seconds_max": 2.678682265000134,
+      "busy_failures": 1,
+      "main_thread_sql_seconds_max": 5.008702161000201,
+      "main_thread_sql_calls": 503
+     }
+    },
+    "chat_ids": 6
+   },
+   "sqlite_lock_trace": {
+    "holds": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 2.6787,
+      "total_seconds": 2.6787
+     },
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 0.4041,
+      "total_seconds": 0.4041
+     },
+     "api|services/score_archive.py:persist": {
+      "count": 43,
+      "max_seconds": 0.4244,
+      "total_seconds": 17.4732
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 205,
+      "max_seconds": 0.9333,
+      "total_seconds": 83.5188
+     },
+     "api|forex/storage.py:start_scan_run": {
+      "count": 4,
+      "max_seconds": 0.4046,
+      "total_seconds": 1.6144
+     },
+     "api|forex/storage.py:finish_scan_run": {
+      "count": 4,
+      "max_seconds": 0.4039,
+      "total_seconds": 1.613
+     },
+     "api|forex/storage.py:acquire_market_data_lock": {
+      "count": 50,
+      "max_seconds": 0.4058,
+      "total_seconds": 20.1765
+     },
+     "api|forex/storage.py:release_market_data_lock": {
+      "count": 48,
+      "max_seconds": 0.4046,
+      "total_seconds": 19.3567
+     },
+     "bot|services/outcome_events.py:claim": {
+      "count": 2,
+      "max_seconds": 0.4053,
+      "total_seconds": 0.8097
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 24,
+      "max_seconds": 0.4064,
+      "total_seconds": 9.6811
+     },
+     "api|services/trade_history.py:save_trade_ideas": {
+      "count": 1,
+      "max_seconds": 0.3356,
+      "total_seconds": 0.3356
+     }
+    },
+    "busy": {
+     "api|forex/storage.py:release_market_data_lock": {
+      "count": 2,
+      "max_seconds": 5.0081,
+      "total_seconds": 10.0156
+     },
+     "bot|forex/storage.py:list_signals": {
+      "count": 1,
+      "max_seconds": 5.0086,
+      "total_seconds": 5.0086
+     },
+     "api|forex/storage.py:list_forex_candles": {
+      "count": 1,
+      "max_seconds": 5.0087,
+      "total_seconds": 5.0087
+     }
+    },
+    "main_thread_sql": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 2.6602,
+      "total_seconds": 2.6602
+     },
+     "bot|forex/limit_storage.py:ensure_limit_opportunity_schema": {
+      "count": 4,
+      "max_seconds": 0.4062,
+      "total_seconds": 1.6171
+     },
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 0.4028,
+      "total_seconds": 0.4028
+     },
+     "api|forex/storage.py:start_scan_run": {
+      "count": 8,
+      "max_seconds": 0.631,
+      "total_seconds": 2.8346
+     },
+     "api|forex/storage.py:finish_scan_run": {
+      "count": 4,
+      "max_seconds": 0.4037,
+      "total_seconds": 1.6123
+     },
+     "bot|services/telegram_dispatch.py:claim_telegram_dispatches": {
+      "count": 6,
+      "max_seconds": 1.4304,
+      "total_seconds": 3.5806
+     },
+     "bot|forex/storage.py:list_signals": {
+      "count": 1,
+      "max_seconds": 5.0087,
+      "total_seconds": 5.0087
+     },
+     "api|forex/limit_storage.py:ensure_limit_opportunity_schema": {
+      "count": 2,
+      "max_seconds": 1.1308,
+      "total_seconds": 1.4605
+     },
+     "bot|services/outcome_events.py:claim": {
+      "count": 2,
+      "max_seconds": 0.4031,
+      "total_seconds": 0.8061
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 30,
+      "max_seconds": 1.6313,
+      "total_seconds": 15.8642
+     }
+    },
+    "acquire_wait": {
+     "api|services/score_archive.py:persist": {
+      "count": 1,
+      "max_seconds": 0.431,
+      "total_seconds": 0.431
+     },
+     "api|services/trade_history.py:save_trade_ideas": {
+      "count": 1,
+      "max_seconds": 1.2313,
+      "total_seconds": 1.2313
+     },
+     "api|forex/storage.py:start_scan_run": {
+      "count": 4,
+      "max_seconds": 0.6311,
+      "total_seconds": 1.2211
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 14,
+      "max_seconds": 3.3325,
+      "total_seconds": 15.6334
+     },
+     "api|forex/storage.py:acquire_market_data_lock": {
+      "count": 10,
+      "max_seconds": 3.3334,
+      "total_seconds": 14.8663
+     },
+     "api|forex/storage.py:release_market_data_lock": {
+      "count": 5,
+      "max_seconds": 4.1347,
+      "total_seconds": 8.3078
+     },
+     "bot|services/telegram_dispatch.py:claim_telegram_dispatches": {
+      "count": 4,
+      "max_seconds": 1.4304,
+      "total_seconds": 3.5228
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 6,
+      "max_seconds": 1.6314,
+      "total_seconds": 6.1857
+     },
+     "api|services/trade_history.py:_release_stale_active_trades": {
+      "count": 3,
+      "max_seconds": 1.231,
+      "total_seconds": 2.092
+     }
+    }
+   }
+  },
+  "fix-1cpu-fsync100-bot": {
+   "description": "fix (pre-commit, same runtime as 5ed419c); 1 CPU; +100ms fsync; bot writer",
+   "release_gate": false,
+   "passed": true,
+   "failures": [],
+   "source_commit": "0403f924963605ce9581821dc060bbce3162db03",
+   "source_fingerprint": "ae2bd45bfb91cfe3fcf006ef073c89cb3cbaaf47972285cd3cf50b84bdb8b306",
+   "completed_at": "2026-12-06T10:51:11.299088+00:00",
+   "elapsed_seconds": 300.0,
+   "database_rows": {
+    "trade_ideas": 40500,
+    "signal_reviews": 1050000,
+    "tracking_corrections": 0
+   },
+   "health": {
+    "successes": 300,
+    "failures": 0,
+    "worst_seconds": 0.06014405199994144,
+    "p95_seconds": 0.003251794000107111
+   },
+   "api_probes": 90,
+   "api_probe_failures": [],
+   "api_probe_worst": [
+    1.718,
+    "/api/trade-stats"
+   ],
+   "runtime": {
+    "scans_completed": 7,
+    "lifecycle_completed": 1,
+    "errors": 0,
+    "max_event_loop_lag_seconds": 0.08296521400002348,
+    "max_lifecycle_checked": 120,
+    "stored_markets": 50,
+    "sqlite_locks": {
+     "holds": 592,
+     "hold_seconds_max": 0.31723071600004005,
+     "busy_failures": 0,
+     "main_thread_sql_seconds_max": 0.3021195329999955,
+     "main_thread_sql_calls": 137
+    }
+   },
+   "new_score_evaluations": 40,
+   "new_market_snapshots": 109,
+   "bot_writer": {
+    "code_commit": "255351c58c9db37583c42565ab73231c69ce3163",
+    "stats": {
+     "started_at": 1796553962.1520624,
+     "deliveries_recorded": 24,
+     "loop_failures": 0,
+     "lock_failures": 0,
+     "crypto_polls": 11,
+     "forex_polls": 6,
+     "max_event_loop_lag_seconds": 2.0387490640000125,
+     "failure_messages": [],
+     "sqlite": {
+      "holds": 72,
+      "hold_seconds_max": 1.5860794149998583,
+      "busy_failures": 0,
+      "main_thread_sql_seconds_max": 1.6318927990000702,
+      "main_thread_sql_calls": 526
+     }
+    },
+    "chat_ids": 6
+   },
+   "sqlite_lock_trace": {
+    "holds": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 1.5861,
+      "total_seconds": 1.5861
+     },
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 0.3031,
+      "total_seconds": 0.3031
+     },
+     "api|services/score_archive.py:persist": {
+      "count": 40,
+      "max_seconds": 0.3088,
+      "total_seconds": 9.6617
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 229,
+      "max_seconds": 0.3172,
+      "total_seconds": 67.4458
+     },
+     "bot|services/outcome_events.py:claim": {
+      "count": 2,
+      "max_seconds": 0.3091,
+      "total_seconds": 0.6122
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 24,
+      "max_seconds": 0.3037,
+      "total_seconds": 6.7553
+     }
+    },
+    "busy": {},
+    "main_thread_sql": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 1.5673,
+      "total_seconds": 1.5673
+     },
+     "bot|forex/limit_storage.py:ensure_limit_opportunity_schema": {
+      "count": 4,
+      "max_seconds": 0.404,
+      "total_seconds": 1.6133
+     },
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 0.3021,
+      "total_seconds": 0.3021
+     },
+     "bot|services/telegram_dispatch.py:claim_telegram_dispatches": {
+      "count": 6,
+      "max_seconds": 0.7304,
+      "total_seconds": 2.1361
+     },
+     "bot|services/outcome_events.py:claim": {
+      "count": 2,
+      "max_seconds": 0.3026,
+      "total_seconds": 0.6046
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 29,
+      "max_seconds": 1.6319,
+      "total_seconds": 10.2061
+     }
+    },
+    "acquire_wait": {
+     "api|services/score_archive.py:persist": {
+      "count": 23,
+      "max_seconds": 0.4044,
+      "total_seconds": 4.4167
+     },
+     "bot|services/telegram_dispatch.py:claim_telegram_dispatches": {
+      "count": 5,
+      "max_seconds": 0.7305,
+      "total_seconds": 2.1016
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 2,
+      "max_seconds": 0.3295,
+      "total_seconds": 0.4354
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 5,
+      "max_seconds": 1.632,
+      "total_seconds": 3.4547
+     },
+     "api|services/trade_history.py:_release_stale_active_trades": {
+      "count": 4,
+      "max_seconds": 0.7366,
+      "total_seconds": 1.9063
+     },
+     "api|services/trade_history.py:save_trade_ideas": {
+      "count": 1,
+      "max_seconds": 0.08,
+      "total_seconds": 0.08
+     }
+    }
+   }
+  },
+  "soak-5ed419c-900": {
+   "description": "EXACT COMMIT 5ed419c release-mode 900s; 1 CPU; bot writer; no fault injection",
+   "release_gate": true,
+   "passed": true,
+   "failures": [],
+   "source_commit": "5ed419cf7bb34620fc8dc24594b8e94ef3cc0f30",
+   "source_fingerprint": "ae2bd45bfb91cfe3fcf006ef073c89cb3cbaaf47972285cd3cf50b84bdb8b306",
+   "completed_at": "2026-12-06T11:21:21.956845+00:00",
+   "elapsed_seconds": 900.0,
+   "database_rows": {
+    "trade_ideas": 40500,
+    "signal_reviews": 1050000,
+    "tracking_corrections": 0
+   },
+   "health": {
+    "successes": 900,
+    "failures": 0,
+    "worst_seconds": 0.07764194599985785,
+    "p95_seconds": 0.0029188409998823772
+   },
+   "api_probes": 266,
+   "api_probe_failures": [],
+   "api_probe_worst": [
+    0.984,
+    "/api/trade-stats"
+   ],
+   "runtime": {
+    "scans_completed": 17,
+    "lifecycle_completed": 6,
+    "errors": 0,
+    "max_event_loop_lag_seconds": 0.10184043099998234,
+    "max_lifecycle_checked": 120,
+    "stored_markets": 50,
+    "sqlite_locks": {
+     "holds": 1592,
+     "hold_seconds_max": 0.014191329999903246,
+     "busy_failures": 0,
+     "main_thread_sql_seconds_max": 0.0007935859998724482,
+     "main_thread_sql_calls": 137
+    }
+   },
+   "new_score_evaluations": 102,
+   "new_market_snapshots": 298,
+   "bot_writer": {
+    "code_commit": "255351c58c9db37583c42565ab73231c69ce3163",
+    "stats": {
+     "started_at": 1796555174.6871736,
+     "deliveries_recorded": 24,
+     "loop_failures": 0,
+     "lock_failures": 0,
+     "crypto_polls": 31,
+     "forex_polls": 16,
+     "max_event_loop_lag_seconds": 0.006957430000238671,
+     "failure_messages": [],
+     "sqlite": {
+      "holds": 112,
+      "hold_seconds_max": 2.2843283830002292,
+      "busy_failures": 0,
+      "main_thread_sql_seconds_max": 2.265911406000214,
+      "main_thread_sql_calls": 826
+     }
+    },
+    "chat_ids": 6
+   },
+   "sqlite_lock_trace": {
+    "holds": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 2.2843,
+      "total_seconds": 2.2843
+     }
+    },
+    "busy": {},
+    "main_thread_sql": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 2.2659,
+      "total_seconds": 2.2659
+     }
+    },
+    "acquire_wait": {}
+   }
+  },
+  "fault-5ed419c-900": {
+   "description": "EXACT COMMIT 5ed419c diagnostic 900s; 1 CPU; +100ms fsync; bot writer",
+   "release_gate": false,
+   "passed": true,
+   "failures": [],
+   "source_commit": "5ed419cf7bb34620fc8dc24594b8e94ef3cc0f30",
+   "source_fingerprint": "ae2bd45bfb91cfe3fcf006ef073c89cb3cbaaf47972285cd3cf50b84bdb8b306",
+   "completed_at": "2026-12-06T11:36:49.247794+00:00",
+   "elapsed_seconds": 900.0,
+   "database_rows": {
+    "trade_ideas": 40500,
+    "signal_reviews": 1050000,
+    "tracking_corrections": 0
+   },
+   "health": {
+    "successes": 900,
+    "failures": 0,
+    "worst_seconds": 0.08937695699933101,
+    "p95_seconds": 0.002723694999986037
+   },
+   "api_probes": 266,
+   "api_probe_failures": [],
+   "api_probe_worst": [
+    2.01,
+    "/api/trade-stats"
+   ],
+   "runtime": {
+    "scans_completed": 17,
+    "lifecycle_completed": 4,
+    "errors": 0,
+    "max_event_loop_lag_seconds": 0.09618805399913981,
+    "max_lifecycle_checked": 120,
+    "stored_markets": 50,
+    "sqlite_locks": {
+     "holds": 1444,
+     "hold_seconds_max": 0.33471698700031993,
+     "busy_failures": 0,
+     "main_thread_sql_seconds_max": 0.30269422299988946,
+     "main_thread_sql_calls": 137
+    }
+   },
+   "new_score_evaluations": 102,
+   "new_market_snapshots": 298,
+   "bot_writer": {
+    "code_commit": "255351c58c9db37583c42565ab73231c69ce3163",
+    "stats": {
+     "started_at": 1796556098.8986697,
+     "deliveries_recorded": 24,
+     "loop_failures": 0,
+     "lock_failures": 0,
+     "crypto_polls": 31,
+     "forex_polls": 16,
+     "max_event_loop_lag_seconds": 1.5714201530001446,
+     "failure_messages": [],
+     "sqlite": {
+      "holds": 112,
+      "hold_seconds_max": 2.6491184229998908,
+      "busy_failures": 0,
+      "main_thread_sql_seconds_max": 2.6300341170003776,
+      "main_thread_sql_calls": 826
+     }
+    },
+    "chat_ids": 6
+   },
+   "sqlite_lock_trace": {
+    "holds": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 2.6491,
+      "total_seconds": 2.6491
+     },
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 0.3036,
+      "total_seconds": 0.3036
+     },
+     "api|services/score_archive.py:persist": {
+      "count": 102,
+      "max_seconds": 0.3116,
+      "total_seconds": 24.6687
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 558,
+      "max_seconds": 0.3347,
+      "total_seconds": 164.6533
+     },
+     "bot|services/outcome_events.py:claim": {
+      "count": 2,
+      "max_seconds": 0.312,
+      "total_seconds": 0.6157
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 24,
+      "max_seconds": 0.3041,
+      "total_seconds": 6.6507
+     }
+    },
+    "busy": {},
+    "main_thread_sql": {
+     "bot|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 2.63,
+      "total_seconds": 2.63
+     },
+     "bot|forex/limit_storage.py:ensure_limit_opportunity_schema": {
+      "count": 4,
+      "max_seconds": 0.4048,
+      "total_seconds": 1.6157
+     },
+     "api|forex/storage.py:ensure_forex_schema": {
+      "count": 1,
+      "max_seconds": 0.3027,
+      "total_seconds": 0.3027
+     },
+     "bot|services/telegram_dispatch.py:claim_telegram_dispatches": {
+      "count": 7,
+      "max_seconds": 0.8302,
+      "total_seconds": 1.9657
+     },
+     "bot|services/outcome_events.py:claim": {
+      "count": 2,
+      "max_seconds": 0.3023,
+      "total_seconds": 0.6042
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 30,
+      "max_seconds": 0.9332,
+      "total_seconds": 9.2323
+     },
+     "bot|forex/storage.py:list_signals": {
+      "count": 1,
+      "max_seconds": 0.1048,
+      "total_seconds": 0.1048
+     }
+    },
+    "acquire_wait": {
+     "api|services/score_archive.py:persist": {
+      "count": 60,
+      "max_seconds": 0.3381,
+      "total_seconds": 11.1205
+     },
+     "api|services/trade_history.py:save_trade_ideas": {
+      "count": 5,
+      "max_seconds": 2.0319,
+      "total_seconds": 4.3601
+     },
+     "bot|services/telegram_dispatch.py:claim_telegram_dispatches": {
+      "count": 6,
+      "max_seconds": 0.8302,
+      "total_seconds": 1.9325
+     },
+     "api|services/trade_history.py:update_outcome": {
+      "count": 7,
+      "max_seconds": 0.3336,
+      "total_seconds": 1.7005
+     },
+     "bot|services/outcome_events.py:finish": {
+      "count": 6,
+      "max_seconds": 0.9333,
+      "total_seconds": 2.5852
+     },
+     "api|services/trade_history.py:_release_stale_active_trades": {
+      "count": 7,
+      "max_seconds": 0.7364,
+      "total_seconds": 3.8813
+     }
+    }
+   }
+  }
+ }
+}

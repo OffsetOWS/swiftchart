@@ -1,5 +1,15 @@
 # SwiftChart release handoff — 5 December 2026
 
+## Update — 6 December 2026, 11:40 UTC (latest stopping point)
+
+**New candidate `5ed419cf7bb34620fc8dc24594b8e94ef3cc0f30` on `codex/sqlite-contention-fix` fixes the SQLite write contention. It is not deployed and not yet release-qualified. Production API remains c510294; D4 stays on hold; no second cutover without explicit owner approval.**
+
+- Fix: the shared database runs in WAL mode (full durability, busy timeout unchanged at 5 s), and the crypto scan no longer hides failed review writes. Forex, trading rules, outcome records, the bot and the executor are unchanged.
+- Reproduced offline on a synthetic copy with the production bot (`255351c`) writing concurrently and delivery disabled. API reads failed with `database is locked` under slow commit I/O; the fix removed every failure. Exact-commit 900 s soak passed (900/900, worst 0.078 s), as did a 900 s run under injected fsync latency.
+- Not done here: production logs were not reachable from that session, and the soak used a synthetic fixture without the Sentinel capture, so it does not qualify for release. Next: read-only production checks and the full gate on the owner's Mac against the private copy.
+- The first start of the new API switches the live database to WAL, and backups must then use `sqlite3 .backup`. Both need owner approval.
+- Full details: `docs/sentinel/SQLITE_CONTENTION_2026-12-06.md`.
+
 ## Update — 6 December 2026, 10:15 UTC (latest stopping point)
 
 **The production cutover of 490e7053 was attempted with owner approval (D1, D2, D3a, D3b). It failed the gate and rolled back automatically. Production API is unchanged (c510294).**
