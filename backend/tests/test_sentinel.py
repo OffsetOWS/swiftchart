@@ -554,3 +554,155 @@ def test_asset_api_includes_plain_language_explanation_without_changing_qualific
         result=response.json()
         assert not result['qualified'] and not result['qualification_explanation']['qualified']
         assert result['qualification_explanation']['checks'][0]['title']=='24-hour trading volume'
+
+
+def test_default_candle_capacity_is_ten_and_freshness_window_is_bounded(settings):
+    assert settings.sentinel_max_candle_assets == 10
+    assert settings.sentinel_candle_freshness_seconds == 21600
+    assert settings.sentinel_admission_enabled is False
+
+
+def test_valid_candle_assessment_preserves_across_rotation_until_freshness_expiry(settings, store, monkeypatch):
+    import time
+    from app.sentinel import service as module
+    now_ref = [1_800_000_000.0]
+    monkeypatch.setattr(module.time, 'time', lambda: now_ref[0])
+    entries = [
+        {'mint': 'A'*32, 'symbol': 'FIRST', 'name': 'First', 'coingecko_id': 'first'},
+        {'mint': 'C'*32, 'symbol': 'SECOND', 'name': 'Second', 'coingecko_id': 'second'},
+    ]
+    with store.connect() as db:
+        db.execute("INSERT INTO observations VALUES (?,?,?,?)", ('B'*32, now_ref[0]-4000, 3e6, 2e6))
+        db.execute("INSERT INTO observations VALUES (?,?,?,?)", ('D'*32, now_ref[0]-4000, 3e6, 2e6))
+    calls = []
+
+    class Provider:
+        requests = 0
+        def __init__(self, *args): pass
+        async def close(self): pass
+        async def catalog(self): return entries
+        async def token_markets(self, batch): return [], {}
+        async def token_info(self, pool):
+            calls.append(pool)
+            return {'data': [{'attributes': {'address': 'A'*32 if pool == 'B'*32 else 'C'*32, 'is_honeypot': False}}]}
+        async def candles(self, pool, mint, frame): return {'meta': {'base': {'address': mint}}}
+
+    def markets(batch, tokens, included, now):
+        return [asset() | entry | {
+            'pool_address': ('B' if entry['symbol'] == 'FIRST' else 'D')*32,
+            'volume_24h_usd': 800_000 if entry['symbol'] == 'FIRST' else 500_000,
+            'fetched_at': now, 'discovery_status': 'available',
+        } for entry in batch]
+
+    monkeypatch.setattr(module, 'CoinGeckoClient', Provider)
+    monkeypatch.setattr(module, 'catalog_market_assets', markets)
+    monkeypatch.setattr(module, 'validated_candles', lambda payload, tf, now: ([{'close': 10.0}], []))
+    monkeypatch.setattr(module, 'analyze_spot', lambda a, frames: [{'timeframe': '4h', 'direction': 'HTF_BULLISH', 'market_regime': 'TRENDING', 'reason': '', 'opportunities': []}])
+
+    admitted_cfg = settings.model_copy(update={'sentinel_max_candle_assets': 1, 'sentinel_admission_enabled': True, 'sentinel_candle_freshness_seconds': 21600})
+    instance = SentinelService(admitted_cfg, store)
+
+    # Cycle 1 assesses FIRST
+    asyncio.run(instance.refresh())
+    assert calls == ['B'*32]
+    first_c1 = store.asset('A'*32)
+    assert first_c1['qualified'] is True and first_c1['state'] == 'ESTABLISHED'
+
+    # Cycle 2 (+3700s): rotates candle slot to SECOND; FIRST preserves its valid assessment without reset
+    now_ref[0] += 3700
+    with store.connect() as db:
+        db.execute("UPDATE runs SET fetched_at=?", (now_ref[0]-3700,))
+        db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)", ('B'*32, now_ref[0]-4000, 3e6, 800_000))
+        db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)", ('D'*32, now_ref[0]-4000, 3e6, 500_000))
+    asyncio.run(instance.refresh())
+    assert calls == ['B'*32, 'D'*32]
+    first_c2 = store.asset('A'*32)
+    second_c2 = store.asset('C'*32)
+    assert first_c2['qualified'] is True and first_c2['state'] == 'ESTABLISHED'
+    assert first_c2['candles']['1h'] == [{'close': 10.0}]
+    assert second_c2['qualified'] is True and second_c2['state'] == 'ESTABLISHED'
+
+    # Cycle 3 (+22000s past FIRST check): freshness window expired, SECOND gets slot if older or FIRST expires when unpicked
+    now_ref[0] += 22000
+    with store.connect() as db:
+        db.execute("UPDATE runs SET fetched_at=?", (now_ref[0]-3700,))
+        db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)", ('B'*32, now_ref[0]-4000, 3e6, 800_000))
+        db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)", ('D'*32, now_ref[0]-4000, 3e6, 500_000))
+    # Force FIRST's pool to change so preservation must fail closed even within window
+    def markets_changed_pool(batch, tokens, included, now):
+        rows = markets(batch, tokens, included, now)
+        rows[0]['pool_address'] = 'E'*32
+        return rows
+    monkeypatch.setattr(module, 'catalog_market_assets', markets_changed_pool)
+    # Give SECOND older timestamp so SECOND takes the 1 slot and FIRST must test preservation
+    with store.connect() as db:
+        db.execute("UPDATE assets SET payload=json_set(payload,'$.technical_checked_at',1) WHERE mint=?", ('C'*32,))
+    asyncio.run(instance.refresh())
+    first_c3 = store.asset('A'*32)
+    assert first_c3['qualified'] is False and first_c3['state'] == 'WATCHLIST'
+    assert first_c3['candles'] == {}
+
+
+def test_shadow_technical_analysis_runs_without_exposing_public_signals(settings, store, monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from app.routes import sentinel
+    from app.sentinel import service as module
+    import time
+
+    now = time.time()
+    entry = {'mint': 'A'*32, 'symbol': 'SHADOW', 'name': 'Shadow token', 'coingecko_id': 'shadow'}
+    with store.connect() as db:
+        db.execute("INSERT INTO observations VALUES (?,?,?,?)", ('B'*32, now-4000, 3e6, 500_000))
+
+    class Provider:
+        requests = 0
+        def __init__(self, *args): pass
+        async def close(self): pass
+        async def catalog(self): return [entry]
+        async def token_markets(self, batch): return [], {}
+        async def token_info(self, pool): return {'data': [{'attributes': {'address': 'A'*32, 'is_honeypot': False}}]}
+        async def candles(self, pool, mint, frame): return {'meta': {'base': {'address': mint}}}
+
+    def markets(batch, tokens, included, ts):
+        return [asset() | entry | {'pool_address': 'B'*32, 'volume_24h_usd': 500_000, 'fetched_at': ts, 'discovery_status': 'available'}]
+
+    fake_ready = [{'timeframe': '4h', 'direction': 'HTF_BULLISH', 'market_regime': 'TRENDING_UP', 'reason': '',
+        'opportunities': [{'direction': 'long', 'strategy_decision': 'TRADE', 'entry_status': 'READY',
+            'entry_zone': [9.8, 10.0], 'stop_loss': 9.2, 'take_profit_1': 11.5, 'risk_reward_ratio': 2.5}]}]
+
+    monkeypatch.setattr(module, 'CoinGeckoClient', Provider)
+    monkeypatch.setattr(module, 'catalog_market_assets', markets)
+    monkeypatch.setattr(module, 'validated_candles', lambda payload, tf, ts: ([{'close': 10.0}], []))
+    monkeypatch.setattr(module, 'analyze_spot', lambda a, frames: fake_ready)
+
+    cfg = settings.model_copy(update={'sentinel_enabled': True, 'sentinel_admission_enabled': False})
+    instance = SentinelService(cfg, store)
+    asyncio.run(instance.refresh())
+
+    # Internal shadow audit recorded the genuine strategy opportunity
+    shadows = store.shadow_evaluations()
+    assert len(shadows) == 1
+    assert shadows[0]['symbol'] == 'SHADOW' and shadows[0]['ready_count'] == 1
+    assert shadows[0]['ready_opportunities'][0]['risk_reward_ratio'] == 2.5
+
+    # Public API MUST keep admission disabled and strip all shadow fields/trades
+    monkeypatch.setattr(sentinel, 'get_sentinel_settings', lambda: cfg)
+    monkeypatch.setattr(sentinel, 'get_sentinel_service', lambda: instance)
+    app = FastAPI(); app.include_router(sentinel.router, prefix='/api')
+    with TestClient(app) as client:
+        uni = client.get('/api/sentinel/universe').json()
+        assert uni['admission_enabled'] is False
+        assert 'shadow_summary' not in uni and 'shadow_records' not in uni
+        assert len(uni['assets']) == 1
+        row = uni['assets'][0]
+        assert row['qualified'] is False and row['state'] == 'WATCHLIST' and row['analysis'] == []
+        assert not any(k.startswith('shadow_') or k == 'candle_issues' for k in row)
+
+        srch = client.get('/api/sentinel/search?q=SHADOW').json()['assets'][0]
+        assert srch['qualified'] is False and srch['analysis'] == []
+        assert not any(k.startswith('shadow_') or k == 'candle_issues' for k in srch)
+
+        detail = client.get('/api/sentinel/assets/' + 'A'*32).json()
+        assert detail['qualified'] is False and detail['state'] == 'WATCHLIST' and detail['analysis'] == []
+        assert not any(k.startswith('shadow_') or k == 'candle_issues' for k in detail)

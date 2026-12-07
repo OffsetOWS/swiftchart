@@ -123,7 +123,8 @@ def validated_candles(payload, timeframe, now):
 
 def final_qualification(asset, tier, settings, previous, now, issues):
     if not meets_volume_floor(asset, settings.sentinel_min_volume_usd):
-        asset.update(qualified=False, state='EXCLUDED', analysis=[], qualification_reasons=[volume_floor_reason(settings)])
+        asset.update(qualified=False, shadow_qualified=False, shadow_tier=None, state='EXCLUDED',
+            analysis=[], shadow_analysis=[], qualification_reasons=[volume_floor_reason(settings)])
         return asset
     reasons = list(issues)
     significant = [p for p in asset['pool_prices'] if (p['liquidity'] or 0) >= settings.sentinel_watchlist.liquidity]
@@ -141,11 +142,16 @@ def final_qualification(asset, tier, settings, previous, now, issues):
         reasons.append('Critical liquidity deterioration detected.')
     elif previous['liquidity'] < policy.liquidity or previous['volume'] < max(settings.sentinel_min_volume_usd, policy.volume):
         reasons.append('Liquidity or volume has not remained above admission thresholds.')
+    shadow_qualified = not reasons and tier in ('ESTABLISHED', 'EMERGING')
+    asset['shadow_qualified'] = shadow_qualified
+    asset['shadow_tier'] = tier if shadow_qualified else None
     if not settings.sentinel_admission_enabled:
         reasons.append('Automatic admission is pending qualification review.')
-    asset['qualified'] = not reasons and tier in ('ESTABLISHED', 'EMERGING')
+    asset['qualified'] = shadow_qualified and settings.sentinel_admission_enabled
     asset['state'] = tier if asset['qualified'] else 'WATCHLIST'
     if any('Critical liquidity' in reason or 'Price consistency' in reason or 'honeypot' in reason for reason in reasons):
         asset['state'] = 'EXCLUDED'
+        asset['shadow_qualified'] = False
+        asset['shadow_tier'] = None
     asset['qualification_reasons'] = reasons or ['All mandatory Sentinel checks passed.']
     return asset

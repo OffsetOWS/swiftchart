@@ -21,6 +21,8 @@ def enabled_service():
 @router.get('/universe')
 async def universe():
     snapshot = await enabled_service().snapshot(summary_only=True)
+    snapshot.pop('shadow_summary', None)
+    snapshot.pop('shadow_records', None)
     # Charts are loaded on asset selection, not in every recurring universe poll.
     snapshot['assets'] = [market_summary(asset)
         for asset in snapshot['assets'] if asset['state'] != 'EXCLUDED']
@@ -55,7 +57,7 @@ async def asset_detail(mint: str):
 
 
 def market_summary(asset, include_reasons=True):
-    value = {key:item for key,item in asset.items() if key not in ('candles','security','pool_prices','market_research','qualification_reasons','qualification_explanation','intelligence')}
+    value = {key:item for key,item in asset.items() if key not in ('candles','security','pool_prices','market_research','qualification_reasons','qualification_explanation','intelligence','shadow_analysis','shadow_qualified','shadow_tier','candle_issues')}
     value['analysis'] = [{key:item for key,item in analysis.items() if key != 'research'} for analysis in asset.get('analysis',[])]
     for row, original in zip(value['analysis'],asset.get('analysis',[])):
         candidates = (original.get('research') or {}).get('candidates',[])

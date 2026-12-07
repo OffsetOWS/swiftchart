@@ -30,14 +30,16 @@ class SentinelStore:
                 CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, fetched_at REAL, payload TEXT);
                 CREATE TABLE IF NOT EXISTS assets (mint TEXT PRIMARY KEY, payload TEXT);
                 CREATE TABLE IF NOT EXISTS market_assets (mint TEXT PRIMARY KEY, payload TEXT);
-                CREATE TRIGGER IF NOT EXISTS sentinel_market_insert AFTER INSERT ON assets BEGIN
+                DROP TRIGGER IF EXISTS sentinel_market_insert;
+                DROP TRIGGER IF EXISTS sentinel_market_update;
+                CREATE TRIGGER sentinel_market_insert AFTER INSERT ON assets BEGIN
                     INSERT OR REPLACE INTO market_assets VALUES (NEW.mint,
-                        json_remove(NEW.payload,'$.candles','$.security','$.pool_prices','$.market_research'));
+                        json_remove(NEW.payload,'$.candles','$.security','$.pool_prices','$.market_research','$.shadow_analysis','$.shadow_qualified','$.shadow_tier','$.candle_issues'));
                 END;
-                CREATE TRIGGER IF NOT EXISTS sentinel_market_update AFTER UPDATE ON assets BEGIN
+                CREATE TRIGGER sentinel_market_update AFTER UPDATE ON assets BEGIN
                     DELETE FROM market_assets WHERE mint=OLD.mint;
                     INSERT OR REPLACE INTO market_assets VALUES (NEW.mint,
-                        json_remove(NEW.payload,'$.candles','$.security','$.pool_prices','$.market_research'));
+                        json_remove(NEW.payload,'$.candles','$.security','$.pool_prices','$.market_research','$.shadow_analysis','$.shadow_qualified','$.shadow_tier','$.candle_issues'));
                 END;
                 CREATE TRIGGER IF NOT EXISTS sentinel_market_delete AFTER DELETE ON assets BEGIN
                     DELETE FROM market_assets WHERE mint=OLD.mint;
@@ -46,6 +48,8 @@ class SentinelStore:
                 CREATE TABLE IF NOT EXISTS qualifications (id INTEGER PRIMARY KEY, mint TEXT, assessed_at REAL, state TEXT, reasons TEXT);
                 CREATE INDEX IF NOT EXISTS qualifications_mint ON qualifications(mint, assessed_at);
                 CREATE TABLE IF NOT EXISTS observations (pool TEXT, fetched_at REAL, liquidity REAL, volume REAL, PRIMARY KEY(pool, fetched_at));
+                CREATE TABLE IF NOT EXISTS shadow_evaluations (id INTEGER PRIMARY KEY, run_at REAL NOT NULL, mint TEXT NOT NULL, symbol TEXT, tier TEXT, ready_count INTEGER NOT NULL, developing_count INTEGER NOT NULL, payload TEXT NOT NULL);
+                CREATE INDEX IF NOT EXISTS shadow_evaluations_run ON shadow_evaluations(run_at DESC, mint);
                 CREATE TABLE IF NOT EXISTS snapshot_version (id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL);
                 INSERT OR IGNORE INTO snapshot_version VALUES (1, 0);
                 CREATE TRIGGER IF NOT EXISTS sentinel_version_assets_insert AFTER INSERT ON assets BEGIN
@@ -79,8 +83,13 @@ class SentinelStore:
             # Backfill an older Sentinel database once. Triggers keep this
             # derived projection atomic with raw evidence, including on rollback.
             db.execute("""INSERT INTO market_assets SELECT mint,
-                json_remove(payload,'$.candles','$.security','$.pool_prices','$.market_research')
+                json_remove(payload,'$.candles','$.security','$.pool_prices','$.market_research','$.shadow_analysis','$.shadow_qualified','$.shadow_tier','$.candle_issues')
                 FROM assets WHERE mint NOT IN (SELECT mint FROM market_assets)""")
+            db.execute("""UPDATE market_assets SET payload = json_remove(payload,'$.shadow_analysis','$.shadow_qualified','$.shadow_tier','$.candle_issues')
+                WHERE json_type(payload,'$.shadow_analysis') IS NOT NULL
+                   OR json_type(payload,'$.shadow_qualified') IS NOT NULL
+                   OR json_type(payload,'$.shadow_tier') IS NOT NULL
+                   OR json_type(payload,'$.candle_issues') IS NOT NULL""")
         self.path.chmod(0o600)
 
     @contextmanager
@@ -148,11 +157,18 @@ class SentinelStore:
                 db.execute("INSERT OR REPLACE INTO assets VALUES (?,?)", (asset['mint'], json.dumps(asset)))
                 if asset.get('pool_address'):
                     db.execute("INSERT OR REPLACE INTO observations VALUES (?,?,?,?)", (asset['pool_address'], now, asset.get('liquidity_usd'), asset.get('volume_24h_usd')))
-            summary = {k:v for k,v in snapshot.items() if k != 'assets'}
+            summary = {k:v for k,v in snapshot.items() if k not in ('assets', 'shadow_records')}
             db.execute("INSERT INTO runs(fetched_at,payload) VALUES (?,?)", (now, json.dumps(summary)))
+            for record in snapshot.get('shadow_records', ()):
+                db.execute(
+                    "INSERT INTO shadow_evaluations(run_at,mint,symbol,tier,ready_count,developing_count,payload) VALUES (?,?,?,?,?,?,?)",
+                    (now, record['mint'], record.get('symbol'), record.get('tier'), record.get('ready_count', 0),
+                     record.get('developing_count', 0), json.dumps(record)),
+                )
             # Cache and raw observations are bounded; qualification transitions remain durable.
             db.execute("DELETE FROM cache WHERE expires<?", (now-86400,))
             db.execute("DELETE FROM observations WHERE fetched_at<?", (now-30*86400,))
+            db.execute("DELETE FROM shadow_evaluations WHERE run_at<?", (now-30*86400,))
             db.execute("DELETE FROM runs WHERE id NOT IN (SELECT id FROM runs ORDER BY id DESC LIMIT 200)")
 
     def snapshot(self, summary_only=False):
@@ -197,6 +213,18 @@ class SentinelStore:
         """Read refresh scheduling evidence without loading candles/research."""
         with self.connect() as db:
             return dict(db.execute("SELECT mint,COALESCE(json_extract(payload,'$.technical_checked_at'),0) FROM assets"))
+
+    def previous_assessments(self):
+        """Load only previously candle-assessed assets for freshness-bounded preservation."""
+        with self.connect() as db:
+            rows = db.execute("SELECT mint, payload FROM assets WHERE COALESCE(json_extract(payload,'$.technical_checked_at'),0) > 0")
+            return {mint: json.loads(payload) for mint, payload in rows}
+
+    def shadow_evaluations(self, limit=50):
+        """Internal read-only view of recent shadow technical evaluations."""
+        with self.connect() as db:
+            rows = db.execute("SELECT run_at, payload FROM shadow_evaluations ORDER BY id DESC LIMIT ?", (limit,))
+            return [json.loads(payload) | {'run_at': run_at} for run_at, payload in rows]
 
     def history(self, mint):
         with self.connect() as db:

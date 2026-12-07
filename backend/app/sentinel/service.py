@@ -53,6 +53,61 @@ def analyze_spot(asset, frames):
     return output
 
 
+INTERNAL_FIELDS = ('shadow_analysis', 'shadow_qualified', 'shadow_tier', 'candle_issues')
+
+
+def _shadow_summary_record(asset, analysis, *, preserved=False):
+    ready_ops, developing = [], 0
+    for row in analysis or ():
+        for op in row.get('opportunities', ()):
+            if str(op.get('direction')).lower() == 'long' and op.get('strategy_decision') == 'TRADE' and op.get('entry_status') == 'READY':
+                ready_ops.append({
+                    'timeframe': row.get('timeframe'),
+                    'entry_zone': op.get('entry_zone'),
+                    'stop_loss': op.get('stop_loss'),
+                    'take_profit_1': op.get('take_profit_1'),
+                    'risk_reward_ratio': op.get('risk_reward_ratio'),
+                    'setup_type': op.get('setup_type'),
+                })
+        for candidate in (row.get('research') or {}).get('candidates', ()):
+            if candidate.get('thesis', {}).get('status') == 'developing':
+                developing += 1
+    return {
+        'mint': asset['mint'],
+        'symbol': asset.get('symbol'),
+        'tier': asset.get('shadow_tier') or asset.get('candidate_tier'),
+        'volume_24h_usd': asset.get('volume_24h_usd'),
+        'liquidity_usd': asset.get('liquidity_usd'),
+        'technical_checked_at': asset.get('technical_checked_at'),
+        'preserved': preserved,
+        'ready_count': len(ready_ops),
+        'developing_count': developing,
+        'ready_opportunities': ready_ops,
+        'frames': [
+            {'timeframe': r.get('timeframe'), 'direction': r.get('direction'), 'market_regime': r.get('market_regime'),
+             'reason': r.get('reason'), 'ready_count': len(r.get('opportunities', ()))}
+            for r in (analysis or ())
+        ],
+    }
+
+
+def _preservable_assessment(previous, asset, now, freshness_seconds):
+    if not previous or previous.get('pool_address') != asset.get('pool_address'):
+        return False
+    checked_at = previous.get('technical_checked_at') or 0
+    if checked_at <= 0 or now - checked_at < 0 or now - checked_at > freshness_seconds:
+        return False
+    candles = previous.get('candles') or {}
+    if not any(isinstance(bars, list) and len(bars) > 0 for bars in candles.values()):
+        return False
+    issues = previous.get('candle_issues')
+    if issues is None:
+        return False
+    if any(any(word in str(item).lower() for word in ('budget', 'unavailable', 'could not be reached')) for item in issues):
+        return False
+    return True
+
+
 class SentinelService:
     def __init__(self, settings=None, store=None):
         self.settings = settings or get_sentinel_settings()
@@ -76,6 +131,8 @@ class SentinelService:
     def apply_public_policy(self, assets):
         now = time.time()
         for asset in assets:
+            for field in INTERNAL_FIELDS:
+                asset.pop(field, None)
             asset['stale'] = now-asset['fetched_at'] > self.settings.sentinel_stale_seconds
             if asset['stale']:
                 asset['qualified'] = False
@@ -125,6 +182,7 @@ class SentinelService:
             catalog = [entry for entry in catalog if not is_usd_stablecoin(entry,self.usd_stablecoin_ids)]
             await asyncio.to_thread(self.store.replace_catalog, catalog)
             previous_schedule = await asyncio.to_thread(self.store.technical_schedule)
+            previous_assessments = await asyncio.to_thread(self.store.previous_assessments)
             assets, pool_addresses = [], set()
             for offset in range(0, len(catalog), 50):
                 phase = 'token_markets'
@@ -138,7 +196,7 @@ class SentinelService:
                         pool_addresses.add(asset['pool_address'])
                 assets.extend(markets)
             now = time.time()
-            metrics_passed, checked = Counter(), 0
+            metrics_passed, checked, preserved_count, shadow_records = Counter(), 0, 0, []
             # Older unassessed candidates get the next candle slots; a fixed
             # top-volume prefix must not permanently starve the rest of the catalog.
             for asset in sorted(assets, key=lambda a:(a['technical_checked_at'], -(a['volume_24h_usd'] or 0))):
@@ -160,6 +218,35 @@ class SentinelService:
                     asset['qualification_reasons'] = ['Watchlist assets do not enter automatic technical scans.']
                     continue
                 if checked >= self.settings.sentinel_max_candle_assets:
+                    prev_asset = previous_assessments.get(asset['mint'])
+                    if _preservable_assessment(prev_asset, asset, now, self.settings.sentinel_candle_freshness_seconds):
+                        preserved_issues = list(prev_asset.get('candle_issues', []))
+                        asset['candles'] = prev_asset['candles']
+                        asset['security'] = prev_asset.get('security', {'status': 'unverified'})
+                        asset['technical_checked_at'] = prev_asset['technical_checked_at']
+                        asset['candle_issues'] = preserved_issues
+                        previous = await asyncio.to_thread(self.store.previous_observation, asset['pool_address'], now-self.settings.sentinel_liquidity_observation_seconds)
+                        final_qualification(asset, tier, self.settings, previous, now, preserved_issues)
+                        preserved_count += 1
+                        if asset['qualified']:
+                            asset['analysis'] = list(prev_asset.get('analysis') or [])
+                            if not asset['analysis']:
+                                try:
+                                    asset['analysis'] = await asyncio.to_thread(analyze_spot, asset, asset['candles'])
+                                except Exception:
+                                    asset.update(qualified=False, state='WATCHLIST', analysis=[], qualification_reasons=['Technical analysis is temporarily unavailable.'])
+                                    logger.warning('Sentinel strategy evaluation failed; asset removed from automatic scans.')
+                        elif asset.get('shadow_qualified'):
+                            shadow_out = list(prev_asset.get('shadow_analysis') or [])
+                            if not shadow_out:
+                                try:
+                                    shadow_out = await asyncio.to_thread(analyze_spot, asset, asset['candles'])
+                                except Exception:
+                                    shadow_out = []
+                                    logger.warning('Sentinel shadow strategy evaluation failed on preserved assessment.')
+                            asset['shadow_analysis'] = shadow_out
+                            shadow_records.append(_shadow_summary_record(asset, shadow_out, preserved=True))
+                        continue
                     asset['qualification_reasons'] = ['Candle qualification is queued within the request budget.']
                     continue
                 checked += 1
@@ -185,6 +272,7 @@ class SentinelService:
                         issues.extend(candle_issues)
                 except ProviderUnavailable as exc:
                     issues.append(str(exc))
+                asset['candle_issues'] = list(issues)
                 previous = await asyncio.to_thread(self.store.previous_observation, asset['pool_address'], now-self.settings.sentinel_liquidity_observation_seconds)
                 final_qualification(asset, tier, self.settings, previous, now, issues)
                 if asset['qualified']:
@@ -193,12 +281,27 @@ class SentinelService:
                     except Exception:
                         asset.update(qualified=False, state='WATCHLIST', analysis=[], qualification_reasons=['Technical analysis is temporarily unavailable.'])
                         logger.warning('Sentinel strategy evaluation failed; asset removed from automatic scans.')
+                elif asset.get('shadow_qualified'):
+                    try:
+                        shadow_out = await asyncio.to_thread(analyze_spot, asset, asset['candles'])
+                    except Exception:
+                        shadow_out = []
+                        logger.warning('Sentinel shadow strategy evaluation failed; public admission remains disabled.')
+                    asset['shadow_analysis'] = shadow_out
+                    shadow_records.append(_shadow_summary_record(asset, shadow_out, preserved=False))
             result = {'assets':assets, 'updated_at':datetime.now(UTC).isoformat(), 'discovered_pools':len(pool_addresses), 'discovered_assets':len(assets),
                 'coverage':{'partial':False, 'source':'coingecko_active_solana_catalog', 'catalog_tokens':len(catalog),
                     'market_tokens_checked':len(assets), 'market_data_unavailable':sum(a['discovery_status'] != 'available' for a in assets),
-                    'technical_checks_partial':sum(metrics_passed[tier] for tier in ('ESTABLISHED','EMERGING')) > checked,
+                    'technical_checks_partial':sum(metrics_passed[tier] for tier in ('ESTABLISHED','EMERGING')) > (checked + preserved_count),
                     'note':'Eligible non-USD-stablecoin CoinGecko Solana mints checked; onchain data availability and technical eligibility are separate.'},
-                'metrics_passed_by_candidate_tier':dict(metrics_passed), 'candle_assets_checked':checked, 'provider_requests':client.requests}
+                'metrics_passed_by_candidate_tier':dict(metrics_passed), 'candle_assets_checked':checked,
+                'candle_assets_preserved':preserved_count, 'provider_requests':client.requests,
+                'shadow_summary':{
+                    'evaluated_assets': len(shadow_records),
+                    'ready_opportunities': sum(r['ready_count'] for r in shadow_records),
+                    'developing_setups': sum(r['developing_count'] for r in shadow_records),
+                },
+                'shadow_records': shadow_records}
             phase = 'snapshot_commit'
             await asyncio.to_thread(self.store.save, result)
         except ProviderUnavailable as exc:
