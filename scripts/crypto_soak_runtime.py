@@ -326,8 +326,8 @@ if __name__ == '__main__':
             prof.dump_stats(OUTPUT / 'main-thread.pstats')
         faulthandler.dump_traceback()
     signal.signal(signal.SIGUSR1, dump)
-    faulthandler.dump_traceback_later(30, repeat=True)
     if prof:
+        faulthandler.dump_traceback_later(30, repeat=True)
         prof.enable()
     import uvicorn
     try:
