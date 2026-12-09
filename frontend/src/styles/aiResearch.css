@@ -1,0 +1,178 @@
+/* Shared AI Research Insight Panel (SwiftChart Crypto Scan & Sentinel) */
+.air-panel {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4);
+  border: var(--hairline) solid var(--tm-line-strong);
+  border-radius: var(--radius-card);
+  background: var(--tm-surface);
+  color: var(--tm-ink);
+}
+
+.air-panel.is-ai {
+  border-color: color-mix(in srgb, var(--tm-up) 26%, var(--tm-line-strong));
+}
+
+.air-panel.is-ineligible {
+  padding: var(--space-3);
+  border-style: dashed;
+  background: transparent;
+}
+
+.air-header {
+  display: grid;
+  gap: 6px;
+}
+
+.air-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.air-title {
+  margin: 0;
+  color: var(--tm-ink);
+  font-size: var(--text-subhead, 15px);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.air-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.air-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-family: var(--tm-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--tm-hover);
+  color: var(--tm-soft);
+}
+
+.air-badge.is-ai {
+  color: var(--tm-up);
+  background: color-mix(in srgb, var(--tm-up) 13%, transparent);
+}
+
+.air-badge.is-generating {
+  color: var(--status-pending);
+  background: var(--status-pending-bg);
+}
+
+.air-badge.is-fallback {
+  color: var(--tm-soft);
+  background: var(--tm-hover);
+}
+
+.air-subtitle {
+  margin: 0;
+  color: var(--tm-muted);
+  font-size: var(--text-label);
+  line-height: 1.45;
+}
+
+.air-narrative {
+  display: grid;
+  gap: 12px;
+  padding-top: var(--space-2);
+  border-top: var(--hairline) solid var(--tm-row-line);
+}
+
+.air-narrative p {
+  margin: 0;
+  color: var(--tm-soft);
+  font-size: var(--text-body);
+  line-height: 1.64;
+  overflow-wrap: anywhere;
+}
+
+.air-narrative p:first-child {
+  color: var(--tm-ink);
+}
+
+.air-note {
+  margin: 0;
+  color: var(--tm-muted);
+  font-size: var(--text-label);
+  line-height: var(--leading-body);
+}
+
+.air-skeleton {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.air-skeleton span {
+  display: block;
+  height: 12px;
+  border-radius: var(--radius-chip);
+  background: var(--tm-hover);
+}
+
+.air-skeleton span:nth-child(2) { width: 88%; }
+.air-skeleton span:nth-child(3) { width: 70%; }
+
+.air-retry {
+  justify-self: start;
+  padding: 6px 12px;
+  border: var(--hairline) solid var(--tm-line-strong);
+  border-radius: var(--radius-chip);
+  background: var(--tm-bg);
+  color: var(--tm-ink);
+  font-size: var(--text-label);
+  cursor: pointer;
+}
+
+/* Separate quantitative confirmations block (Scan detail) */
+.sd-confirmations {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) 0;
+  border-top: var(--hairline) solid var(--tm-row-line);
+}
+
+.sd-confirmations h4 {
+  margin: 0;
+  color: var(--tm-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.sd-confirmations ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.sd-confirmations li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  color: var(--tm-soft);
+  font-size: var(--text-caption);
+  line-height: 1.45;
+}
+
+.sd-confirmations li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--tm-up);
+}

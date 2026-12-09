@@ -1,0 +1,21 @@
+{
+  "knowledge_base_version": "swiftchart-kb-v2",
+  "strategy_compatibility": "swiftchart-v1-v2-edge-registry-tracking-v3",
+  "updated_at": "2026-12-09T23:45:00Z",
+  "privacy_classification": "server_side_private_sanitized",
+  "provider_data_retention_default": "deny",
+  "point_in_time_policy": "strict_pre_signal_only_no_lookahead",
+  "domains": [
+    "methodology",
+    "market_regimes",
+    "setup_types",
+    "entry_logic",
+    "stop_placement",
+    "target_rationale",
+    "confirmations_and_scoring",
+    "risk_management",
+    "sentinel_qualification",
+    "historical_exemplars"
+  ],
+  "versioning_policy": "Bump knowledge_base_version whenever SwiftChart strategy rules, regime taxonomy, setup edge promotions, target/stop execution methodology, or Sentinel qualification criteria change. Included directly in AI report cache keys."
+}

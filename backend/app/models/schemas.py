@@ -184,6 +184,7 @@ class TradeIdea(BaseModel):
     strict_confirmation_type: str | None = None
     strict_trigger_candle_time: datetime | None = None
     strict_trigger_candle_completed: bool | None = None
+    quantitative_evidence: dict[str, Any] | None = None
 
 
 class PendingSetup(BaseModel):
@@ -440,6 +441,7 @@ class TradeHistoryRecord(BaseModel):
     strict_confirmation_type: str | None = None
     strict_trigger_candle_time: datetime | None = None
     strict_trigger_candle_completed: bool | None = None
+    quantitative_evidence: dict[str, Any] | None = None
 
 
 class TradeStats(BaseModel):

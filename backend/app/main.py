@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import get_settings
 from app.middleware.rate_limit import InMemoryRateLimitMiddleware
+from app.routes.ai_research import router as ai_research_router
 from app.routes.genlayer import router as genlayer_router
 from app.routes.market_intelligence import router as market_intelligence_router
 from app.routes.markets import router as markets_router
@@ -59,6 +60,7 @@ app.include_router(trade_history_router, prefix="/api", tags=["trade-history"])
 app.include_router(genlayer_router, prefix="/api", tags=["genlayer-ai"])
 app.include_router(market_intelligence_router, prefix="/api", tags=["market-intelligence"])
 app.include_router(sentinel_router, prefix="/api", tags=["sentinel"])
+app.include_router(ai_research_router, prefix="/api", tags=["ai-research"])
 
 # The private router also rejects proxy headers; nginx blocks /internal/ at ingress.
 from app.routes.agent_internal import router as agent_internal_router

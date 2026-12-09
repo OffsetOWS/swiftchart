@@ -197,11 +197,23 @@ async def top_ideas(
         selected_symbols = {item.strip().upper() for item in symbols.split(",") if item.strip()}
         ideas = [idea for idea in ideas if getattr(idea, "symbol", "").upper() in selected_symbols]
         pending_setups = [setup for setup in pending_setups if getattr(setup, "symbol", "").upper() in selected_symbols]
+    research_reports: dict = {}
+    try:
+        from app.services.ai_research import get_ai_research_service
+        ai_service = get_ai_research_service()
+        for idea in ideas:
+            cached = await run_api_read(ai_service.get_cached, idea, source="scan")
+            if cached is not None:
+                key = getattr(idea, "opportunity_key", None) or cached.signal_id
+                research_reports[key] = cached.model_dump(mode="json")
+    except Exception:
+        pass
     return {
         **result,
         "ideas": ideas,
         "pending_setups": pending_setups,
         "tp1_removed": tp1_removed,
+        "research_reports": research_reports,
     }
 
 

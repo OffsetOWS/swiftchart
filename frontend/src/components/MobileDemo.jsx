@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Bell,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   HelpCircle,
@@ -40,6 +41,8 @@ import { CurrencyStrengthOpportunities, CurrencyStrengthRanking } from "./Curren
 import GraphiteStateCard from "./GraphiteStateCard.jsx";
 import { BtcTicker, RecentOutcomes, RegimeCard } from "./HomeOverview.jsx";
 import { AnalystNote, SignalFacts, SignalTopBar, TradeLadder } from "./SignalDetail.jsx";
+import AIResearchPanel from "./AIResearchPanel.jsx";
+import { extractQuantitativeConfirmations, isSignalResearchEligible } from "../lib/aiResearch.js";
 import { formatLadderPrice, formatValidUntil } from "../lib/tradeLadder.js";
 import { buildHistoryRow, historyResultR, historyStatus, HISTORY_FILTERS } from "../lib/historyRows.js";
 import { formatR } from "../lib/homeSummary.js";
@@ -1022,6 +1025,7 @@ function TradeAnalysis({ signal, onClose, onTakeTrade, tradeSaveState }) {
   const progress = executionLadderState(signal);
   const validity = formatValidUntil(trackingDeadline);
   const saveStatus = activeTradeSaveState.status;
+  const confirmations = extractQuantitativeConfirmations(signal);
   return (
     <dialog
       ref={sheetRef}
@@ -1056,6 +1060,31 @@ function TradeAnalysis({ signal, onClose, onTakeTrade, tradeSaveState }) {
             <AnalystNote text={tradeReasoning(signal, { isForex })} invalidation={signal.rawIdea?.invalidation} />
           ) : null}
           <SignalFacts rr={signal.rr} validity={isForex || signal.isHistory ? null : validity} regime={humanRegime(signal.regime)} result={signal.isHistory ? { label: signal.historyResult, r: signal.historyResultR === null || signal.historyResultR === undefined ? "" : formatR(Number(signal.historyResultR)) } : null} />
+          {!isForex && confirmations.length ? (
+            <section className="sd-confirmations" aria-label="Supporting confirmations">
+              <h4>Supporting confirmations</h4>
+              <ul>
+                {confirmations.map((item, idx) => (
+                  <li key={idx}>
+                    <CheckCircle2 size={14} aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {!isForex && !signal.isHistory ? (
+            <AIResearchPanel
+              source="scan"
+              signalId={signal.rawIdea?.opportunity_key || signal.id || null}
+              symbol={signal.symbol}
+              timeframe={signal.timeframe || "4h"}
+              exchange={signal.exchange || "all"}
+              eligible={isSignalResearchEligible(signal)}
+              initialEnvelope={signal.rawIdea?.ai_research || null}
+              demo={Boolean(signal.demo)}
+            />
+          ) : null}
           {!signal.isHistory ? (
             <div className="sd-actions">
               <button
@@ -1816,6 +1845,21 @@ export default function MobileDemo({
   }
 
   const activeNavIndex = navItems.findIndex(([key]) => key === tab);
+  const [demoScanSignals, setDemoScanSignals] = useState([]);
+  const isScanDemoExperience = import.meta.env.DEV && new URLSearchParams(window.location.search).get("demo") === "experience";
+  useEffect(() => {
+    if (!isScanDemoExperience) return undefined;
+    let active = true;
+    import("../dev/scanExperience.js").then(({ createScanDemoSignals }) => {
+      if (active) setDemoScanSignals(createScanDemoSignals());
+    });
+    return () => { active = false; };
+  }, [isScanDemoExperience]);
+
+  const effectiveScanSignals = isScanDemoExperience && demoScanSignals.length ? demoScanSignals : signals;
+  const effectiveActiveSignals = isScanDemoExperience && demoScanSignals.length
+    ? demoScanSignals.filter((item) => !item.isPending)
+    : activeSignals;
 
   return (
     <section
@@ -1868,8 +1912,8 @@ export default function MobileDemo({
             </div>
           ) : null}
           <main className="graphite-content">
-            {tab === "home" ? <HomeScreen activeSignals={activeSignals} onSelect={setSelectedSignal} onViewAll={() => selectTab("scan")} market={activeMarket} scanMeta={scanMeta} btc={btcMarket} loading={initialConfigLoading} forexSignals={forexSignals} forexOverview={forexOverview} forexStrength={forexStrength} onViewStrength={() => onNavigate?.("/app/forex/currency-strength")} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
-            {tab === "scan" ? <ScanScreen signals={signals} onSelect={setSelectedSignal} market={activeMarket} forexSignals={forexSignals} onCryptoScan={onRefreshCrypto} onForexScan={scanForexNow} cryptoLoading={initialConfigLoading} scanningForex={forexScanLoading} forexScanResult={forexScanResult} forexFeedState={forexFeedState} forexScanError={forexScanError} onRetryForex={() => setForexReloadVersion((value) => value + 1)} tradingPreferences={preferences.trading} forexPairs={forexPairs} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
+            {tab === "home" ? <HomeScreen activeSignals={effectiveActiveSignals} onSelect={setSelectedSignal} onViewAll={() => selectTab("scan")} market={activeMarket} scanMeta={scanMeta} btc={btcMarket} loading={initialConfigLoading} forexSignals={forexSignals} forexOverview={forexOverview} forexStrength={forexStrength} onViewStrength={() => onNavigate?.("/app/forex/currency-strength")} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
+            {tab === "scan" ? <ScanScreen signals={effectiveScanSignals} onSelect={setSelectedSignal} market={activeMarket} forexSignals={forexSignals} onCryptoScan={onRefreshCrypto} onForexScan={scanForexNow} cryptoLoading={isScanDemoExperience ? false : initialConfigLoading} scanningForex={forexScanLoading} forexScanResult={forexScanResult} forexFeedState={forexFeedState} forexScanError={forexScanError} onRetryForex={() => setForexReloadVersion((value) => value + 1)} tradingPreferences={preferences.trading} forexPairs={forexPairs} onSelectPair={(symbol) => onNavigate?.(`/app/forex/${symbol}`)} /> : null}
             {tab === "sentinel" ? <SentinelScreen light={preferences.appearance.theme === "light"} userId={auth.user?.id} onNavigate={onNavigate} /> : null}
             {tab === "history" ? <HistoryScreen market={activeMarket} paperTrades={paperTrades} outcomes={recentOutcomes} onSelect={openHistoryTrade} /> : null}
             {tab === "account" && accountView === "main" ? (

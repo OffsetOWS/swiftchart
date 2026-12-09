@@ -278,6 +278,19 @@ class SentinelService:
                 if asset['qualified']:
                     try:
                         asset['analysis'] = await asyncio.to_thread(analyze_spot, asset, asset['candles'])
+                        try:
+                            from app.services.ai_research import get_ai_research_service
+                            ai_service = get_ai_research_service()
+                            for row in asset['analysis']:
+                                for op in row.get('opportunities') or []:
+                                    ai_service.schedule_for_signal(
+                                        op,
+                                        source='sentinel',
+                                        sentinel_asset=asset,
+                                        analysis_context=row.get('research'),
+                                    )
+                        except Exception:
+                            logger.warning('Sentinel AI research scheduling skipped; strategy outputs preserved.')
                     except Exception:
                         asset.update(qualified=False, state='WATCHLIST', analysis=[], qualification_reasons=['Technical analysis is temporarily unavailable.'])
                         logger.warning('Sentinel strategy evaluation failed; asset removed from automatic scans.')

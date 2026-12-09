@@ -261,3 +261,22 @@ export function reviewPaymentApi(submissionId, payload, accessToken) {
     accessToken,
   });
 }
+
+export function getSignalResearch(
+  { source, signalId = null, symbol = null, timeframe = "4h", exchange = "all", mint = null },
+  options = {},
+) {
+  return request("/api/research/signal", {
+    method: "POST",
+    body: JSON.stringify({
+      source,
+      signal_id: signalId,
+      symbol,
+      timeframe,
+      exchange,
+      mint,
+    }),
+    timeoutMs: 25_000,
+    ...options,
+  });
+}

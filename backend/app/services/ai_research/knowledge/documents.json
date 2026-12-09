@@ -1,0 +1,153 @@
+{
+  "methodology": {
+    "core_principle": "SwiftChart finds the trade; AI explains the trade. Quantitative strategy rules hold sole authority over signal qualification, direction, entry zone, stop loss, profit targets, and scoring.",
+    "philosophy": "Structural expectancy and selectivity over trade frequency. Setups advance only when regime classification, higher-timeframe context, structural level defense, entry-quality screening, and minimum risk-to-reward align within an explicitly validated strategy family.",
+    "narrative_standard": "Synthesize all verified evidence into one cohesive institutional market research narrative (150–240 words across 3 concise paragraphs). The dashboard already displays the trade ladder, score badge, and supporting confirmations separately—so NEVER repeat raw stats mechanically. Explain why the setup works structurally, how liquidity/flow validate execution, how the exact target scaling model pairs with stop invalidation, and what breaks the thesis."
+  },
+  "market_regimes": {
+    "TRENDING_UP": {
+      "label": "Established uptrend",
+      "meaning": "Market structure prints successive higher highs and higher lows with constructive directional momentum.",
+      "playbook": "Prioritizes with-trend long continuation pullbacks into defended support rather than chasing vertical breakouts or fighting the trend with premature shorts."
+    },
+    "TRENDING_DOWN": {
+      "label": "Established downtrend",
+      "meaning": "Market structure prints successive lower highs and lower lows under persistent selling control.",
+      "playbook": "Prioritizes with-trend short continuations from failed relief rallies into overhead resistance; counter-trend longs require exceptional exhaustion and structural reclaim."
+    },
+    "RANGE_BOUND": {
+      "label": "Defined range rotation",
+      "meaning": "Price oscillates cleanly between well-tested support and resistance boundaries with compressed directional volatility.",
+      "playbook": "Favors mean-reversion entries near range extremes—especially after boundary liquidity sweeps reclaim the range—targeting the range midpoint first and the opposing boundary second."
+    },
+    "BREAKOUT": {
+      "label": "Upside structural breakout",
+      "meaning": "Price has expanded decisively above prior range resistance with momentum follow-through.",
+      "playbook": "Favors structured pullback or retest continuation entries above former resistance turned support, avoiding overextended chases."
+    },
+    "BREAKDOWN": {
+      "label": "Downside structural breakdown",
+      "meaning": "Price has broken decisively beneath established support with sustained seller acceptance.",
+      "playbook": "Favors short continuations on failed retests of broken support turned resistance while momentum remains early and orderly."
+    },
+    "TRANSITION_TO_BULLISH": {
+      "label": "Bullish regime transition",
+      "meaning": "Downward pressure is losing control and price is beginning to reclaim higher structure.",
+      "playbook": "Requires heightened confirmation discipline; opposing shorts are disabled while buyers prove acceptance above reclaimed demand."
+    },
+    "TRANSITION_TO_BEARISH": {
+      "label": "Bearish regime transition",
+      "meaning": "Upward momentum is deteriorating as buyers fail to hold prior higher lows.",
+      "playbook": "Requires heightened confirmation discipline; opposing longs are disabled while sellers confirm lower-high acceptance."
+    },
+    "CHOP": {
+      "label": "Choppy directionless market",
+      "meaning": "Overlapping swings without clean directional or range structure.",
+      "playbook": "Standard directional trades are suppressed unless strict boundary or capitulation criteria are independently satisfied."
+    }
+  },
+  "setup_types": {
+    "range_mean_reversion": {
+      "label": "Range mean reversion",
+      "edge_context": "SwiftChart's historically validated core mean-reversion family inside defined ranges.",
+      "structural_logic": "Capitalizes on failed pushes beyond range extremes where trapped breakout participants fuel rotation back toward equilibrium (range midpoint) and the opposing boundary."
+    },
+    "trend_continuation": {
+      "label": "Trend-pullback continuation",
+      "edge_context": "Explicitly promoted directional continuation family for both longs and shorts when aligned with higher-timeframe structure.",
+      "structural_logic": "Enters measured retracements into defended support or resistance within an active trend, pairing tighter structural invalidation with trend-aligned reward expansion."
+    },
+    "trend_pullback_continuation": {
+      "label": "Trend-pullback continuation",
+      "edge_context": "Explicitly promoted directional continuation family aligned with higher-timeframe structure.",
+      "structural_logic": "Enters measured retracements into defended demand or supply within an active trend, capturing continuation without chasing overextended price."
+    },
+    "bounce_long": {
+      "label": "Counter-trend capitulation bounce long",
+      "edge_context": "Specialized multi-candle counter-trend reversal long governed by strict sweep, reclaim, pivot, exhaustion, and kill-switch rules.",
+      "structural_logic": "Targets mean-reversion relief rallies only after measurable selling exhaustion, a swept low reclaimed on close, structural pivot break, and a disciplined limit retest."
+    },
+    "breakout": {
+      "label": "Breakout / breakdown continuation",
+      "edge_context": "Evaluated strictly on confirmed structural acceptance beyond prior boundaries without chasing late-stage impulses.",
+      "structural_logic": "Relies on former range boundaries flipping polarity to anchor risk tightly beneath the reclaimed or broken level."
+    },
+    "regime_transition": {
+      "label": "Regime transition setup",
+      "edge_context": "Higher-selectivity transitional structure requiring clean confirmation before execution.",
+      "structural_logic": "Positions early in a structural shift only once the prior trend fails and the new directional shelf holds."
+    }
+  },
+  "entry_logic": {
+    "zone_discipline": "SwiftChart defines an actionable entry zone anchored to defended structural support or resistance rather than a single chase price. All reward-to-risk multiples are measured from the entry-zone midpoint.",
+    "maturity_and_exhaustion": "Entry quality screens out late-stage moves extended far beyond short-term equilibrium or showing fading candle momentum. Early and mid-trend entries with low exhaustion risk offer cleaner structural asymmetry.",
+    "confirmation_gate": "Only fully confirmed ready setups qualify for live execution and AI research; developing setups waiting for a retest remain non-actionable until price validates the zone."
+  },
+  "stop_placement": {
+    "structural_anchor": "Stops are placed beyond the relevant structural swing low (for longs) or swing high (for shorts) plus a volatility buffer so routine intrabar wicks do not invalidate a healthy thesis.",
+    "risk_unit": "Distance from the entry-zone midpoint to the stop loss defines 1.0R of risk.",
+    "invalidation_distinction": "An intrabar stop touch (execution risk cap) and a confirmed candle close beyond the stop level (structural thesis invalidation) are distinct events; both demand strict risk discipline rather than averaging into weakness."
+  },
+  "target_rationale": {
+    "two_stage_50_50": "Standard dual-target setups (TP1 != TP2) scale 50% at TP1 to bank realized progress and retain a 50% runner toward TP2. Under default tracking rules, the runner stop remains at the original structural stop loss rather than automatically shifting to breakeven.",
+    "single_target_full_exit": "Single-target setups (TP1 == TP2, such as bounce-long capitulation reversals) exit 100% of exposure at the unified target level without a separate runner leg.",
+    "basis_discipline": "Targets may derive from structural reference points (such as range midpoint, prior distribution/accumulation zones, or overhead/underneath liquidity) or volatility/risk-multiple projections.",
+    "strict_anti_invention": "Explain the structural rationale behind TP1 or TP2 ONLY when that basis is explicitly present in the verified signal evidence. If no target basis was retained, state the exact target price and R-multiple plainly without inventing resistance, Fibonacci, or liquidity levels. Match the exact execution_mode provided for this signal."
+  },
+  "confirmations_and_scoring": {
+    "liquidity_sweeps": "A confirmed liquidity sweep occurs when price wicks beyond a key support or resistance boundary, closes back inside structure, and follows through without continuing beyond the sweep extreme—signaling trapped counterparties.",
+    "volume_and_momentum": "Volume expansion above recent baseline activity and aligned directional momentum validate institutional or spot participation behind the level defense.",
+    "higher_timeframe_and_btc": "Higher-timeframe directional alignment and broader Bitcoin trend conditions provide essential macro context; aligned setups carry stronger structural tailwinds than counter-trend ideas.",
+    "score_semantics": "Setup scores (0–100) synthesize regime fit, level strength, sweep quality, higher-timeframe alignment, risk-to-reward, and momentum into clear quality tiers (80+ denotes A+ high-confluence setups; 65–79 denotes valid setups)."
+  },
+  "risk_management": {
+    "cost_disclosure": "Reward-to-risk ratios reflect pure price distance from the entry midpoint before trading fees, perpetual funding rates, and execution slippage.",
+    "execution_risks": "Key risks to weigh include broader Bitcoin or macro reversals, chasing outside the defined entry band (which compresses R:R), intraday liquidity gaps, and loss of structural momentum.",
+    "discipline": "No setup is guaranteed; respecting the defined stop-loss and candle-close invalidation threshold is mandatory."
+  },
+  "sentinel_qualification": {
+    "scope": "Sentinel monitors Solana spot DEX markets strictly on a spot-long-only basis; bearish market observations never authorize short selling in Sentinel.",
+    "onchain_gates": "Tokens must clear conservative CoinGecko qualification requirements before technical scans apply: sustained 24-hour volume above the $200K minimum floor, verified market capitalization (never replaced by FDV), deep pool liquidity, established pool age, multi-pool price consistency, complete non-stale completed candles (never analyzing the forming candle), and sustained observation continuity without sudden liquidity drains.",
+    "security_and_flow": "On-chain risk assessment weighs primary DEX pool depth, 24-hour volume-to-liquidity turnover, buy-versus-sell order-flow share, unique trader participation, top-10 holder concentration, holder count, and provider-reported mint/freeze authority and honeypot status.",
+    "cancellation_rule": "Any subsequent loss of Sentinel qualification, sharp liquidity deterioration, or stale market data cancels new-entry eligibility."
+  },
+  "historical_performance_notes": {
+    "range_mean_reversion": {
+      "audited_status": "Validated positive-expectancy core family",
+      "historical_win_rate_pct": 44.08,
+      "historical_expectancy_r": 0.1938,
+      "framing_note": "Historical audit demonstrated positive expectancy across completed range-bound mean-reversion opportunities; past performance does not guarantee future results."
+    },
+    "trend_continuation": {
+      "audited_status": "Directionally promoted for validated Long and Short continuations under strict entry, exhaustion, and higher-timeframe gates",
+      "framing_note": "Directional continuation relies heavily on disciplined pullback entry quality and avoiding late-stage overextension."
+    },
+    "bounce_long": {
+      "audited_status": "Promoted specialized counter-trend setup under independent exhaustion, reclaim, and kill-switch gates",
+      "framing_note": "Counter-trend bounces require tight adherence to structural invalidation given opposing broader pressure."
+    }
+  },
+  "historical_exemplars": [
+    {
+      "id": "exemplar_scan_trend_long",
+      "source": "scan",
+      "direction": "Long",
+      "regime": "TRENDING_UP",
+      "style_reference": "In a confirmed uptrend, anchor the thesis around higher-timeframe alignment and why buying a disciplined pullback into defended support outperforms chasing extended rallies. Weave market volume, move maturity, and low exhaustion risk directly into the entry paragraph, then connect TP1 and TP2 scaling (explaining target rationale only if retained) to the protective stop and structural close invalidation in the closing paragraph."
+    },
+    {
+      "id": "exemplar_scan_breakdown_short",
+      "source": "scan",
+      "direction": "Short",
+      "regime": "BREAKDOWN",
+      "style_reference": "For a confirmed downside breakdown, explain how price acceptance beneath former support shifts polarity in sellers' favor alongside bearish higher-timeframe structure. Connect the retest entry zone and 24-hour participation volume to the early move stage, then outline the staged downside objectives and clearly frame a reclaim close above the stop as the primary counter-trend squeeze risk."
+    },
+    {
+      "id": "exemplar_sentinel_spot_long",
+      "source": "sentinel",
+      "direction": "Long",
+      "regime": "RANGE_BOUND",
+      "style_reference": "For a qualified Solana spot setup, unify chart structure (range rotation or uptrend defense, liquidity sweep reclaim, and momentum) with CoinGecko on-chain liquidity, 24-hour pool turnover, buy/sell flow imbalance, holder dispersion, and authority hygiene in a single fluid narrative. Conclude by linking the entry band, TP1/TP2 reward ladder (never inventing unretained target levels), protective stop invalidation, and spot DEX slippage or qualification-loss risks."
+    }
+  ]
+}

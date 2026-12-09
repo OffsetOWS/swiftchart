@@ -538,6 +538,12 @@ async def run_scan(exchange: str = "hyperliquid", timeframe: str = "4h", *, forc
             reverse=True,
         )[:20]
         await dispatch_trade_ideas_to_execution(executable_ranked)
+        # Non-blocking AI research generation strictly for confirmed READY signals only.
+        try:
+            from app.services.ai_research import get_ai_research_service
+            get_ai_research_service().schedule_batch(executable_ranked, source="scan")
+        except Exception:
+            logger.warning("AI research scheduling skipped for scan batch; signals unaffected.")
         duration = round(monotonic() - started, 2)
         result = {
             "timeframe": timeframe,

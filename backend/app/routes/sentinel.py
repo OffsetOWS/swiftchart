@@ -52,7 +52,20 @@ async def asset_detail(mint: str):
     asset = await service.asset(mint)
     if not asset:
         raise HTTPException(404, 'Asset is not available in Sentinel.')
-    return asset | {'qualification_history':await asyncio.to_thread(service.store.history, mint), 'intelligence':asset_intelligence(asset),
+    intelligence = asset_intelligence(asset)
+    # Attach already-cached AI research reports read-only (never triggers or blocks on LLM).
+    try:
+        from app.services.ai_research import get_ai_research_service
+        ai_service = get_ai_research_service()
+        for frame in intelligence.get('frames') or []:
+            for candidate in frame.get('candidates') or []:
+                if (candidate.get('thesis') or {}).get('status') == 'confirmed' and candidate.get('idea'):
+                    cached = await asyncio.to_thread(ai_service.get_cached, candidate['idea'], source='sentinel', sentinel_asset=asset)
+                    if cached is not None:
+                        candidate['ai_research'] = cached.model_dump(mode='json')
+    except Exception:
+        pass
+    return asset | {'qualification_history':await asyncio.to_thread(service.store.history, mint), 'intelligence':intelligence,
         'qualification_explanation':qualification_explanation(asset, service.settings)}
 
 

@@ -113,6 +113,22 @@ class Settings(BaseSettings):
     bounce_long_market_filter: bool = False
     bounce_long_market_filter_mode: str = "F1"
 
+    openrouter_api_key: SecretStr = Field(default=SecretStr(""))
+    openrouter_base_url: str = "https://openrouter.ai/api/v1"
+    openrouter_model: str = "meta/muse-ember-1.1:free"
+    openrouter_enabled: bool = True
+    openrouter_allow_paid_models: bool = False
+    openrouter_data_collection: str = "deny"
+    openrouter_site_url: str = "https://swiftchart.xyz"
+    openrouter_app_title: str = "SwiftChart"
+    openrouter_timeout_seconds: float = Field(default=30.0, ge=2.0, le=90.0)
+    openrouter_max_retries: int = Field(default=2, ge=0, le=4)
+    openrouter_retry_backoff_seconds: float = Field(default=1.0, ge=0.0, le=10.0)
+    openrouter_rate_limit_per_minute: int = Field(default=12, ge=1, le=120)
+    openrouter_daily_request_budget: int = Field(default=200, ge=1, le=10_000)
+    openrouter_max_output_tokens: int = Field(default=2400, ge=256, le=8000)
+    ai_research_database: str = ""
+
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
 

@@ -164,6 +164,91 @@ def detect_bounce_long(
             signal_i = retest_i if retest_i is not None else confirmation_i
             risk_amount = settings.account_size * settings.risk_per_trade_pct / 100
             signal_time = candles.timestamp.iloc[signal_i]
+            target_label = "4H EMA50" if four_hour_ema50 is not None and abs(target - four_hour_ema50) < 1e-9 else "resistance"
+            bounce_evidence = {
+                "schema_version": "swiftchart-quant-evidence-v1",
+                "higher_timeframe_bias": {"bias": "HTF_BEARISH", "alignment": "against", "trend_alignment": "counter-trend"},
+                "market_regime": {
+                    "regime_type": market_regime.regime_type,
+                    "label": market_regime.label,
+                    "score": market_regime.score,
+                    "confidence_score": market_regime.confidence_score,
+                    "structure": market_regime.structure,
+                    "bias": market_regime.bias,
+                    "trade_decision": market_regime.trade_decision,
+                    "is_transition": market_regime.is_transition,
+                    "explanation": market_regime.explanation,
+                },
+                "support_resistance": {
+                    "active_zone": {"type": "support", "lower": round(sweep_low, 6), "upper": round(swing, 6), "strength": 0.85, "touches": 2},
+                    "nearest_support": {"lower": round(sweep_low, 6), "upper": round(swing, 6)},
+                    "nearest_resistance": {"lower": round(target, 6), "upper": round(target, 6)},
+                    "range_width": round(target - swing, 6),
+                    "range_position": round((price - swing) / max(target - swing, 1e-9), 4),
+                },
+                "liquidity_sweep": {
+                    "direction": "bullish",
+                    "swept_level": round(swing, 6),
+                    "reclaim_price": round(float(candles.close.iloc[reclaim_i]), 6),
+                    "confirmation_status": "confirmed",
+                    "strength": 0.85,
+                    "candle_time": candles.timestamp.iloc[sweep_i].isoformat() if hasattr(candles.timestamp.iloc[sweep_i], "isoformat") else str(candles.timestamp.iloc[sweep_i]),
+                },
+                "trigger_and_retest": {
+                    "trigger_summary": f"Swept prior support {swing:g} (low {sweep_low:g}), reclaimed at {float(candles.close.iloc[reclaim_i]):g}, held higher low {higher_low:g}, and closed above bounce high {bounce_high:g}.",
+                    "breakout_or_retest_flags": ["liquidity sweep", "reclaim close", "higher low pivot", "bounce-high breakout"],
+                    "entry_status": entry_status,
+                    "entry_quality_reason": "Limit retest completed." if retest_i is not None else "Awaiting limit retest to midpoint.",
+                },
+                "entry_selection": {
+                    "entry_zone": [round(entry, 6), round(entry, 6)],
+                    "midpoint": round(entry, 6),
+                    "basis": f"Limit midpoint between higher low pivot ({round(higher_low, 6):g}) and bounce high ({round(bounce_high, 6):g}).",
+                },
+                "stop_loss_placement": {
+                    "stop_loss": round(stop, 6),
+                    "anchor_level": round(higher_low, 6),
+                    "buffer_usd": round(0.3 * atr, 6),
+                    "atr": round(atr, 6),
+                    "atr_multiple": round(risk / atr, 2) if atr > 0 else None,
+                    "basis": f"Placed 0.3 ATR below higher low pivot ({round(higher_low, 6):g}).",
+                },
+                "profit_targets": {
+                    "tp1": {"price": round(target, 6), "rr": round(rr, 2), "basis": f"Nearest eligible overhead {target_label} target."},
+                    "tp2": {"price": round(target, 6), "rr": round(rr, 2), "basis": f"Single-target bounce strategy using overhead {target_label}."},
+                    "rr_basis": "Entry midpoint; price distance before fees and slippage.",
+                },
+                "volume_and_momentum": {
+                    "volume_confirmed": True,
+                    "momentum_confirmed": True,
+                    "six_candle_return_pct": None,
+                    "rsi": round(float(rsi_now), 2),
+                    "extension_atr": None,
+                    "move_maturity": "Early",
+                    "exhaustion_risk": "Low",
+                    "btc_context_regime": None,
+                },
+                "setup_scoring": {
+                    "base_score": 85.0,
+                    "regime_adjustment": 0.0,
+                    "quality_adjustment": 0.0,
+                    "final_score": 85.0,
+                    "setup_grade": "Bounce Long",
+                    "score_breakdown": {},
+                    "confirmations": ["higher low pivot", "breakout above bounce high", "closed above resistance at bounce high"],
+                    "downgraded_reasons": [],
+                },
+                "invalidation": {
+                    "condition": f"Invalid if a {timeframe.upper()} candle closes below {stop:.6g}.",
+                    "level": round(stop, 6),
+                    "timeframe": timeframe.upper(),
+                },
+                "signal_context": {
+                    "signal_close": round(float(candles.close.iloc[signal_i]), 6),
+                    "signal_candle_time": signal_time.isoformat() if hasattr(signal_time, "isoformat") else str(signal_time),
+                    "setup_family": "bounce_long",
+                },
+            }
             idea = TradeIdea(
                 symbol=symbol, timeframe=timeframe, exchange=exchange, source=exchange,
                 direction="Long", setup_family="bounce_long", strategy_version="v1",
@@ -177,7 +262,7 @@ def detect_bounce_long(
                     f"After the reclaim, price held a higher low at {higher_low:g} and closed above the "
                     f"{bounce_high:g} bounce high, suggesting buyers have taken short-term control. "
                     f"Stop anchor swing level: {higher_low:g}. "
-                    f"Target basis: {'4H EMA50' if four_hour_ema50 is not None and abs(target - four_hour_ema50) < 1e-9 else 'resistance'}."
+                    f"Target basis: {target_label}."
                 ), confidence_score=85.0,
                 invalid_condition=f"Invalid if a {timeframe.upper()} candle closes below {stop:.6g}.",
                 rank_score=85.0, position_size_units=round(risk_amount / risk, 6),
@@ -193,6 +278,7 @@ def detect_bounce_long(
                 signal_candle_high=float(candles.high.iloc[signal_i]),
                 signal_candle_low=float(candles.low.iloc[signal_i]),
                 signal_candle_close=float(candles.close.iloc[signal_i]),
+                quantitative_evidence=bounce_evidence,
             )
             evaluate_strategy_decision(idea)
             return idea

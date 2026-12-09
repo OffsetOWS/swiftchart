@@ -19,7 +19,7 @@ export default function SentinelChart({ model, light = false }) {
     const chart = createChart(host, {
       width:host.clientWidth, height:host.clientHeight,
       layout:{ background:{ type:ColorType.Solid, color:token("--chart-bg") }, textColor:token("--tm-muted"),
-        fontFamily:token("--tm-mono"), fontSize:size("--font-11") },
+        fontFamily:token("--tm-mono"), fontSize:size("--font-11"), attributionLogo:false },
       grid:{ vertLines:{color:token("--chart-grid")}, horzLines:{color:token("--chart-grid")} },
       crosshair:{ mode:CrosshairMode.Normal },
       rightPriceScale:{ borderVisible:false, scaleMargins:{top:.12,bottom:.1} },

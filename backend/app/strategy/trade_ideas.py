@@ -652,6 +652,7 @@ def _build_idea(
     bearish_sweep: LiquiditySweep | None,
     trigger_sentence: str | None = None,
     stop_swing_level: float | None = None,
+    evidence_context: dict[str, object] | None = None,
 ) -> tuple[TradeIdea | None, SignalReview | None]:
     from app.services.score_archive import make_evidence
     entry = (entry_low + entry_high) / 2
@@ -796,6 +797,127 @@ def _build_idea(
 
     signal_candle_time = df["timestamp"].iloc[-1]
     setup_family = setup_family_from_regime(regime)
+    atr_value = average_true_range(df)
+    rr1 = _rr(entry, stop, tp1, direction)
+    ev_ctx = evidence_context or {}
+    quality_arch = quality.get("archive_details") if isinstance(quality.get("archive_details"), dict) else {}
+    close_series = df["close"].astype(float)
+    six_ret = round(float(close_series.pct_change(6).iloc[-1]) * 100, 2) if len(close_series) > 6 else None
+    quantitative_evidence = {
+        "schema_version": "swiftchart-quant-evidence-v1",
+        "higher_timeframe_bias": {
+            "bias": htf_bias,
+            "alignment": parts.get("alignment"),
+            "trend_alignment": trend_alignment,
+        },
+        "market_regime": {
+            "regime_type": market_regime_data.regime_type,
+            "label": market_regime_data.label,
+            "score": market_regime_data.score,
+            "confidence_score": market_regime_data.confidence_score,
+            "structure": market_regime_data.structure,
+            "bias": market_regime_data.bias,
+            "trade_decision": market_regime_data.trade_decision,
+            "is_transition": market_regime_data.is_transition,
+            "explanation": market_regime_data.explanation,
+        },
+        "support_resistance": {
+            "active_zone": {
+                "type": zone.type,
+                "lower": round(float(zone.lower), 6),
+                "upper": round(float(zone.upper), 6),
+                "strength": round(float(zone.strength), 4),
+                "touches": int(zone.touches),
+            },
+            "nearest_support": (
+                {"lower": round(float(support.lower), 6), "upper": round(float(support.upper), 6), "touches": int(support.touches), "strength": round(float(support.strength), 4)}
+                if support is not None else None
+            ),
+            "nearest_resistance": (
+                {"lower": round(float(resistance.lower), 6), "upper": round(float(resistance.upper), 6), "touches": int(resistance.touches), "strength": round(float(resistance.strength), 4)}
+                if resistance is not None else None
+            ),
+            "range_width": round(float(ev_ctx["range_width"]), 6) if ev_ctx.get("range_width") is not None else None,
+            "range_position": round(float(ev_ctx["range_position"]), 4) if ev_ctx.get("range_position") is not None else None,
+        },
+        "liquidity_sweep": (
+            {
+                "direction": sweep.direction,
+                "swept_level": round(float(sweep.swept_level), 6),
+                "reclaim_price": round(float(sweep.reclaim_price), 6),
+                "confirmation_status": sweep.confirmation_status,
+                "strength": round(float(sweep.strength), 4),
+                "candle_time": sweep.candle_time.isoformat() if hasattr(sweep.candle_time, "isoformat") else str(sweep.candle_time),
+            }
+            if sweep is not None else None
+        ),
+        "trigger_and_retest": {
+            "trigger_summary": trigger_sentence,
+            "breakout_or_retest_flags": list(ev_ctx.get("trigger_flags") or []),
+            "entry_status": entry_status,
+            "entry_quality_reason": None,
+        },
+        "entry_selection": {
+            "entry_zone": [round(entry_low, 6), round(entry_high, 6)],
+            "midpoint": round(entry, 6),
+            "basis": ev_ctx.get("entry_basis") or "Zone-anchored entry range from strategy structure.",
+        },
+        "stop_loss_placement": {
+            "stop_loss": round(stop, 6),
+            "anchor_level": round(float(stop_swing_level), 6) if stop_swing_level is not None else None,
+            "buffer_usd": round(float(ev_ctx["stop_buffer"]), 6) if ev_ctx.get("stop_buffer") is not None else None,
+            "atr": round(float(atr_value), 6) if atr_value > 0 else None,
+            "atr_multiple": round(float(abs(stop - entry) / atr_value), 2) if atr_value > 0 else None,
+            "basis": ev_ctx.get("stop_basis") or (
+                f"Anchored beyond swing level {round(float(stop_swing_level), 6):g} plus protective volatility buffer."
+                if stop_swing_level is not None
+                else f"Placed {round(float(stop_atr_multiple), 2)} ATR from entry." if stop_atr_multiple is not None else "Strategy structural stop placement."
+            ),
+        },
+        "profit_targets": {
+            "tp1": {
+                "price": round(tp1, 6),
+                "rr": rr1,
+                "basis": ev_ctx.get("tp1_basis") or "Strategy TP1 target.",
+            },
+            "tp2": {
+                "price": round(tp2, 6),
+                "rr": rr,
+                "basis": ev_ctx.get("tp2_basis") or "Strategy TP2 target.",
+            },
+            "rr_basis": "Entry-zone midpoint; price distance before fees and slippage.",
+        },
+        "volume_and_momentum": {
+            "volume_confirmed": bool(vol_ok),
+            "momentum_confirmed": bool(mom_ok),
+            "six_candle_return_pct": six_ret,
+            "rsi": round(float(quality_arch["rsi"]), 2) if quality_arch.get("rsi") is not None else None,
+            "extension_atr": round(float(quality_arch["extension_atr"]), 2) if quality_arch.get("extension_atr") is not None else None,
+            "move_maturity": str(quality["maturity"]),
+            "exhaustion_risk": str(quality["risk"]),
+            "btc_context_regime": None,
+        },
+        "setup_scoring": {
+            "base_score": round(score, 1),
+            "regime_adjustment": round(regime_adjusted_score - score, 1),
+            "quality_adjustment": round(quality_adjustment, 1),
+            "final_score": round(adjusted_score, 1),
+            "setup_grade": _grade(adjusted_score),
+            "score_breakdown": dict(parts),
+            "confirmations": list(confirmations),
+            "downgraded_reasons": list(quality_reasons),
+        },
+        "invalidation": {
+            "condition": invalid,
+            "level": round(stop, 6),
+            "timeframe": invalid_timeframe,
+        },
+        "signal_context": {
+            "signal_close": round(float(df["close"].iloc[-1]), 6),
+            "signal_candle_time": signal_candle_time.isoformat() if hasattr(signal_candle_time, "isoformat") else str(signal_candle_time),
+            "setup_family": setup_family,
+        },
+    }
     idea = TradeIdea(
         score_evaluation=score_evaluation,
         symbol=symbol,
@@ -849,6 +971,7 @@ def _build_idea(
         signal_candle_high=float(df["high"].iloc[-1]),
         signal_candle_low=float(df["low"].iloc[-1]),
         signal_candle_close=float(df["close"].iloc[-1]),
+        quantitative_evidence=quantitative_evidence,
     )
     review = SignalReview(
             score_evaluation=score_evaluation,
@@ -947,6 +1070,10 @@ def build_trade_ideas(
                 idea.strict_trigger_candle_time = strict_trend_short_shadow.trigger_candle_time
                 idea.strict_trigger_candle_completed = strict_trend_short_shadow.trigger_candle_completed
             evaluate_strategy_decision(idea)
+            if isinstance(idea.quantitative_evidence, dict):
+                idea.quantitative_evidence.setdefault("trigger_and_retest", {})["entry_quality_reason"] = idea.entry_quality_reason
+                idea.quantitative_evidence["strategy_decision"] = idea.strategy_decision
+                idea.quantitative_evidence["edge_status"] = idea.edge_status
             ideas.append(idea)
 
     def reject_short(reason: str, missing_condition: str) -> None:
@@ -1163,6 +1290,16 @@ def build_trade_ideas(
                     bearish_sweep=bearish_sweep,
                     trigger_sentence=long_trigger_sentence,
                     stop_swing_level=min(support.lower, sweep_low),
+                    evidence_context={
+                        "range_width": range_width,
+                        "range_position": position,
+                        "stop_buffer": stop_buffer,
+                        "trigger_flags": list(long_evidence),
+                        "entry_basis": f"Range support zone ({round(support.lower, 6):g}–{round(min(price, support.upper + atr * 0.35), 6):g}) near lower boundary.",
+                        "stop_basis": f"Below range support / sweep low ({round(min(support.lower, sweep_low), 6):g}) minus volatility buffer.",
+                        "tp1_basis": "Range midpoint (50% distance between detected support upper and resistance lower).",
+                        "tp2_basis": f"Lower boundary of detected overhead resistance ({round(resistance.lower, 6):g}).",
+                    },
                 )
             )
         elif position is not None and position >= 0.65 and short_evidence_ready:
@@ -1194,6 +1331,16 @@ def build_trade_ideas(
                     bearish_sweep=bearish_sweep,
                     trigger_sentence=short_trigger_sentence,
                     stop_swing_level=max(resistance.upper, sweep_high),
+                    evidence_context={
+                        "range_width": range_width,
+                        "range_position": position,
+                        "stop_buffer": stop_buffer,
+                        "trigger_flags": list(short_evidence),
+                        "entry_basis": f"Range resistance zone ({round(max(price, resistance.lower - atr * 0.35), 6):g}–{round(resistance.upper, 6):g}) near upper boundary.",
+                        "stop_basis": f"Above range resistance / sweep high ({round(max(resistance.upper, sweep_high), 6):g}) plus volatility buffer.",
+                        "tp1_basis": "Range midpoint (50% distance between detected resistance lower and support upper).",
+                        "tp2_basis": f"Upper boundary of detected underlying support ({round(support.upper, 6):g}).",
+                    },
                 )
             )
 
@@ -1229,6 +1376,16 @@ def build_trade_ideas(
                 bearish_sweep=bearish_sweep,
                 trigger_sentence=long_trigger_sentence,
                 stop_swing_level=support.lower,
+                evidence_context={
+                    "range_width": range_width,
+                    "range_position": position,
+                    "stop_buffer": stop_buffer,
+                    "trigger_flags": list(long_evidence),
+                    "entry_basis": f"Trend pullback zone anchored to detected support ({round(support.lower, 6):g}–{round(support.upper, 6):g}) within ATR tolerance of signal close.",
+                    "stop_basis": f"Below detected support lower boundary ({round(support.lower, 6):g}) minus volatility buffer.",
+                    "tp1_basis": f"Volatility-based objective at signal close plus 2.0 ATR (ATR {round(atr, 6):g}).",
+                    "tp2_basis": f"Volatility-based extension objective at signal close plus 3.8 ATR (ATR {round(atr, 6):g}).",
+                },
             )
         )
 
@@ -1270,6 +1427,26 @@ def build_trade_ideas(
                     bearish_sweep=bearish_sweep,
                     trigger_sentence=short_trigger_sentence,
                     stop_swing_level=resistance.upper if resistance_rejection and resistance is not None else None,
+                    evidence_context={
+                        "range_width": range_width,
+                        "range_position": position,
+                        "stop_buffer": stop_buffer,
+                        "trigger_flags": list(short_evidence),
+                        "entry_basis": (
+                            f"Broken-support retest zone ({round(support.lower, 6):g}–{round(support.upper, 6):g})."
+                            if (failed_reclaim or bearish_retest)
+                            else f"Resistance rejection zone ({round(resistance.lower, 6):g}–{round(resistance.upper, 6):g})."
+                            if resistance_rejection
+                            else "Downtrend continuation zone anchored to signal close within ATR tolerance."
+                        ),
+                        "stop_basis": (
+                            f"Above resistance upper boundary ({round(resistance.upper, 6):g}) plus volatility buffer."
+                            if resistance_rejection
+                            else f"Above broken support ({round(support.upper, 6):g}) / ATR structure ceiling plus volatility buffer."
+                        ),
+                        "tp1_basis": f"Volatility-based objective at signal close minus 2.0 ATR (ATR {round(atr, 6):g}).",
+                        "tp2_basis": f"Volatility-based extension objective at signal close minus 3.8 ATR (ATR {round(atr, 6):g}).",
+                    },
                 )
             )
         else:
@@ -1310,6 +1487,16 @@ def build_trade_ideas(
                 bearish_sweep=bearish_sweep,
                 trigger_sentence=long_trigger_sentence,
                 stop_swing_level=resistance.lower,
+                evidence_context={
+                    "range_width": range_width,
+                    "range_position": position,
+                    "stop_buffer": stop_buffer,
+                    "trigger_flags": list(long_evidence),
+                    "entry_basis": f"Breakout reclaim zone above prior resistance ({round(resistance.upper, 6):g}) up to signal close.",
+                    "stop_basis": f"Below broken resistance lower boundary ({round(resistance.lower, 6):g}) minus volatility buffer.",
+                    "tp1_basis": f"Volatility-based breakout objective at signal close plus 2.0 ATR (ATR {round(atr, 6):g}).",
+                    "tp2_basis": f"Volatility-based breakout extension at signal close plus 3.8 ATR (ATR {round(atr, 6):g}).",
+                },
             )
         )
 
@@ -1342,6 +1529,16 @@ def build_trade_ideas(
                     bearish_sweep=bearish_sweep,
                     trigger_sentence=short_trigger_sentence,
                     stop_swing_level=support.upper,
+                    evidence_context={
+                        "range_width": range_width,
+                        "range_position": position,
+                        "stop_buffer": stop_buffer,
+                        "trigger_flags": list(short_evidence),
+                        "entry_basis": f"Breakdown zone below prior support ({round(support.lower, 6):g}) down to signal close.",
+                        "stop_basis": f"Above broken support upper boundary ({round(support.upper, 6):g}) plus volatility buffer.",
+                        "tp1_basis": f"Volatility-based breakdown objective at signal close minus 2.0 ATR (ATR {round(atr, 6):g}).",
+                        "tp2_basis": f"Volatility-based breakdown extension at signal close minus 3.8 ATR (ATR {round(atr, 6):g}).",
+                    },
                 )
             )
         else:
@@ -1427,6 +1624,8 @@ def _analyze_dataframe_impl(
     for idea in ideas:
         if btc_sentence and idea.reason:
             idea.reason = f"{idea.reason} {btc_sentence}"
+        if isinstance(idea.quantitative_evidence, dict) and btc_regime:
+            idea.quantitative_evidence.setdefault("volume_and_momentum", {})["btc_context_regime"] = btc_regime
         if idea.price_decimals is None:
             idea.price_decimals = _price_decimals_for_signal(idea, market_metadata)
     warning = no_trade_reason if not ideas else None
