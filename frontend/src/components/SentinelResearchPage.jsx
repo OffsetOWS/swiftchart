@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Bookmark, CheckCircle2, Copy, Share2 } from "lucide-react";
 import { getSentinelAsset } from "../lib/api.js";
 import { isQualifiedAsset, sentinelChange, sentinelPrice } from "../lib/sentinel.js";
-import { compactValue, setupPrice } from "../lib/sentinelPresentation.js";
 import { assetStatus, readable, researchFrame, safeResearchRequirements } from "../lib/sentinelResearch.js";
 import SentinelQualification from "./SentinelQualification.jsx";
 import SentinelTokenLogo from "./SentinelTokenLogo.jsx";
@@ -18,57 +17,6 @@ function Metric({ label, value, scope }) {
 function Change({ value }) {
   const change = sentinelChange(value);
   return <span className={"sentinel-change " + change.tone}>{change.label}</span>;
-}
-
-function MarketStructureSummary({ asset, frame }) {
-  const supports = frame.support_zones || [];
-  const resistances = frame.resistance_zones || [];
-  const sweeps = frame.liquidity_sweeps || [];
-  const security = asset.security?.status === "provider_reported" ? asset.security : null;
-  const primary = asset.market_research?.pools?.find((p) => p.address === asset.pool_address);
-  const tx = primary?.transactions?.h24;
-  const txTotal = (tx?.buys || 0) + (tx?.sells || 0);
-  const buyPct = txTotal > 0 ? ((tx.buys / txTotal) * 100).toFixed(1) : null;
-
-  return (
-    <section className="sentinel-structure-panel" aria-label="Market structure, liquidity and token risk">
-      <header className="sentinel-structure-head">
-        <h3>Market structure, liquidity &amp; token risk</h3>
-      </header>
-      <dl className="sentinel-metrics sentinel-metric-cards">
-        <Metric
-          label="Market structure"
-          value={frame.structure || readable(frame.market_regime)}
-          scope={`HTF bias · ${readable(frame.higher_timeframe_bias)}`}
-        />
-        <Metric
-          label="Primary support"
-          value={supports[0] ? `${setupPrice(supports[0].lower)}–${setupPrice(supports[0].upper).replace(/^\$/, "")}` : "—"}
-          scope={supports[0] ? `${supports[0].touches} touches · strength ${Math.round((supports[0].strength || 0) * 100)}%` : "No active support zone"}
-        />
-        <Metric
-          label="Overhead resistance"
-          value={resistances[0] ? `${setupPrice(resistances[0].lower)}–${setupPrice(resistances[0].upper).replace(/^\$/, "")}` : "—"}
-          scope={resistances[1] ? `Next: ${setupPrice(resistances[1].lower)}–${setupPrice(resistances[1].upper).replace(/^\$/, "")}` : resistances[0] ? `${resistances[0].touches} touches` : "No overhead zone"}
-        />
-        <Metric
-          label="Liquidity sweep"
-          value={sweeps[0] ? `${readable(sweeps[0].direction)} · ${setupPrice(sweeps[0].swept_level)}` : "None recorded"}
-          scope={sweeps[0] ? `Reclaimed ${setupPrice(sweeps[0].reclaim_price)} (${sweeps[0].confirmation_status})` : "No recent sweep"}
-        />
-        <Metric
-          label="Pool liquidity &amp; volume"
-          value={`${compactValue(asset.liquidity_usd, true)} / ${compactValue(asset.volume_24h_usd, true, 4)}`}
-          scope={`${primary?.dex || "Primary pool"} · ${asset.pool_age_days ? `${Math.floor(asset.pool_age_days)}d old` : "—"}${buyPct ? ` · ${buyPct}% buys` : ""}`}
-        />
-        <Metric
-          label="Token risk check"
-          value={security?.honeypot === false ? "No restrictions" : security?.honeypot === true ? "Restricted" : "Unverified"}
-          scope={security?.top_10_percentage != null ? `Top 10: ${Number(security.top_10_percentage).toFixed(1)}% · ${compactValue(security.holder_count)} holders` : "Provider-reported"}
-        />
-      </dl>
-    </section>
-  );
 }
 
 function TechnicalAnalysis({ asset }) {
@@ -120,8 +68,6 @@ function TechnicalAnalysis({ asset }) {
           <SentinelSignalCard key={candidate.idea.opportunity_key || index} candidate={candidate} asset={asset} frame={frame} />
         ))
       )}
-
-      <MarketStructureSummary asset={asset} frame={frame} />
     </section>
   );
 }
