@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Bookmark, CheckCircle2, Copy, MessageCircle, Share2 } from "lucide-react";
+import { ArrowLeft, Bookmark, CheckCircle2, Copy, Share2 } from "lucide-react";
 import { getSentinelAsset } from "../lib/api.js";
 import { isQualifiedAsset, sentinelChange, sentinelPrice } from "../lib/sentinel.js";
 import { compactValue, setupPrice } from "../lib/sentinelPresentation.js";
@@ -71,42 +71,7 @@ function MarketStructureSummary({ asset, frame }) {
   );
 }
 
-function DemoHistoryAndAlerts({ asset }) {
-  const lc = asset.demo ? asset.demo_lifecycle : null;
-  const messages = lc?.telegram_messages || [];
-  if (!messages.length) return null;
-
-  return (
-    <section className="sentinel-demo-integrations" aria-label="Demo Telegram alert preview">
-      <div className="sentinel-demo-section-block">
-        <header className="sentinel-structure-head">
-          <h3><MessageCircle size={16} aria-hidden="true" /> Telegram alert preview</h3>
-          <span className="sentinel-demo-pill">DEMO · NO LIVE SEND</span>
-        </header>
-        <p className="sentinel-note">
-          Rendered directly by <code>bot/formatter.py</code> (<code>format_trade_alert</code> &amp; <code>format_outcome_event</code>). Strictly isolated—zero messages are sent to Telegram recipients.
-        </p>
-        <div className="sentinel-telegram-stack">
-          {messages.map((msg, idx) => (
-            <article key={`${msg.kind}-${idx}`} className={`sentinel-telegram-bubble is-${msg.kind}`}>
-              <header>
-                <strong>{msg.channel}</strong>
-                <span className={`sentinel-telegram-badge${msg.dispatched ? " is-sent" : ""}`}>{msg.badge}</span>
-              </header>
-              <pre>{msg.text}</pre>
-              <footer>
-                <span>{msg.note}</span>
-                <time>{DATE(msg.timestamp)}</time>
-              </footer>
-            </article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function TechnicalAnalysis({ asset, demoLifecycleTrades = [], activeDemoState = "", onSelectDemoState = null }) {
+function TechnicalAnalysis({ asset }) {
   const [timeframe, setTimeframe] = useState("4h");
   const frame = useMemo(() => researchFrame(asset, timeframe), [asset, timeframe]);
   const candidates = frame.candidates || [];
@@ -157,15 +122,6 @@ function TechnicalAnalysis({ asset, demoLifecycleTrades = [], activeDemoState = 
       )}
 
       <MarketStructureSummary asset={asset} frame={frame} />
-
-      {asset.demo ? (
-        <DemoHistoryAndAlerts
-          asset={asset}
-          demoLifecycleTrades={demoLifecycleTrades}
-          activeDemoState={activeDemoState}
-          onSelectDemoState={onSelectDemoState}
-        />
-      ) : null}
     </section>
   );
 }
