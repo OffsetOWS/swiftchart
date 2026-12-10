@@ -1188,6 +1188,70 @@ def list_active_crypto_trades(exchange: str | None = None, limit: int = 50, *, s
     return output
 
 
+def find_active_ready_crypto_trade(
+    *,
+    signal_id: str | None = None,
+    symbol: str | None = None,
+    timeframe: str | None = None,
+    exchange: str | None = None,
+) -> dict | None:
+    """Lookup a confirmed active READY crypto trade directly from trade_ideas.
+
+    Covers fresh manual `/api/analyze` READY signals immediately after persistence
+    even before Telegram dispatch or outside the latest 45-market rotating scan window.
+    Strictly excludes non-TRADE, non-READY, closed, expired, and forex rows.
+    """
+    clauses = [
+        "exchange != 'forex'",
+        "strategy_decision = 'TRADE'",
+        "UPPER(COALESCE(entry_status, '')) = 'READY'",
+        "LOWER(COALESCE(lifecycle_status, '')) IN ('active', 'tp1_hit')",
+        "COALESCE(result, 'OPEN') = 'OPEN'",
+        "(expires_at IS NULL OR datetime(expires_at) > datetime(?))",
+    ]
+    values: list = [_now_iso()]
+
+    selected_exchange = str(exchange or "").strip().lower()
+    if selected_exchange and selected_exchange != "all":
+        clauses.append("LOWER(exchange) = ?")
+        values.append(selected_exchange)
+
+    clean_id = str(signal_id or "").strip()
+    if clean_id.startswith("scan:"):
+        clean_id = clean_id[len("scan:"):]
+    clean_symbol = canonical_crypto_symbol(symbol) if symbol else ""
+    clean_tf = str(timeframe or "").strip().lower()
+
+    if clean_id:
+        if clean_id.isdigit():
+            clauses.append("(opportunity_key = ? OR id = ?)")
+            values.extend([clean_id, int(clean_id)])
+        else:
+            clauses.append("opportunity_key = ?")
+            values.append(clean_id)
+    elif clean_symbol:
+        clauses.append("UPPER(symbol) = ?")
+        values.append(clean_symbol)
+        if clean_tf:
+            clauses.append("LOWER(timeframe) = ?")
+            values.append(clean_tf)
+    else:
+        return None
+
+    with get_connection() as connection:
+        row = connection.execute(
+            f"""
+            SELECT *
+            FROM trade_ideas
+            WHERE {' AND '.join(clauses)}
+            ORDER BY datetime(COALESCE(executable_at, created_at)) DESC, id DESC
+            LIMIT 1
+            """,
+            values,
+        ).fetchone()
+    return row_to_dict(row) if row is not None else None
+
+
 async def _evaluate_rows(rows) -> dict:
     from app.services.tracking_ledger import first_crypto_delivery
     checked = 0

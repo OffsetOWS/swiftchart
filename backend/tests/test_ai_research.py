@@ -598,4 +598,87 @@ def test_api_research_signal_resolves_persisted_active_ready_scan_trade(monkeypa
     assert dev_resp.status_code == 404
 
 
+def test_fresh_manual_analyze_ready_signal_resolves_before_telegram_dispatch(monkeypatch, tmp_path: Path):
+    """Fresh manual GET /api/analyze READY signals must resolve via POST /api/research/signal even before Telegram dispatch."""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+    from app.models.schemas import TradeIdea
+    from app.routes import ai_research as ai_research_routes, markets as market_routes
+    from app.utils.database import init_db
+    from app.config import get_settings
+
+    main_db = tmp_path / "manual_scan_main.db"
+    monkeypatch.setenv("DATABASE_URL", f"sqlite:///{main_db}")
+    monkeypatch.setenv("CRYPTO_SCORE_ARCHIVE_ENABLED", "false")
+    get_settings.cache_clear()
+    init_db()
+
+    calls = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, json={"choices": [{"message": {"content": _valid_llm_json_for_scan()}}]})
+
+    service = _make_service(tmp_path, handler)
+    monkeypatch.setattr(ai_research_routes, "get_ai_research_service", lambda: service)
+    monkeypatch.setattr(ai_research_routes, "read_cached_top_ideas", lambda exch, tf: {"ideas": []})
+    monkeypatch.setattr(ai_research_routes, "list_active_crypto_trades", lambda **kwargs: [])
+
+    fresh_idea = TradeIdea(
+        symbol="SOLUSDT",
+        timeframe="4h",
+        exchange="hyperliquid",
+        direction="Long",
+        market_regime="TRENDING_UP",
+        higher_timeframe_bias="HTF_BULLISH",
+        setup_grade="A+ Setup",
+        setup_score=84.0,
+        confidence_score=84.0,
+        entry_zone=[178.4, 181.2],
+        stop_loss=171.6,
+        take_profit_1=196.2,
+        take_profit_2=210.8,
+        risk_reward_ratio=3.8,
+        reason="Price defended 4H support at 178.2 and reclaimed 180.0 with expanding volume.",
+        invalid_condition="4H close below 171.6",
+        entry_status="READY",
+        strategy_decision="TRADE",
+        setup_family="trend_continuation",
+        trend_alignment="with-trend",
+        opportunity_key="hyperliquid|SOLUSDT|4h|LONG|trend_continuation|v1|2026-12-10T08:00:00+00:00",
+    )
+    fresh_analysis = SimpleNamespace(
+        symbol="SOLUSDT",
+        timeframe="4h",
+        exchange="hyperliquid",
+        current_price=180.0,
+        market_regime="TRENDING_UP",
+        trade_ideas=[fresh_idea],
+        rejected_signals=[],
+        candles=[],
+    )
+    monkeypatch.setattr(market_routes, "analyze_market_read_only", AsyncMock(return_value=fresh_analysis))
+
+    client = TestClient(app)
+    r_scan = client.get("/api/analyze?exchange=hyperliquid&symbol=SOLUSDT&timeframe=4h")
+    assert r_scan.status_code == 200
+
+    # Even with empty top-ideas cache and 0 Telegram-dispatched active trades, POST /api/research/signal resolves it!
+    r_ai = client.post(
+        "/api/research/signal",
+        json={
+            "source": "scan",
+            "signal_id": fresh_idea.opportunity_key,
+            "symbol": "SOL/USDT",
+            "timeframe": "4h",
+            "exchange": "hyperliquid",
+        },
+    )
+    assert r_ai.status_code == 200
+    assert r_ai.json()["symbol"] == "SOLUSDT"
+    get_settings.cache_clear()
+
+
+
 

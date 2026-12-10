@@ -171,6 +171,12 @@ async def analyze(
         analysis.trade_ideas = cap_production_cohorts(analysis.trade_ideas)
         saved_ids = await run_crypto_work(save_trade_ideas, analysis.trade_ideas)
         saved_reviews = await run_crypto_work(save_signal_reviews, analysis.rejected_signals)
+        if analysis.trade_ideas:
+            try:
+                from app.services.ai_research import get_ai_research_service
+                get_ai_research_service().schedule_batch(analysis.trade_ideas, source="scan")
+            except Exception:
+                logger.warning("Post-signal AI research scheduling failed after manual scan", exc_info=True)
         logger.info("Analysis generated %s ideas, rejected %s, and saved %s ideas/%s reviews for %s %s on %s", len(analysis.trade_ideas), len(analysis.rejected_signals), len(saved_ids), saved_reviews, symbol, timeframe, analysis.exchange)
         return analysis
     except HTTPException:

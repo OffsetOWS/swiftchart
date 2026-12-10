@@ -16,7 +16,7 @@ from app.services.ai_research import (
 )
 from app.services.crypto_work import run_api_read
 from app.services.scanner import read_cached_top_ideas
-from app.services.trade_history import list_active_crypto_trades
+from app.services.trade_history import find_active_ready_crypto_trade, list_active_crypto_trades
 from app.sentinel.config import get_sentinel_settings
 from app.sentinel.service import get_sentinel_service
 
@@ -85,7 +85,7 @@ async def _find_confirmed_scan_signal(req: SignalResearchRequest) -> Any | None:
             continue
         if str(row.get("entry_status") or "").strip().upper() != "READY":
             continue
-        if str(row.get("lifecycle_status") or "").strip().lower() != "active":
+        if str(row.get("lifecycle_status") or "").strip().lower() not in {"active", "tp1_hit"}:
             continue
         candidate = _normalize_active_trade_for_research(row)
         cid = canonical_signal_id(candidate, source="scan")
@@ -97,6 +97,26 @@ async def _find_confirmed_scan_signal(req: SignalResearchRequest) -> Any | None:
             row_tf = str(candidate.get("timeframe") or "4h").lower()
             if not tf or row_tf == tf:
                 return candidate
+
+    # Final fallback: fresh manual `/api/analyze` READY trade persisted in `trade_ideas`
+    # prior to Telegram dispatch. Strictly requires active TRADE + READY + OPEN.
+    direct_row = await run_api_read(
+        find_active_ready_crypto_trade,
+        signal_id=target_id or None,
+        symbol=req.symbol or None,
+        timeframe=tf or None,
+        exchange=query_exchange,
+    )
+    if direct_row is None and target_id and target_symbol:
+        direct_row = await run_api_read(
+            find_active_ready_crypto_trade,
+            signal_id=None,
+            symbol=req.symbol,
+            timeframe=tf or None,
+            exchange=query_exchange,
+        )
+    if direct_row is not None:
+        return _normalize_active_trade_for_research(direct_row)
     return None
 
 
