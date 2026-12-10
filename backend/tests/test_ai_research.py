@@ -524,3 +524,78 @@ def test_point_in_time_anti_lookahead_and_single_target_execution_fidelity():
     assert any("breakeven" in e.lower() for e in errs_be)
 
 
+def test_api_research_signal_resolves_persisted_active_ready_scan_trade(monkeypatch, tmp_path: Path):
+    """POST /api/research/signal must resolve canonical active READY Scan trades even when not in the latest 45-market cache."""
+    from app.routes import ai_research as ai_research_routes
+
+    service = _make_service(tmp_path, lambda req: httpx.Response(500), api_key="")
+    monkeypatch.setattr(ai_research_routes, "get_ai_research_service", lambda: service)
+    monkeypatch.setattr(ai_research_routes, "read_cached_top_ideas", lambda exch, tf: {"ideas": []})
+
+    active_rows = [
+        {
+            "id": 41204,
+            "symbol": "NEARUSDT",
+            "timeframe": "4h",
+            "exchange": "hyperliquid",
+            "direction": "SHORT",
+            "strategy_decision": "TRADE",
+            "entry_status": "READY",
+            "lifecycle_status": "active",
+            "opportunity_key": "hyperliquid|NEARUSDT|4h|SHORT|trend_continuation|v1|2026-12-09T16:00:00+00:00",
+            "entry_zone": None,
+            "entry_zone_low": 2.728,
+            "entry_zone_high": 2.746672,
+            "stop_loss": 2.90112,
+            "take_profit_1": 2.489214,
+            "take_profit_2": 2.274307,
+            "setup_family": "trend_continuation",
+            "regime_label": "Strong Bearish",
+            "setup_grade": "A+ Setup",
+            "setup_score": 84.0,
+            "created_at": "2026-12-09T16:05:00+00:00",
+        },
+        {
+            "id": 41205,
+            "symbol": "DEVUSDT",
+            "timeframe": "4h",
+            "exchange": "hyperliquid",
+            "direction": "LONG",
+            "strategy_decision": "NO_TRADE",
+            "entry_status": "DEVELOPING",
+            "lifecycle_status": "active",
+            "opportunity_key": "hyperliquid|DEVUSDT|4h|LONG|trend_continuation|v1|2026-12-09T16:00:00+00:00",
+            "entry_zone_low": 10.0,
+            "entry_zone_high": 10.2,
+            "stop_loss": 9.5,
+            "take_profit_1": 11.0,
+            "take_profit_2": 12.0,
+        },
+    ]
+    monkeypatch.setattr(ai_research_routes, "list_active_crypto_trades", lambda **kwargs: active_rows)
+
+    client = TestClient(app)
+    ok_resp = client.post(
+        "/api/research/signal",
+        json={
+            "source": "scan",
+            "signal_id": "hyperliquid|NEARUSDT|4h|SHORT|trend_continuation|v1|2026-12-09T16:00:00+00:00",
+            "symbol": "NEAR/USDT",
+            "timeframe": "4h",
+            "exchange": "hyperliquid",
+        },
+    )
+    assert ok_resp.status_code == 200
+    payload = ok_resp.json()
+    assert payload["symbol"] == "NEARUSDT"
+    assert payload["status"] in {"generating", "completed", "fallback"}
+
+    # Developing/NO_TRADE active row must still be rejected with 404.
+    dev_resp = client.post(
+        "/api/research/signal",
+        json={"source": "scan", "symbol": "DEV/USDT", "timeframe": "4h", "exchange": "hyperliquid"},
+    )
+    assert dev_resp.status_code == 404
+
+
+

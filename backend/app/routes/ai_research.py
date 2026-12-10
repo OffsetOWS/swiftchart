@@ -14,7 +14,9 @@ from app.services.ai_research import (
     get_ai_research_service,
     is_eligible_for_ai_research,
 )
+from app.services.crypto_work import run_api_read
 from app.services.scanner import read_cached_top_ideas
+from app.services.trade_history import list_active_crypto_trades
 from app.sentinel.config import get_sentinel_settings
 from app.sentinel.service import get_sentinel_service
 
@@ -30,10 +32,36 @@ class SignalResearchRequest(BaseModel):
     mint: str | None = None
 
 
-def _find_confirmed_scan_signal(req: SignalResearchRequest) -> Any | None:
+def _norm_symbol(value: str | None) -> str:
+    return "".join(ch for ch in str(value or "").upper() if ch.isalnum())
+
+
+def _normalize_active_trade_for_research(row: dict[str, Any]) -> dict[str, Any]:
+    """Adapt a persisted active READY trade_ideas record to the canonical scan signal shape."""
+    normalized = dict(row)
+    low = normalized.get("entry_zone_low")
+    high = normalized.get("entry_zone_high")
+    if normalized.get("entry_zone") is None and low is not None and high is not None:
+        normalized["entry_zone"] = [float(low), float(high)]
+    if not normalized.get("setup_type") and normalized.get("setup_family"):
+        normalized["setup_type"] = normalized["setup_family"]
+    if normalized.get("confidence_score") is None:
+        if normalized.get("confidence") is not None:
+            normalized["confidence_score"] = normalized["confidence"]
+        elif normalized.get("setup_score") is not None:
+            normalized["confidence_score"] = normalized["setup_score"]
+    if not normalized.get("history_created_at") and normalized.get("created_at"):
+        normalized["history_created_at"] = normalized["created_at"]
+    if normalized.get("take_profit_2") is None and normalized.get("take_profit_1") is not None:
+        if str(normalized.get("setup_family") or "").strip().lower() == "bounce_long":
+            normalized["take_profit_2"] = normalized["take_profit_1"]
+    return normalized
+
+
+async def _find_confirmed_scan_signal(req: SignalResearchRequest) -> Any | None:
     exchanges = [req.exchange.lower()] if req.exchange and req.exchange.lower() != "all" else ["all", "hyperliquid", "variational"]
     tf = (req.timeframe or "4h").lower()
-    target_symbol = (req.symbol or "").strip().upper()
+    target_symbol = _norm_symbol(req.symbol)
     target_id = (req.signal_id or "").strip()
 
     for exch in exchanges:
@@ -44,8 +72,31 @@ def _find_confirmed_scan_signal(req: SignalResearchRequest) -> Any | None:
             opp_key = str(idea_dict.get("opportunity_key") or "")
             if target_id and target_id in {cid, opp_key}:
                 return idea_dict
-            if target_symbol and str(idea_dict.get("symbol") or "").upper() == target_symbol:
+            if target_symbol and _norm_symbol(idea_dict.get("symbol")) == target_symbol:
                 return idea_dict
+
+    # Fallback to persisted canonical active READY crypto trades (e.g., outside the
+    # latest 45-market rotating scan window or after API restart). Strictly restricted
+    # to active TRADE + READY records so developing/rejected/closed rows never trigger AI.
+    query_exchange = req.exchange.lower() if req.exchange and req.exchange.lower() != "all" else "all"
+    active_trades = await run_api_read(list_active_crypto_trades, exchange=query_exchange, limit=100)
+    for row in active_trades or []:
+        if str(row.get("strategy_decision") or "").strip().upper() != "TRADE":
+            continue
+        if str(row.get("entry_status") or "").strip().upper() != "READY":
+            continue
+        if str(row.get("lifecycle_status") or "").strip().lower() != "active":
+            continue
+        candidate = _normalize_active_trade_for_research(row)
+        cid = canonical_signal_id(candidate, source="scan")
+        opp_key = str(candidate.get("opportunity_key") or "")
+        row_id = str(candidate.get("id") or "")
+        if target_id and target_id in {cid, opp_key, row_id}:
+            return candidate
+        if target_symbol and _norm_symbol(candidate.get("symbol")) == target_symbol:
+            row_tf = str(candidate.get("timeframe") or "4h").lower()
+            if not tf or row_tf == tf:
+                return candidate
     return None
 
 
@@ -94,7 +145,7 @@ async def get_or_schedule_signal_research(req: SignalResearchRequest):
             return cached
 
     if req.source == "scan":
-        idea = _find_confirmed_scan_signal(req)
+        idea = await _find_confirmed_scan_signal(req)
         if idea is None:
             raise HTTPException(
                 status_code=404,

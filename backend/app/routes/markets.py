@@ -234,6 +234,23 @@ async def active_crypto_trades(
     symbol: str | None = None,
 ):
     trades = await run_api_read(list_active_crypto_trades, exchange=exchange, limit=limit, symbol=symbol)
+    if trades:
+        from app.services.ai_research import canonical_signal_id, get_ai_research_service
+
+        research_service = get_ai_research_service()
+
+        def _attach_cached(rows: list[dict]) -> list[dict]:
+            enriched = []
+            for row in rows:
+                item = dict(row)
+                cid = canonical_signal_id(item, source="scan")
+                cached = research_service.get_cached_by_id(cid)
+                if cached is not None:
+                    item["ai_research"] = cached.model_dump(mode="json")
+                enriched.append(item)
+            return enriched
+
+        trades = await run_api_read(_attach_cached, trades)
     return {"trades": trades, "count": len(trades), "source": "telegram-canonical"}
 
 
