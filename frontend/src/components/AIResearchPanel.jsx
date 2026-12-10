@@ -24,7 +24,17 @@ export default function AIResearchPanel({
     setEnvelope(initialEnvelope);
     setError("");
     setLoading(Boolean(eligible && !demo && !hasValidResearchReport(initialEnvelope?.report)));
-  }, [initialEnvelope, eligible, demo, signalId, symbol, timeframe, mint]);
+    // Reset only when the target signal identity or eligibility changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eligible, demo, signalId, symbol, timeframe, mint]);
+
+  useEffect(() => {
+    if (initialEnvelope && hasValidResearchReport(initialEnvelope.report)) {
+      setEnvelope(initialEnvelope);
+      setLoading(false);
+      setError("");
+    }
+  }, [initialEnvelope]);
 
   useEffect(() => {
     if (!eligible || demo) return undefined;
