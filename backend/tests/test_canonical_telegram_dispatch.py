@@ -282,6 +282,9 @@ def test_partial_delivery_retries_only_failed_subscriber(monkeypatch, tmp_path):
         "202": "FAILED_RETRYABLE",
     }
 
+    assert asyncio.run(run_alert_scan(bot))["sent"] == 0
+    with database.get_connection() as c:
+        c.execute("UPDATE telegram_dispatch_recipients SET next_attempt_at=CURRENT_TIMESTAMP WHERE status='FAILED_RETRYABLE'")
     second = asyncio.run(run_alert_scan(bot))
     assert second["sent"] == 1
     assert [chat_id for chat_id, _ in bot.messages] == [101, 202]
@@ -300,6 +303,9 @@ def test_failed_dispatch_remains_retryable(monkeypatch, tmp_path):
     assert first["failed"] == 1
     assert telegram_dispatch_record(trade_id)["status"] == "FAILED_RETRYABLE"
 
+    assert asyncio.run(run_alert_scan(bot))["sent"] == 0
+    with database.get_connection() as c:
+        c.execute("UPDATE telegram_dispatch_recipients SET next_attempt_at=CURRENT_TIMESTAMP WHERE status='FAILED_RETRYABLE'")
     second = asyncio.run(run_alert_scan(bot))
     assert second["sent"] == 1
     assert telegram_dispatch_record(trade_id)["status"] == "SUCCEEDED"
@@ -338,7 +344,7 @@ def test_historical_pre_migration_opportunity_is_not_mass_sent(monkeypatch, tmp_
     bot = FakeBot()
     assert asyncio.run(run_alert_scan(bot))["sent"] == 0
     assert bot.messages == []
-    assert telegram_dispatch_record(trade_id) is None
+    assert telegram_dispatch_record(trade_id)["terminal_reason"] == "BEFORE_CUTOFF"
 
 
 def test_migration_cutoff_is_stable_across_reinitialization(monkeypatch, tmp_path):

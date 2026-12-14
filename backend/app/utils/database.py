@@ -271,6 +271,7 @@ def init_db() -> None:
         from app.services.outcome_events import ensure_schema as ensure_outcomes
         ensure_scores(connection)
         ensure_outcomes(connection)
+        ensure_delivery_schema(connection)
         # Cover the exact accepted/rejected aggregate without reading millions
         # of wide review records or building a temporary GROUP BY tree.
         connection.execute("""CREATE INDEX IF NOT EXISTS idx_signal_reviews_statistics
@@ -283,6 +284,35 @@ def init_db() -> None:
         connection.execute("CREATE INDEX IF NOT EXISTS idx_genlayer_ai_scans_signal ON genlayer_ai_scans(symbol, timeframe, exchange, direction, created_at)")
         connection.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_paper_trades_user_signal ON paper_trades(user_id, signal_id) WHERE user_id IS NOT NULL AND signal_id IS NOT NULL")
         _INITIALIZED = True
+
+
+
+def ensure_delivery_schema(connection):
+    """Additive migration, safe to resume. Freeze the boundary exactly once."""
+    additions = {
+        "telegram_dispatch_config": ["rollout_max_id INTEGER", "activated_at TEXT"],
+        "telegram_dispatches": [
+            "deadline TEXT", "terminal_reason TEXT", "first_claim_at TEXT",
+            "release_id TEXT", "duplicate_preventions INTEGER NOT NULL DEFAULT 0",
+        ],
+        "telegram_dispatch_recipients": [
+            "claim_token TEXT", "lease_until TEXT", "first_claim_at TEXT",
+            "send_started_at TEXT", "first_send_at TEXT", "last_retry_at TEXT",
+            "terminal_reason TEXT", "send_count INTEGER NOT NULL DEFAULT 0",
+        ],
+    }
+    if not connection.in_transaction:
+        connection.execute("BEGIN IMMEDIATE")
+    for table, definitions in additions.items():
+        columns = {r[1] for r in connection.execute(f"PRAGMA table_info({table})")}
+        for definition in definitions:
+            if definition.split()[0] not in columns:
+                connection.execute(f"ALTER TABLE {table} ADD COLUMN {definition}")
+    connection.execute("""UPDATE telegram_dispatch_config
+        SET rollout_max_id=COALESCE((SELECT MAX(id) FROM trade_ideas),0),
+            activated_at=strftime('%Y-%m-%dT%H:%M:%S+00:00','now')
+        WHERE id=1 AND rollout_max_id IS NULL""")
+
 
 
 def _ensure_telegram_dispatch_schema(connection: sqlite3.Connection) -> None:

@@ -522,6 +522,8 @@ def _update_opportunity(
     )
     from app.services.score_archive import link
     link(connection, idea, int(existing["id"]))
+    from app.services.telegram_dispatch import ensure_obligation
+    ensure_obligation(connection, int(existing["id"]))
     return int(existing["id"])
 
 
@@ -589,16 +591,27 @@ def save_trade_ideas(ideas: Iterable[TradeIdea], *, diagnostics: list[dict] | No
                     if not check_plan(existing).valid:
                         if diagnostics is not None:
                             diagnostics.append(dict(symbol=canonical_crypto_symbol(idea.symbol),
-                                                    decision="INVALID_GEOMETRY", reason="LEGACY_GEOMETRY"))
+                                                    decision="INVALID_GEOMETRY", reason="LEGACY_GEOMETRY",
+                                                    opportunity_key=idea.opportunity_key))
                         continue
                     public_claimed = connection.execute("""SELECT 1 FROM telegram_dispatch_recipients r JOIN telegram_dispatches d ON d.id=r.dispatch_id WHERE d.trade_idea_id=? AND (r.attempt_count>0 OR r.status='SENT') LIMIT 1""",(existing["id"],)).fetchone()
-                    protected_history = _is_protected_history(existing)
+                    protected_history = (_is_protected_history(existing)
+                                         or existing["lifecycle_status"] in {"expired","closed","tp1_hit"}
+                                         or (existing["expires_at"] and existing["expires_at"] <= _now_iso()
+                                             and existing["entry_status"] == "READY"
+                                             and existing["strategy_decision"] == "TRADE"))
+                    if protected_history and diagnostics is not None:
+                        diagnostics.append(dict(symbol=canonical_crypto_symbol(idea.symbol),
+                                                decision="HISTORICAL", reason="PROTECTED_HISTORY",
+                                                opportunity_key=idea.opportunity_key))
                     if protected_history or public_claimed:
                         from app.services.score_archive import link
                         link(connection, idea, existing["id"], make_current=False)
                         if public_claimed and not protected_history:
                             idea.entry_zone=(existing["entry_zone_low"],existing["entry_zone_high"])
                             idea.stop_loss=existing["stop_loss"];idea.take_profit_1=existing["take_profit_1"];idea.take_profit_2=existing["take_profit_2"]
+                            idea.price_decimals=existing["price_decimals"]
+                            idea.risk_reward_ratio=existing["risk_reward"]
                             _adopt_existing_identity(idea,existing)
                             ids.append(existing["id"])
                         logger.info(
@@ -806,6 +819,8 @@ def save_trade_ideas(ideas: Iterable[TradeIdea], *, diagnostics: list[dict] | No
                 )
                 from app.services.score_archive import link
                 link(connection, idea, trade_id)
+                from app.services.telegram_dispatch import ensure_obligation
+                ensure_obligation(connection, trade_id)
                 ids.append(trade_id)
                 logger.info(
                     "opportunity_new opportunity_key=%s id=%s symbol=%s timeframe=%s exchange=%s direction=%s setup_family=%s entry_status=%s",
@@ -821,6 +836,10 @@ def save_trade_ideas(ideas: Iterable[TradeIdea], *, diagnostics: list[dict] | No
             except Exception:
                 connection.execute("ROLLBACK TO score_opportunity")
                 del ids[initial_ids:]
+                if diagnostics is not None:
+                    diagnostics.append(dict(symbol=canonical_crypto_symbol(idea.symbol),
+                                            decision="ADMISSION_FAILED", reason="PERSISTENCE_ROLLBACK",
+                                            opportunity_key=idea.opportunity_key))
                 logger.exception("Failed to save trade idea symbol=%s timeframe=%s exchange=%s", idea.symbol, idea.timeframe, idea.exchange)
             finally:
                 connection.execute("RELEASE score_opportunity")

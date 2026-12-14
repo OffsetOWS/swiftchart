@@ -170,7 +170,15 @@ async def analyze(
             )
         from app.strategy.geometry import check_plan
         analysis.trade_ideas = cap_production_cohorts([i for i in analysis.trade_ideas if check_plan(i).valid])
-        saved_ids = await run_crypto_work(save_trade_ideas, analysis.trade_ideas)
+        diagnostics = []
+        saved_ids = await run_crypto_work(save_trade_ideas, analysis.trade_ideas, diagnostics=diagnostics)
+        failures = {r.get("opportunity_key") for r in diagnostics if r["decision"] == "ADMISSION_FAILED"}
+        excluded = failures | {r.get("opportunity_key") for r in diagnostics
+                               if r["decision"] in {"INVALID_GEOMETRY", "HISTORICAL"}}
+        if excluded:
+            analysis.trade_ideas = [i for i in analysis.trade_ideas if i.opportunity_key not in excluded]
+            if failures and not analysis.trade_ideas:
+                raise HTTPException(status_code=503, detail="Signal admission failed. Retry the scan.")
         saved_reviews = await run_crypto_work(save_signal_reviews, analysis.rejected_signals)
         if analysis.trade_ideas:
             try:

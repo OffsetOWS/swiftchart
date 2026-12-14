@@ -540,18 +540,3 @@ def link(c, idea, trade_id, *, make_current=True):
             "UPDATE trade_ideas SET initial_score_evaluation_id=COALESCE(initial_score_evaluation_id,?),score_evaluation_id=? WHERE id=?",
             (identifier, identifier, trade_id),
         )
-        if (
-            idea.strategy_decision == "TRADE"
-            and idea.entry_status == "READY"
-            and idea.outcome_tracking_mode == "PRODUCTION"
-        ):
-            now = datetime.now(UTC).isoformat()
-            c.execute(
-                """INSERT OR IGNORE INTO telegram_dispatches(trade_idea_id,opportunity_key,status,eligible_at,created_at,updated_at,score_evaluation_id)
-              SELECT id,opportunity_key,'PENDING',COALESCE(executable_at,created_at),?,?,? FROM trade_ideas WHERE id=?""",
-                (now, now, identifier, trade_id),
-            )
-            c.execute(
-                "UPDATE telegram_dispatches SET score_evaluation_id=? WHERE trade_idea_id=? AND attempt_count=0",
-                (identifier, trade_id),
-            )

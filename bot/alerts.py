@@ -4,9 +4,10 @@ import os
 from time import monotonic
 
 from telegram import Bot
-from telegram.error import Forbidden
+from telegram.error import Forbidden, BadRequest, RetryAfter, NetworkError
 
 from app.config import get_settings
+from app.utils.database import get_connection
 
 from app.models.schemas import TradeIdea
 from app.services.alert_dedupe import mark_alert_sent as mark_dedupe_sent
@@ -20,7 +21,7 @@ from app.services.telegram_dispatch import (
     mark_telegram_recipient_success,
     suppress_telegram_dispatch_for_dedupe,
     permanent_telegram_failure_reason,
-    recipient_is_claimed,
+    begin_send,
 )
 from bot.formatter import format_trade_alert
 from bot.scanner import _btc_context
@@ -73,7 +74,7 @@ async def dispatch_crypto_outbox(bot: Bot) -> dict[str, int | str]:
             skipped_by_dedup += 1
             suppress_telegram_dispatch_for_dedupe(
                 candidate.dispatch_id,
-                "Canonical opportunity already exists in the legacy Telegram final-safety dedupe state.",
+                "Canonical opportunity already exists in the legacy Telegram final-safety dedupe state.", token=candidate.token,
             )
             continue
         message = format_trade_alert(idea)
@@ -95,34 +96,42 @@ async def dispatch_crypto_outbox(bot: Bot) -> dict[str, int | str]:
             },
         )
         final_status = None
-        for chat_id in candidate.recipient_chat_ids:
-            if not recipient_is_claimed(candidate.dispatch_id, chat_id):
-                continue
-            try:
-                response = await bot.send_message(
-                    chat_id=chat_id,
-                    text=message,
-                    reply_markup=trade_alert_keyboard(signal_id),
-                )
-                sent += 1
-                final_status = mark_telegram_recipient_success(
-                    candidate.dispatch_id,
-                    chat_id,
-                    telegram_message_id=getattr(response, "message_id", None),
-                    now=getattr(response, "date", None),
-                )
-            except Exception as exc:
-                failed += 1
-                reason = "FORBIDDEN" if isinstance(exc, Forbidden) else permanent_telegram_failure_reason(f"{type(exc).__name__}: {exc}")
-                retry_after = getattr(exc, "retry_after", 0)
-                if hasattr(retry_after, "total_seconds"):
-                    retry_after = retry_after.total_seconds()
-                final_status = mark_telegram_recipient_failure(
-                    candidate.dispatch_id, chat_id, f"{type(exc).__name__}: delivery failed",
-                    permanent_reason=reason, retry_after_seconds=float(retry_after or 0),
-                )
-                logger.warning("Canonical crypto delivery failed dispatch_id=%s error_type=%s permanent=%s",
-                               candidate.dispatch_id, type(exc).__name__, bool(reason))
+        # Reuse the handle, never the transaction. Each transition commits
+        # independently before yielding to the provider or another subscriber.
+        with get_connection() as session:
+            for chat_id in candidate.recipient_chat_ids:
+                if not begin_send(candidate, chat_id, _crypto_subscribers(), session=session):
+                    continue
+                try:
+                    response = await bot.send_message(
+                        chat_id=chat_id,
+                        text=message,
+                        reply_markup=trade_alert_keyboard(signal_id),
+                    )
+                except Exception as exc:
+                    failed += 1
+                    reason = "FORBIDDEN" if isinstance(exc, Forbidden) else permanent_telegram_failure_reason(f"{type(exc).__name__}: {exc}")
+                    retry_after = getattr(exc, "retry_after", 0)
+                    if hasattr(retry_after, "total_seconds"):
+                        retry_after = retry_after.total_seconds()
+                    final_status = mark_telegram_recipient_failure(
+                        candidate.dispatch_id, chat_id, f"{type(exc).__name__}: delivery failed",
+                        permanent_reason=reason, retry_after_seconds=float(retry_after or 0),
+                        token=candidate.token, permanent_payload=isinstance(exc, BadRequest),
+                        unknown=(not isinstance(exc, (BadRequest, RetryAfter)) and
+                                 (isinstance(exc, (NetworkError, TimeoutError, ConnectionError))
+                                  or "temporary" not in str(exc).lower())),
+                    )
+                    logger.warning("Canonical crypto delivery failed dispatch_id=%s error_type=%s permanent=%s",
+                                   candidate.dispatch_id, type(exc).__name__, bool(reason))
+                else:
+                    sent += 1
+                    final_status = mark_telegram_recipient_success(
+                        candidate.dispatch_id,
+                        chat_id,
+                        session=session, token=candidate.token, telegram_message_id=getattr(response, "message_id", None),
+                        now=getattr(response, "date", None),
+                    )
         if final_status in (DISPATCH_SUCCEEDED, DISPATCH_PARTIAL_FINAL):
             mark_dedupe_sent(idea, namespace="telegram")
 

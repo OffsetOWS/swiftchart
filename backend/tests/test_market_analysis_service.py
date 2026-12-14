@@ -93,7 +93,7 @@ def test_existing_analyze_route_still_persists_ideas_and_reviews(monkeypatch):
     async def fake_read_only_analysis(**_kwargs):
         return analysis
 
-    def fake_save_ideas(ideas):
+    def fake_save_ideas(ideas, *, diagnostics=None):
         nonlocal saved_ideas
         saved_ideas = ideas
         return [123]
