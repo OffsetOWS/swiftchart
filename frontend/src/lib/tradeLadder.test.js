@@ -44,3 +44,14 @@ test("validity window shows time left", () => {
   assert.equal(formatValidUntil("2026-11-25T18:30:00Z", now).left, "Window ended");
   assert.equal(formatValidUntil(null), null);
 });
+
+test("ladder matches Telegram rounding at a binary tie", () => {
+  const signal = { ...longSignal, entryLow: 1.125, entryHigh: 1.375, rawIdea: { price_decimals: 2 } };
+  assert.equal(buildTradeLadder(signal).rows.find(r => r.key === "entry").display, "1.12 – 1.38");
+});
+
+test("crypto ladder keeps two nearby executable prices distinct", () => {
+  const signal = { ...longSignal, entryLow: 3452.000001, entryHigh: 3452.000002 };
+  assert.equal(buildTradeLadder(signal).rows.find(r => r.key === "entry").display,
+    "3,452.000001 – 3,452.000002");
+});

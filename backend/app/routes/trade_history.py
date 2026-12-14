@@ -42,6 +42,13 @@ async def trade_history(
 
 @router.post("/trade-history")
 async def trade_history_save(idea: TradeIdea):
+    from app.config import get_settings
+    from app.strategy.geometry import validate
+    check = validate(idea.direction, *idea.entry_zone, idea.stop_loss, idea.take_profit_1,
+                     idea.take_profit_2, family=idea.setup_family, decimals=idea.price_decimals,
+                     min_rr=1.5 if idea.setup_family == "bounce_long" else get_settings().default_min_rr)
+    if not check.valid:
+        raise HTTPException(status_code=422, detail=check.reason)
     ids = await run_crypto_work(save_trade_ideas, [idea])
     return {"saved": len(ids), "ids": ids}
 

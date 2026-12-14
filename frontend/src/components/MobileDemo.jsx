@@ -93,7 +93,10 @@ function displayRange(values) {
   return formatted.length === 1 ? formatted[0] : formatted.join(" – ");
 }
 
+import { planPrice } from "../lib/tradeLadder.js";
+
 function normalizeIdea(idea, index) {
+  const price = value => planPrice(value, idea?.price_decimals);
   const score = Math.round(Number(idea?.setup_score ?? idea?.confidence_score ?? 0));
   const entryZone = Array.isArray(idea?.entry_zone) ? idea.entry_zone : [];
   const latestPrice = idea?.latest_price ?? idea?.current_price ?? idea?.mark_price ?? idea?.price ?? null;
@@ -108,10 +111,10 @@ function normalizeIdea(idea, index) {
     tier: "Setup",
     volume24h: Number(idea?.market_volume_24h || 0),
     trackingDeadline: idea?.tracking_deadline || null,
-    entry: displayRange(entryZone),
-    sl: idea?.stop_loss !== undefined ? formatTradePrice(idea.stop_loss) : "-",
-    tp: idea?.take_profit_1 !== undefined ? formatTradePrice(idea.take_profit_1) : "-",
-    tp2: idea?.take_profit_2 !== undefined ? formatTradePrice(idea.take_profit_2) : "-",
+    entry: entryZone.map(price).join(" – ") || "-",
+    sl: idea?.stop_loss !== undefined ? price(idea.stop_loss) : "-",
+    tp: idea?.take_profit_1 !== undefined ? price(idea.take_profit_1) : "-",
+    tp2: idea?.take_profit_2 !== undefined ? price(idea.take_profit_2) : "-",
     rr: idea?.risk_reward_ratio !== undefined && idea?.risk_reward_ratio !== null ? `${Number(idea.risk_reward_ratio).toFixed(1)}R` : "-",
     confidence: idea?.confidence_score !== undefined ? `${Math.round(Number(idea.confidence_score))}%` : `${score}%`,
     regime: idea?.regime_label || idea?.market_regime || "Awaiting market classification",

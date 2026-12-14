@@ -102,7 +102,7 @@ def test_long_short_and_setup_families_remain_separate(monkeypatch, tmp_path):
     save_trade_ideas(
         [
             idea(direction="Long", regime="TRENDING_UP"),
-            idea(direction="Short", regime="TRENDING_DOWN", candle_close=100.0),
+            idea(direction="Short", regime="TRENDING_DOWN", candle_close=100.0, stop=106, tp1=94, tp2=86),
             idea(direction="Long", regime="BREAKOUT"),
         ]
     )

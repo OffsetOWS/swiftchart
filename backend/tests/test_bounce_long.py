@@ -130,7 +130,8 @@ def test_bounce_tags_on_entry_and_existing_tp_outcome_path(monkeypatch):
     trend_long = idea.model_copy(update={"setup_family": "trend_continuation", "setup_score": 87.0})
     trend_long_message = format_trade_alert(trend_long)
     assert trend_long_message.startswith("🟢 TREND LONG · HYPE · 1H") and "87" not in trend_long_message
-    trend_short = idea.model_copy(update={"setup_family": "trend_continuation", "direction": "Short"})
+    trend_short = idea.model_copy(update={"setup_family": "trend_continuation", "direction": "Short",
+                                          "stop_loss": 66, "take_profit_1": 54, "take_profit_2": 50})
     assert format_trade_alert(trend_short).startswith("🔴 TREND SHORT · HYPE · 1H")
     message = format_outcome_event({"setup_family": "bounce_long", "event_kind": "TP1",
         "symbol": "HYPE", "direction": "LONG", "price": 64.5, "quantity": .5,

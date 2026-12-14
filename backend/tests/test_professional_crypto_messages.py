@@ -34,7 +34,8 @@ def make_idea(**updates):
     ],
 )
 def test_btc_context_is_direction_aware_for_all_six_combinations(btc_regime, direction, effect):
-    idea = make_idea(direction=direction, setup_family="trend_continuation",
+    levels = dict(stop_loss=64, take_profit_1=55, take_profit_2=52) if direction == "Short" else {}
+    idea = make_idea(direction=direction, setup_family="trend_continuation", **levels,
                      reason="The latest rally tested prior resistance between 60 and 61, then sellers rejected it.")
     message = format_trade_alert(idea, {"btc_4h_regime": btc_regime})
     assert effect in message

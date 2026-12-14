@@ -9,6 +9,7 @@ from typing import Iterable
 import pandas as pd
 
 from app.config import get_settings
+from app.strategy.geometry import check_plan
 from app.services.crypto_work import run_crypto_work
 from app.models.schemas import SignalReview, TradeIdea
 from app.services.alert_dedupe import setup_fingerprint
@@ -538,6 +539,13 @@ def save_trade_ideas(ideas: Iterable[TradeIdea], *, diagnostics: list[dict] | No
         # gap between scanner preflight and persistence across service workers.
         connection.execute("BEGIN IMMEDIATE")
         for idea in ideas:
+            geometry = check_plan(idea)
+            if not geometry.valid:
+                if diagnostics is not None:
+                    diagnostics.append(dict(symbol=canonical_crypto_symbol(idea.symbol),
+                                            decision="INVALID_GEOMETRY", reason=geometry.reason))
+                logger.warning("Rejected geometry symbol=%s reason=%s", idea.symbol, geometry.reason)
+                continue
             initial_ids = len(ids)
             connection.execute("SAVEPOINT score_opportunity")
             try:
@@ -578,6 +586,11 @@ def save_trade_ideas(ideas: Iterable[TradeIdea], *, diagnostics: list[dict] | No
                         continue
 
                 if existing is not None:
+                    if not check_plan(existing).valid:
+                        if diagnostics is not None:
+                            diagnostics.append(dict(symbol=canonical_crypto_symbol(idea.symbol),
+                                                    decision="INVALID_GEOMETRY", reason="LEGACY_GEOMETRY"))
+                        continue
                     public_claimed = connection.execute("""SELECT 1 FROM telegram_dispatch_recipients r JOIN telegram_dispatches d ON d.id=r.dispatch_id WHERE d.trade_idea_id=? AND (r.attempt_count>0 OR r.status='SENT') LIMIT 1""",(existing["id"],)).fetchone()
                     protected_history = _is_protected_history(existing)
                     if protected_history or public_claimed:
@@ -1177,6 +1190,8 @@ def list_active_crypto_trades(exchange: str | None = None, limit: int = 50, *, s
     seen: set[str] = set()
     for row in rows:
         record = row_to_dict(row)
+        if not check_plan(record).valid:
+            continue
         identity = str(record.get("opportunity_key") or record.get("signal_fingerprint") or "|".join(
             [str(record.get("symbol") or ""), str(record.get("timeframe") or ""), str(record.get("direction") or "")]
         ))
@@ -1249,7 +1264,7 @@ def find_active_ready_crypto_trade(
             """,
             values,
         ).fetchone()
-    return row_to_dict(row) if row is not None else None
+    return row_to_dict(row) if row is not None and check_plan(dict(row)).valid else None
 
 
 async def _evaluate_rows(rows) -> dict:

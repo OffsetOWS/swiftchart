@@ -78,7 +78,10 @@ async def dispatch_trade_ideas_to_execution(ideas: list[TradeIdea]) -> None:
         return
 
     async with httpx.AsyncClient(timeout=20) as client:
+        from app.strategy.geometry import check_plan
         for idea in ideas:
+            if not check_plan(idea).valid:
+                continue
             if idea.strategy_version is not None and idea.strategy_decision != "TRADE":
                 logger.info(
                     "V2 execution signal skipped symbol=%s timeframe=%s strategy=%s:%s decision=%s edge_status=%s",

@@ -1,4 +1,5 @@
 from app.config import get_settings
+from app.strategy.geometry import validate
 import logging
 from decimal import Decimal
 import math
@@ -655,12 +656,23 @@ def _build_idea(
     evidence_context: dict[str, object] | None = None,
 ) -> tuple[TradeIdea | None, SignalReview | None]:
     from app.services.score_archive import make_evidence
+    geometry = validate(direction, entry_low, entry_high, stop, tp1, tp2)
+    if geometry.reason in {"MISSING_PRICE", "NON_FINITE_PRICE", "INVALID_PRICE_PRECISION"}:
+        return None, SignalReview(
+            symbol=symbol, timeframe=timeframe, exchange=exchange, direction=direction,
+            accepted=False, reason=f"geometry:{geometry.reason} raw={geometry.original!r}",
+            regime_score=market_regime_data.score, regime_label=market_regime_data.label,
+            trend_alignment=_regime_alignment(direction, market_regime_data),
+        )
     entry = (entry_low + entry_high) / 2
     rr = _rr(entry, stop, tp2, direction)
     rr_unrounded=max(0.0,(tp2-entry if direction=="Long" else entry-tp2)/abs(entry-stop)) if entry!=stop else 0.0
     score_inputs = dict(rr_unrounded=rr_unrounded, rr_rounding="Python round(raw_rr,2) before scoring; unchanged", regime=regime, direction=direction, zone=zone.model_dump(mode="json"), sweep=sweep.model_dump(mode="json") if sweep else None, htf_bias=htf_bias, rr=rr, vol_ok=vol_ok, mom_ok=mom_ok, distance_from_mid=distance_from_mid, entry_low=entry_low, entry_high=entry_high, stop=stop, tp1=tp1, tp2=tp2, atr=average_true_range(df), bullish_sweep=bullish_sweep.model_dump(mode="json") if bullish_sweep else None, bearish_sweep=bearish_sweep.model_dump(mode="json") if bearish_sweep else None)
-    if rr < settings.min_rr:
-        rejected_reason = f"Signal rejected because risk/reward {rr:.2f} is below minimum {settings.min_rr:.2f}."
+    if geometry.valid:
+        geometry = validate(direction, *(round(x, 6) for x in geometry.original), min_rr=settings.min_rr)
+    if not geometry.valid or rr < settings.min_rr:
+        rejected_reason = (f"geometry:{geometry.reason} raw={geometry.original!r}" if not geometry.valid else
+                           f"Signal rejected because risk/reward {rr:.2f} is below minimum {settings.min_rr:.2f}.")
         _log_signal_review(
             symbol=symbol,
             timeframe=timeframe,
@@ -1628,6 +1640,26 @@ def _analyze_dataframe_impl(
             idea.quantitative_evidence.setdefault("volume_and_momentum", {})["btc_context_regime"] = btc_regime
         if idea.price_decimals is None:
             idea.price_decimals = _price_decimals_for_signal(idea, market_metadata)
+    publishable = []
+    tick = next((market_metadata[k] for k in ("tick_size", "tickSize", "price_increment")
+                 if market_metadata.get(k) is not None), None)
+    for idea in ideas:
+        # Validate the actual serialized prices including the special bounce contract.
+        check = validate(idea.direction, *idea.entry_zone, idea.stop_loss,
+                         idea.take_profit_1, idea.take_profit_2, family=idea.setup_family,
+                         decimals=idea.price_decimals, tick=tick,
+                         min_rr=1.5 if idea.setup_family == "bounce_long" else settings.min_rr)
+        if check.valid:
+            publishable.append(idea)
+        else:
+            signal_reviews.append(SignalReview(
+                symbol=symbol, timeframe=timeframe, exchange=exchange, direction=idea.direction,
+                accepted=False, reason=f"geometry:{check.reason} raw={check.original!r}",
+                regime_score=market_regime_data.score, regime_label=market_regime_data.label,
+                trend_alignment=_regime_alignment(idea.direction, market_regime_data),
+                score_evaluation=idea.score_evaluation,
+            ))
+    ideas = publishable
     warning = no_trade_reason if not ideas else None
 
     return AnalysisResponse(

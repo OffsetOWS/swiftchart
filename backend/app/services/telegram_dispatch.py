@@ -182,6 +182,9 @@ def claim_telegram_dispatches(
 
         for raw_row in rows:
             row = dict(raw_row)
+            from app.strategy.geometry import check_plan
+            if not check_plan(row).valid:
+                continue
             connection.execute(
                 """
                 INSERT OR IGNORE INTO telegram_dispatches (

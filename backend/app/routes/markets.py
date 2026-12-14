@@ -168,7 +168,8 @@ async def analyze(
                 status_code=422,
                 detail=f"{base_asset or 'This asset'} is not currently available for analysis. Try BTC, ETH, SOL, BNB, or another listed Hyperliquid market.",
             )
-        analysis.trade_ideas = cap_production_cohorts(analysis.trade_ideas)
+        from app.strategy.geometry import check_plan
+        analysis.trade_ideas = cap_production_cohorts([i for i in analysis.trade_ideas if check_plan(i).valid])
         saved_ids = await run_crypto_work(save_trade_ideas, analysis.trade_ideas)
         saved_reviews = await run_crypto_work(save_signal_reviews, analysis.rejected_signals)
         if analysis.trade_ideas:

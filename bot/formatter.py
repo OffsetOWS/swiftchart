@@ -225,6 +225,10 @@ def alert_symbol(symbol: str) -> str:
 def format_trade_alert(idea: TradeIdea, btc_context: str | dict | None = None) -> str:
     from html import escape
 
+    from app.strategy.geometry import check_plan
+    geometry = check_plan(idea)
+    if not geometry.valid:
+        raise ValueError(geometry.reason)
     is_bounce = idea.setup_family == "bounce_long"
     is_trend = idea.setup_family == "trend_continuation"
     direction = str(idea.direction).lower()

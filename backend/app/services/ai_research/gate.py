@@ -44,21 +44,8 @@ def canonical_signal_id(idea: dict[str, Any], *, source: ResearchSource, sentine
 
 
 def valid_trade_geometry(idea: dict[str, Any]) -> bool:
-    entry = idea.get("entry_zone")
-    if not isinstance(entry, (list, tuple)) or len(entry) != 2:
-        return False
-    low, high = _num(entry[0]), _num(entry[1])
-    stop = _num(idea.get("stop_loss"))
-    tp1 = _num(idea.get("take_profit_1"))
-    tp2 = _num(idea.get("take_profit_2"))
-    if any(v is None or v <= 0 for v in (low, high, stop, tp1, tp2)):
-        return False
-    direction = str(idea.get("direction") or "").strip().lower()
-    if direction == "long":
-        return stop < low <= high < tp1 <= tp2
-    if direction == "short":
-        return tp2 <= tp1 < low <= high < stop
-    return False
+    from app.strategy.geometry import check_plan
+    return check_plan(idea).valid
 
 
 def is_eligible_for_ai_research(
