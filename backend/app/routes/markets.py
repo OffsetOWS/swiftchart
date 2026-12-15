@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Query
 
 from app.config import SUPPORTED_TIMEFRAMES, get_settings
 from app.services.crypto_work import run_crypto_work, run_api_read
+from app.exchanges.hl_budget import interactive
 from app.exchanges.base import MarketDataUnavailable
 from app.models.schemas import Candle, Market, RiskSettings
 from app.services.alert_dedupe import setup_fingerprint
@@ -29,6 +30,18 @@ from app.services.trade_history import list_active_crypto_trades, save_signal_re
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+async def _interactive_read(request, seconds):
+    token = interactive.set(True)
+    try:
+        async with asyncio.timeout(seconds):
+            return await request
+    except (TimeoutError, MarketDataUnavailable) as exc:
+        raise HTTPException(status_code=503, detail="Fresh market data unavailable. Please retry shortly.",
+                            headers={"Retry-After": "3", "Cache-Control": "no-store"}) from exc
+    finally:
+        interactive.reset(token)
+
+
 async def _safe_candles(exchange: str, symbol: str, timeframe: str, limit: int):
     return await get_candles_cached(exchange, symbol, timeframe, limit)
 
@@ -117,8 +130,10 @@ async def candles(
     try:
         candle_exchange = "hyperliquid" if selected_exchange == "all" else selected_exchange
         candle_symbol = _symbol_for_exchange(candle_exchange, symbol)
-        df = await _safe_candles(candle_exchange, candle_symbol, timeframe, limit)
+        df = await _interactive_read(_safe_candles(candle_exchange, candle_symbol, timeframe, limit), 7)
         return df.to_dict("records")
+    except HTTPException:
+        raise
     except MarketDataUnavailable as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
     except Exception as exc:
@@ -148,12 +163,12 @@ async def analyze(
     )
     try:
         try:
-            analysis = await analyze_market_read_only(
+            analysis = await _interactive_read(analyze_market_read_only(
                 exchange=exchange,
                 symbol=symbol,
                 timeframe=timeframe,
                 risk=risk,
-            )
+            ), 28)
         except MarketAnalysisUnavailable as unavailable:
             if not unavailable.found_market:
                 base_asset = _base_asset_symbol(symbol)
@@ -206,7 +221,7 @@ async def top_ideas(
     selected_exchange = _selected_exchange(exchange)
     result = await cached_top_ideas(selected_exchange, timeframe)
     ideas = _unique_display_ideas(result.get("ideas", []))
-    ideas, tp1_removed = await _exclude_tp1_hits(ideas)
+    ideas, tp1_removed = await _interactive_read(_exclude_tp1_hits(ideas), 7)
     pending_setups = result.get("pending_setups", [])
     if symbols:
         selected_symbols = {item.strip().upper() for item in symbols.split(",") if item.strip()}

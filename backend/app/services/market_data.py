@@ -8,6 +8,7 @@ from contextlib import nullcontext
 
 import pandas as pd
 
+from app.exchanges import hl_budget
 from app.exchanges.base import HistoricalDataUnavailable
 from app.exchanges.factory import get_exchange
 from app.services.candle_provenance import prepare_candle_provenance
@@ -143,14 +144,37 @@ async def get_candles_cached(exchange: str, symbol: str, timeframe: str, limit: 
         loop._swiftchart_candles = {}
     pending = loop._swiftchart_candles
 
-    async def load():
+    async def load(demand):
+        token = hl_budget.shared_demand.set(demand)
         try:
-            frame = await _fetch_candles_with_retries(*key)
+            # Cache keys are canonical. Hyperliquid coin identifiers are case-sensitive.
+            wire_symbol = normalized_symbol
+            if normalized_exchange in {"hyperliquid", "all"}:
+                wire_symbol = symbol if not symbol.islower() else normalized_symbol
+                catalog = _market_cache.get("hyperliquid")
+                if catalog and monotonic() - catalog[0] < 1200:
+                    wire_symbol = next((m["exchange_symbol"] for m in catalog[1]
+                                        if m["symbol"] == normalized_symbol), symbol)
+            frame = await _fetch_candles_with_retries(normalized_exchange, wire_symbol,
+                                                       normalized_timeframe, int(limit))
             _candle_cache[key] = (monotonic(), prepare_candle_provenance(frame).copy())
             return frame
         finally:
-            pending.pop(key, None)
+            hl_budget.shared_demand.reset(token)
+            if pending.get(key) is demand:
+                pending.pop(key, None)
 
     if key not in pending:
-        pending[key] = asyncio.create_task(load())
-    return (await asyncio.shield(pending[key])).copy()
+        demand = pending[key] = {"interactive": 0, "users": 0}
+        demand["task"] = asyncio.create_task(load(demand))
+    demand = pending[key]
+    demand["users"] += 1
+    demand["interactive"] += int(hl_budget.interactive.get())
+    try:
+        return (await asyncio.shield(demand["task"])).copy()
+    finally:
+        demand["users"] -= 1
+        demand["interactive"] -= int(hl_budget.interactive.get())
+        if not demand["users"] and not demand["task"].done():
+            pending.pop(key, None)
+            demand["task"].cancel()
