@@ -20,11 +20,12 @@ async def _crypto_lifecycle_loop() -> None:
         try:
             result = await check_trade_outcomes()
             logger.info(
-                "Crypto lifecycle cycle completed checked=%s updated=%s errors=%s markets_fetched=%s",
+                "Crypto lifecycle cycle completed checked=%s updated=%s errors=%s markets_fetched=%s data_unavailable=%s",
                 result.get("checked", 0),
                 result.get("updated", 0),
                 result.get("errors", 0),
                 result.get("markets_fetched", 0),
+                result.get("data_unavailable", 0),
             )
         except Exception:
             logger.exception("Crypto lifecycle cycle failed")

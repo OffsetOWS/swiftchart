@@ -100,13 +100,17 @@ class HyperliquidClient(ExchangeClient):
             "req": {"coin": coin, "interval": interval, "startTime": start_ms, "endTime": now_ms},
         }
         rows = await self._post_info(payload, attempts=1)
-        df = pd.DataFrame(rows)
-        if df.empty:
+        if not isinstance(rows, list):
+            raise ValueError("Unexpected candle snapshot response")
+        if not rows:
             return pd.DataFrame(columns=["timestamp", "open", "high", "low", "close", "volume"])
+        df = pd.DataFrame(rows)
         df = df.rename(columns={"t": "timestamp", "o": "open", "h": "high", "l": "low", "c": "close", "v": "volume"}).copy()
         df.loc[:, "timestamp"] = df["timestamp"].apply(lambda value: datetime.fromtimestamp(value / 1000, tz=timezone.utc))
         for column in ["open", "high", "low", "close", "volume"]:
             df.loc[:, column] = pd.to_numeric(df[column], errors="coerce")
         result = df[["timestamp", "open", "high", "low", "close", "volume"]].dropna()
+        if result.empty:
+            raise ValueError("Candle snapshot contained no valid rows")
         result.attrs["source_snapshot"] = {"provider": "hyperliquid", "request": payload, "candles": rows}
         return result

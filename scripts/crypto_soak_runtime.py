@@ -126,6 +126,7 @@ def measured_connect(*args, **kwargs):
 sqlite3.connect = measured_connect
 import pandas as pd
 from app.services.candle_provenance import prepare_candle_provenance
+from app.exchanges.base import HistoricalDataUnavailable
 
 
 class StoredExchange:
@@ -162,6 +163,8 @@ class StoredExchange:
     async def get_candles(self, symbol, timeframe, limit):
         await asyncio.sleep(0.002)
         self.requests += 1
+        if symbol not in self.frames:
+            raise HistoricalDataUnavailable("MARKET_ABSENT_FROM_CAPTURE")
         df = self.frames[symbol]
         if timeframe != '4h':
             # Higher/intrabar fixtures must exist or fail explicitly. No fabricated prices.

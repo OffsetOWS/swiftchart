@@ -9,6 +9,7 @@ from typing import Any
 
 import pandas as pd
 
+from app.exchanges.base import HistoricalDataUnavailable
 from app.exchanges.factory import get_exchange
 from app.config import get_settings
 from app.services.candle_provenance import prepare_candle_provenance
@@ -101,6 +102,8 @@ async def _fetch_candles_with_retries(exchange: str, symbol: str, timeframe: str
                 df["complete"] = [(value.to_pydatetime() if hasattr(value, "to_pydatetime") else value) + step <= requested_at for value in df["timestamp"]]
                 df.attrs.update(requested_at=requested_at.isoformat(), fetched_at=datetime.now(UTC).isoformat(), timeframe=timeframe)
                 return df
+        except HistoricalDataUnavailable:
+            raise
         except Exception as exc:
             last_error = exc
             logger.warning(

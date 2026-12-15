@@ -10,6 +10,7 @@ import pandas as pd
 
 from app.config import get_settings
 from app.strategy.geometry import check_plan
+from app.exchanges.base import HistoricalDataUnavailable
 from app.services.crypto_work import run_crypto_work
 from app.models.schemas import SignalReview, TradeIdea
 from app.services.alert_dedupe import setup_fingerprint
@@ -1289,6 +1290,8 @@ def find_active_ready_crypto_trade(
 async def _evaluate_rows(rows) -> dict:
     from app.services.tracking_ledger import first_crypto_delivery
     checked = 0
+    unavailable = 0
+    unavailable_reasons = {}
     changed = 0
     errors = 0
     candle_cache: dict[tuple[str, str, str], pd.DataFrame] = {}
@@ -1309,7 +1312,22 @@ async def _evaluate_rows(rows) -> dict:
         try:
             cache_key = (row["exchange"], row["symbol"], row["timeframe"])
             if cache_key not in candle_cache:
-                candle_cache[cache_key] = await get_candles_cached(row["exchange"], row["symbol"], row["timeframe"], limits[cache_key])
+                try:
+                    frame = await get_candles_cached(*cache_key, limits[cache_key])
+                    if len(frame.index) == 0 and (not len(frame.columns) or
+                            {"timestamp", "open", "high", "low", "close"}.issubset(frame.columns)):
+                        raise HistoricalDataUnavailable("EMPTY_CANDLE_HISTORY")
+                except HistoricalDataUnavailable as exc:
+                    # This is a processing diagnostic, never a trade outcome.
+                    reason = str(exc) or "NO_HISTORY"
+                    unavailable += 1
+                    unavailable_reasons[reason] = unavailable_reasons.get(reason, 0) + 1
+                    logger.warning("DATA_UNAVAILABLE reason=%s id=%s exchange=%s symbol=%s timeframe=%s",
+                                   reason, row["id"], *cache_key)
+                    continue
+                if frame.empty:
+                    raise ValueError("Malformed candle frame")
+                candle_cache[cache_key] = frame
             candles = candle_cache[cache_key]
             def evaluate():
                 with get_connection() as connection:
@@ -1330,7 +1348,8 @@ async def _evaluate_rows(rows) -> dict:
             changed += 1
         await run_crypto_work(update_outcome, row["id"], outcome)
     return {"checked": checked, "updated": changed, "errors": errors, "markets_fetched": len(candle_cache),
-            "funding_unknown": funding_unknown}
+            "funding_unknown": funding_unknown, "data_unavailable": unavailable,
+            "data_unavailable_reasons": unavailable_reasons}
 
 
 
