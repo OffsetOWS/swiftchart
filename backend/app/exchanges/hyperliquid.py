@@ -5,6 +5,7 @@ import httpx
 import pandas as pd
 
 from app.config import get_settings
+from app.exchanges import hl_budget
 from app.exchanges.base import ExchangeClient, MarketDataUnavailable
 
 
@@ -28,39 +29,30 @@ class HyperliquidClient(ExchangeClient):
 
     async def _post_info(self, payload: dict, *, attempts: int = 3) -> dict | list:
         async with httpx.AsyncClient(timeout=20) as client:
-            last_error: Exception | None = None
-            total_attempts = max(1, attempts)
-            for attempt in range(total_attempts):
+            for attempt in range(max(1, attempts)):
+                delay = hl_budget.backoff(attempt)
                 try:
-                    response = await client.post(f"{self.base_url}/info", json=payload)
-                    if response.status_code in {429} or response.status_code >= 500:
-                        last_error = httpx.HTTPStatusError(
-                            f"Hyperliquid returned status {response.status_code}",
-                            request=response.request,
-                            response=response,
-                        )
-                        if attempt < total_attempts - 1:
-                            await asyncio.sleep(0.6 * (attempt + 1))
-                            continue
-                    response.raise_for_status()
-                    return response.json()
-                except (httpx.TimeoutException, httpx.NetworkError) as exc:
-                    last_error = exc
-                    if attempt < total_attempts - 1:
-                        await asyncio.sleep(0.6 * (attempt + 1))
-                        continue
-                    break
-                except httpx.HTTPStatusError as exc:
-                    last_error = exc
-                    if exc.response.status_code in {429} or exc.response.status_code >= 500:
-                        if attempt < total_attempts - 1:
-                            await asyncio.sleep(0.6 * (attempt + 1))
-                            continue
-                        break
-                    raise
-            if last_error:
-                raise MarketDataUnavailable("Hyperliquid market data is temporarily unavailable. Please try again shortly.") from last_error
-        return []
+                    async with hl_budget.admission(payload):
+                        # Refresh both ends after queueing, preserving the requested range.
+                        if payload["type"] == "candleSnapshot":
+                            req = payload["req"]
+                            span = req["endTime"] - req["startTime"]
+                            end = int(datetime.now(timezone.utc).timestamp() * 1000)
+                            req.update(startTime=end-span, endTime=end)
+                        response = await client.post(f"{self.base_url}/info", json=payload)
+                        if response.status_code == 429:
+                            delay = hl_budget.backoff(attempt, response.headers.get("Retry-After"), floor=5)
+                            await hl_budget.defer(delay)
+                        response.raise_for_status()
+                        return response.json()
+                except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPStatusError) as exc:
+                    if isinstance(exc, httpx.HTTPStatusError):
+                        status = exc.response.status_code
+                        if status != 429 and status < 500:
+                            raise
+                    if attempt + 1 >= attempts or delay > 60:
+                        raise MarketDataUnavailable("Hyperliquid temporarily unavailable") from exc
+                    await asyncio.sleep(delay)
 
     async def get_markets(self) -> list[dict]:
         data = await self._post_info({"type": "metaAndAssetCtxs"})
@@ -99,7 +91,7 @@ class HyperliquidClient(ExchangeClient):
             "type": "candleSnapshot",
             "req": {"coin": coin, "interval": interval, "startTime": start_ms, "endTime": now_ms},
         }
-        rows = await self._post_info(payload, attempts=1)
+        rows = await self._post_info(payload, attempts=get_settings().hyperliquid_candle_fetch_attempts)
         if not isinstance(rows, list):
             raise ValueError("Unexpected candle snapshot response")
         if not rows:

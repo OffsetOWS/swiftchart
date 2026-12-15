@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     hyperliquid_candle_fetch_attempts: int = Field(default=3, ge=1, le=5)
     hyperliquid_candle_fetch_backoff_seconds: float = Field(default=0.7, ge=0)
     hyperliquid_candle_request_delay_seconds: float = Field(default=0.8, ge=0)
+    hyperliquid_weight_per_minute: int = Field(default=600, ge=120, le=1000)
+    hyperliquid_budget_path: str = "/tmp/swiftchart_hyperliquid_budget.sqlite3"
     hyperliquid_candle_concurrency: int = Field(default=1, ge=1, le=20)
     api_rate_limit_per_minute: int = Field(default=120, ge=1)
     scanner_rate_limit_per_minute: int = Field(default=20, ge=1)

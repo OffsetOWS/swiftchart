@@ -1,17 +1,15 @@
 from __future__ import annotations
 
 import asyncio
-import fcntl
 import logging
-import time
 from time import monotonic
 from typing import Any
+from contextlib import nullcontext
 
 import pandas as pd
 
 from app.exchanges.base import HistoricalDataUnavailable
 from app.exchanges.factory import get_exchange
-from app.config import get_settings
 from app.services.candle_provenance import prepare_candle_provenance
 
 logger = logging.getLogger(__name__)
@@ -31,36 +29,8 @@ def _lock(name: str) -> asyncio.Lock:
 def _candle_semaphore(exchange: str) -> asyncio.Semaphore:
     normalized = exchange.lower()
     if normalized not in _candle_semaphores:
-        limit = get_settings().hyperliquid_candle_concurrency if normalized == "hyperliquid" else 8
-        _candle_semaphores[normalized] = asyncio.Semaphore(limit)
+        _candle_semaphores[normalized] = asyncio.Semaphore(8)
     return _candle_semaphores[normalized]
-
-
-async def _pace_candle_request(exchange: str) -> None:
-    normalized = exchange.lower()
-    if normalized != "hyperliquid":
-        return
-    delay = get_settings().hyperliquid_candle_request_delay_seconds
-    if delay <= 0:
-        return
-    lock_path = "/tmp/swiftchart_hyperliquid_candle_pace.lock"
-    with open(lock_path, "a+", encoding="utf-8") as lock_file:
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_EX)
-        lock_file.seek(0)
-        raw = lock_file.read().strip()
-        try:
-            last_request_at = float(raw) if raw else 0.0
-        except ValueError:
-            last_request_at = 0.0
-        now = time.time()
-        elapsed = now - last_request_at
-        if elapsed < delay:
-            await asyncio.sleep(delay - elapsed)
-        lock_file.seek(0)
-        lock_file.truncate()
-        lock_file.write(str(time.time()))
-        lock_file.flush()
-        fcntl.flock(lock_file.fileno(), fcntl.LOCK_UN)
 
 
 def candle_ttl(timeframe: str) -> int:
@@ -85,18 +55,21 @@ async def _with_retries(coro_factory, *, attempts: int = 3, base_delay: float = 
 
 
 async def _fetch_candles_with_retries(exchange: str, symbol: str, timeframe: str, limit: int) -> pd.DataFrame:
-    settings = get_settings()
-    attempts = settings.hyperliquid_candle_fetch_attempts if exchange == "hyperliquid" else 3
-    base_delay = settings.hyperliquid_candle_fetch_backoff_seconds if exchange == "hyperliquid" else 0.35
+    shared = exchange in {"hyperliquid", "all"}
+    attempts = 1 if shared else 3
+    base_delay = 0.35
     last_error: Exception | None = None
     for attempt in range(1, attempts + 1):
         try:
-            async with _candle_semaphore(exchange):
-                await _pace_candle_request(exchange)
+            async with nullcontext() if shared else _candle_semaphore(exchange):
                 from datetime import UTC, datetime
                 from app.services.tracking_rules import timeframe_duration
                 requested_at = datetime.now(UTC)
                 df = await get_exchange(exchange).get_candles(symbol, timeframe, limit)
+                snapshot = df.attrs.get("source_snapshot") or {}
+                end = snapshot.get("request", {}).get("req", {}).get("endTime")
+                if shared and end is not None:
+                    requested_at = datetime.fromtimestamp(end / 1000, UTC)
                 step = timeframe_duration(timeframe)
                 df = prepare_candle_provenance(df).copy()
                 df["complete"] = [(value.to_pydatetime() if hasattr(value, "to_pydatetime") else value) + step <= requested_at for value in df["timestamp"]]
@@ -133,7 +106,8 @@ async def get_markets_cached(exchange: str) -> list[dict]:
         if cached and now - cached[0] < 1200:
             return cached[1]
 
-        markets = await _with_retries(lambda: get_exchange(normalized).get_markets())
+        markets = await _with_retries(lambda: get_exchange(normalized).get_markets(),
+                                      attempts=1 if normalized in {"hyperliquid", "all"} else 3)
         normalized_markets = []
         for market in markets:
             exchange_symbol = str(market.get("symbol", ""))
@@ -163,12 +137,20 @@ async def get_candles_cached(exchange: str, symbol: str, timeframe: str, limit: 
     if cached and now - cached[0] < candle_ttl(normalized_timeframe):
         return prepare_candle_provenance(cached[1]).copy()
 
-    async with _lock(f"candles:{':'.join(map(str, key))}"):
-        cached = _candle_cache.get(key)
-        now = monotonic()
-        if cached and now - cached[0] < candle_ttl(normalized_timeframe):
-            return prepare_candle_provenance(cached[1]).copy()
+    # Share failures as well as successes, without caching failures or stale frames.
+    loop = asyncio.get_running_loop()
+    if not hasattr(loop, "_swiftchart_candles"):
+        loop._swiftchart_candles = {}
+    pending = loop._swiftchart_candles
 
-        df = await _fetch_candles_with_retries(normalized_exchange, normalized_symbol, normalized_timeframe, int(limit))
-        _candle_cache[key] = (monotonic(), prepare_candle_provenance(df).copy())
-        return df
+    async def load():
+        try:
+            frame = await _fetch_candles_with_retries(*key)
+            _candle_cache[key] = (monotonic(), prepare_candle_provenance(frame).copy())
+            return frame
+        finally:
+            pending.pop(key, None)
+
+    if key not in pending:
+        pending[key] = asyncio.create_task(load())
+    return (await asyncio.shield(pending[key])).copy()

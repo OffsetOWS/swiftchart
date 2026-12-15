@@ -1390,7 +1390,12 @@ def _replay_rows(days):
 
 
 async def check_trade_outcomes() -> dict:
-    return await _evaluate_rows(await run_crypto_work(_lifecycle_rows))
+    from app.exchanges.hl_budget import tracking
+    token = tracking.set(True)
+    try:
+        return await _evaluate_rows(await run_crypto_work(_lifecycle_rows))
+    finally:
+        tracking.reset(token)
 
 
 async def replay_trade_outcomes(days: int = 30) -> dict:
