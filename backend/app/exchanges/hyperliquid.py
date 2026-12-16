@@ -49,7 +49,7 @@ class HyperliquidClient(ExchangeClient):
                             await hl_budget.defer(delay)
                         logging.getLogger(__name__).info(
                             "HL request=%s status=%d attempt=%d queue=%.3f provider=%.3f retry=%.3f",
-                            payload.get("req", {}).get("coin", payload["type"]), response.status_code,
+                            payload.get("req", {}).get("coin") or payload.get("coin") or payload["type"], response.status_code,
                             attempt+1, sent-queued, monotonic()-sent,
                             delay if (response.status_code == 429 or response.status_code >= 500)
                             and attempt+1 < attempts and delay <= 60 else 0)

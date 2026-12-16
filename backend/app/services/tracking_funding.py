@@ -7,7 +7,10 @@ Exposure uses replay timestamps: entry included, an exit at the same time exclud
 from datetime import UTC, datetime, timedelta
 import math
 
+import httpx
+
 from app.exchanges.hyperliquid import HyperliquidClient
+from app.services.market_data import resolve_hyperliquid_coin, resolve_hyperliquid_coin_from_cache
 from app.services.tracking_rules import timestamp, zone_bounds
 
 HOUR = timedelta(hours=1)
@@ -41,7 +44,7 @@ def funding_r(row, outcome, rates):
             at = datetime.fromtimestamp(int(rate['time'])/1000, UTC)
             if at not in expected: continue
             value = float(rate['fundingRate'])
-            if rate['coin'] != coin or not math.isfinite(value): return None
+            if str(rate['coin']).upper() != coin.upper() or not math.isfinite(value): return None
             if at in by_time and by_time[at] != value: return None
             by_time[at] = value
     except (KeyError, ValueError, TypeError, OverflowError):
@@ -65,7 +68,7 @@ async def fetch_rates(row, outcome, cache):
         return None
     if closed <= entry or closed-entry > timedelta(days=366):
         return None
-    coin = row['symbol'][:-4] if row['symbol'].upper().endswith('USDT') else row['symbol']
+    coin, from_catalog = resolve_hyperliquid_coin_from_cache(row['symbol'])
     day = entry.replace(hour=0, minute=0, second=0, microsecond=0)
     client = HyperliquidClient()
     result = []
@@ -73,8 +76,21 @@ async def fetch_rates(row, outcome, cache):
         key = (coin, day)
         if key not in cache:
             # Daily windows stay below the documented time-range response cap.
-            cache[key] = await client._post_info(dict(type='fundingHistory', coin=coin,
-                startTime=int(day.timestamp()*1000), endTime=int((day+timedelta(days=1)).timestamp()*1000)-1))
+            try:
+                cache[key] = await client._post_info(dict(type='fundingHistory', coin=coin,
+                    startTime=int(day.timestamp()*1000), endTime=int((day+timedelta(days=1)).timestamp()*1000)-1))
+            except httpx.HTTPStatusError:
+                if from_catalog:
+                    raise
+                resolved = await resolve_hyperliquid_coin(row['symbol'], refresh=True)
+                from_catalog = True
+                if resolved == coin:
+                    raise
+                coin = resolved
+                key = (coin, day)
+                if key not in cache:
+                    cache[key] = await client._post_info(dict(type='fundingHistory', coin=coin,
+                        startTime=int(day.timestamp()*1000), endTime=int((day+timedelta(days=1)).timestamp()*1000)-1))
         rows = cache[key]
         if not isinstance(rows, list): return None
         result.extend(rows)

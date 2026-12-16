@@ -71,3 +71,32 @@ def test_no_funding_tick_in_exposure_is_verified_zero():
     outcome['tracking_evidence']['validated_entry_at'] = (START+timedelta(hours=4.25)).isoformat()
     outcome['closed_at'] = (START+timedelta(hours=4.5)).isoformat()
     assert funding_r(row,outcome,[]) == 0
+
+
+def test_funding_normalizes_case_sensitive_hyperliquid_coin(monkeypatch):
+    from time import monotonic
+    from app.services import market_data, tracking_funding
+
+    row, outcome = trade()
+    row = dict(row, symbol='KSHIBUSDT')
+    kshib_rates = [dict(r, coin='kSHIB') for r in rates()]
+    # funding_r accepts listed case 'kSHIB' for canonical uppercase 'KSHIBUSDT'
+    assert funding_r(row, outcome, kshib_rates) == pytest.approx(.1)
+
+    # Cached catalog resolves KSHIBUSDT -> kSHIB without extra metaAndAssetCtxs call
+    monkeypatch.setitem(
+        market_data._market_cache,
+        'hyperliquid',
+        (monotonic(), [{'symbol': 'KSHIBUSDT', 'exchange_symbol': 'kSHIBUSDT', 'base_asset': 'kSHIB'}]),
+    )
+    calls = []
+
+    async def post(self, payload):
+        calls.append(payload)
+        return kshib_rates
+
+    monkeypatch.setattr(tracking_funding.HyperliquidClient, '_post_info', post)
+    fetched = asyncio.run(fetch_rates(row, outcome, {}))
+    assert fetched == kshib_rates
+    assert len(calls) == 1
+    assert calls[0]['coin'] == 'kSHIB'

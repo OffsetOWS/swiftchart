@@ -184,6 +184,20 @@ def active_crypto_trade_for_symbol(symbol: str) -> dict | None:
         return _find_active_crypto_trade(connection, symbol)
 
 
+def active_crypto_trades_for_symbols(symbols: list[str]) -> dict[str, dict]:
+    """Batch-check active crypto trade locks for a scan window in one DB connection."""
+    output: dict[str, dict] = {}
+    unique = {canonical_crypto_symbol(sym) for sym in symbols if sym}
+    if not unique:
+        return output
+    with get_connection() as connection:
+        for canon in unique:
+            existing = _find_active_crypto_trade(connection, canon)
+            if existing is not None:
+                output[canon] = existing
+    return output
+
+
 def active_trade_skip_diagnostic(symbol: str, existing: dict, *, opportunity_key: str | None = None) -> dict:
     canonical_symbol = canonical_crypto_symbol(symbol)
     signal_id = _active_trade_signal_id(existing)

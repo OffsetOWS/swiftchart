@@ -9,8 +9,9 @@ from contextlib import nullcontext
 import pandas as pd
 
 from app.exchanges import hl_budget
-from app.exchanges.base import HistoricalDataUnavailable
+from app.exchanges.base import HistoricalDataUnavailable, MarketDataUnavailable
 from app.exchanges.factory import get_exchange
+from app.exchanges.variational import variational_candles_configured
 from app.services.candle_provenance import prepare_candle_provenance
 
 logger = logging.getLogger(__name__)
@@ -56,6 +57,8 @@ async def _with_retries(coro_factory, *, attempts: int = 3, base_delay: float = 
 
 
 async def _fetch_candles_with_retries(exchange: str, symbol: str, timeframe: str, limit: int) -> pd.DataFrame:
+    if exchange == "variational" and not variational_candles_configured():
+        raise MarketDataUnavailable("Variational candle API is not configured (missing VARIATIONAL_API_KEY).")
     shared = exchange in {"hyperliquid", "all"}
     attempts = 1 if shared else 3
     base_delay = 0.35
@@ -178,3 +181,42 @@ async def get_candles_cached(exchange: str, symbol: str, timeframe: str, limit: 
         if not demand["users"] and not demand["task"].done():
             pending.pop(key, None)
             demand["task"].cancel()
+
+
+def _strip_usdt(symbol: str) -> str:
+    raw = str(symbol or "").strip()
+    return raw[:-4] if raw.upper().endswith("USDT") else raw
+
+
+def resolve_hyperliquid_coin_from_cache(symbol: str) -> tuple[str, bool]:
+    """Return (hyperliquid_coin, matched_from_live_catalog) using the cached Hyperliquid universe."""
+    raw = str(symbol or "").strip()
+    normalized = raw.upper()
+    if not normalized.endswith("USDT"):
+        normalized_pair = f"{normalized}USDT"
+    else:
+        normalized_pair = normalized
+    catalog = _market_cache.get("hyperliquid")
+    if catalog and monotonic() - catalog[0] < 1200:
+        for market in catalog[1]:
+            if market.get("symbol") == normalized_pair:
+                base = market.get("base_asset")
+                if base:
+                    return str(base), True
+                ex_sym = str(market.get("exchange_symbol") or "")
+                if ex_sym:
+                    return _strip_usdt(ex_sym), True
+    return _strip_usdt(raw), False
+
+
+async def resolve_hyperliquid_coin(symbol: str, *, refresh: bool = False) -> str:
+    """Resolve the case-sensitive Hyperliquid coin identifier (e.g. KSHIBUSDT -> kSHIB)."""
+    coin, matched = resolve_hyperliquid_coin_from_cache(symbol)
+    if matched and not refresh:
+        return coin
+    try:
+        await get_markets_cached("hyperliquid")
+    except Exception:
+        return coin
+    resolved, _ = resolve_hyperliquid_coin_from_cache(symbol)
+    return resolved

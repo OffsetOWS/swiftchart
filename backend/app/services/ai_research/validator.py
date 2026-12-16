@@ -240,6 +240,37 @@ def validate_llm_research(raw_text: str, evidence_bundle: dict[str, Any]) -> tup
         if not (_matches_verified(expanded, verified_numbers, rel_tol=0.02) or _matches_verified(val, scaled_verified, rel_tol=0.02)):
             issues.append(f"Fabricated dollar figure '${dollar_match.group(1)}{suffix}' not backed by verified evidence.")
 
+    # Reject fabricated historical percentage or R-multiple claims and calibrated-probability framing.
+    hist_ctx = evidence_bundle.get("historical_performance_context")
+    if isinstance(hist_ctx, dict):
+        if re.search(r"\b(?:probability\s+of\s+(?:winning|success|profit)|calibrated\s+probability|chance\s+of\s+(?:winning|success))\b", lower):
+            issues.append("Narrative presents historical frequencies as calibrated future probabilities.")
+        rec_a1 = hist_ctx.get("recorded_production_a1") or {}
+        rec_summary = rec_a1.get("summary") or {}
+        hist_insufficient = rec_summary.get("status") == "INSUFFICIENT_EVIDENCE"
+        # Check every cited percentage (excluding standard 50% TP1/TP2 scale-out mentions)
+        for pct_match in re.finditer(r"([0-9]+(?:\.[0-9]+)?)\s*%", narrative):
+            try:
+                pct_val = float(pct_match.group(1))
+            except ValueError:
+                continue
+            if math.isclose(pct_val, 50.0, abs_tol=1e-6) or math.isclose(pct_val, 100.0, abs_tol=1e-6):
+                continue
+            if hist_insufficient and not _matches_verified(pct_val, verified_numbers, rel_tol=0.01):
+                issues.append(f"Narrative cites percentage '{pct_match.group(0)}' despite INSUFFICIENT_EVIDENCE.")
+            elif not _matches_verified(pct_val, verified_numbers, rel_tol=0.01):
+                issues.append(f"Unverified percentage '{pct_match.group(0)}' not backed by structured evidence.")
+        # Check every cited signed/unsigned R-multiple in prose against verified evidence numbers.
+        for r_match in re.finditer(r"([+-]?[0-9]+(?:\.[0-9]+)?)\s*R\b", narrative):
+            try:
+                r_val = abs(float(r_match.group(1)))
+            except ValueError:
+                continue
+            if r_val <= 0:
+                continue
+            if not _matches_verified(r_val, verified_numbers, rel_tol=0.02):
+                issues.append(f"Unverified R-multiple '{r_match.group(0)}' not backed by structured evidence.")
+
     if issues:
         return None, issues
 

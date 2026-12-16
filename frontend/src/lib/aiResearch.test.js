@@ -6,6 +6,7 @@ import {
   extractResearchParagraphs,
   hasValidResearchReport,
   isSignalResearchEligible,
+  normalizeHistoricalContext,
   normalizeResearchState,
 } from "./aiResearch.js";
 import { createScanDemoSignals } from "../dev/scanExperience.js";
@@ -92,4 +93,48 @@ test("Sentinel and Scan DEMO fixtures attach Muse AI Research Insight strictly t
   assert.equal(hasValidResearchReport(sol.rawIdea.ai_research?.report), true);
   assert.equal(sol.rawIdea.ai_research.model, "meta/muse-ember-1.1:free");
   assert.equal(eth.rawIdea.ai_research, null);
+});
+
+
+test("normalizeHistoricalContext handles disabled, sufficient, and insufficient states", () => {
+  assert.equal(normalizeHistoricalContext(null), null);
+  const sufficient = normalizeHistoricalContext({
+    market_intelligence: { warnings: ["BTC 5-day trend opposes trade direction."] },
+    recorded_production_a1: {
+      cohort_label: "wider_recorded_a1",
+      matched_level: 1,
+      matched_level_name: "exact_context",
+      dropped_conditions: [],
+      summary: {
+        status: "SUFFICIENT",
+        denominators: { total_opportunities: 45, filled_trades: 32 },
+        metrics: {
+          positive_outcome_frequency_pct: 37.5,
+          tp1_frequency_pct: 21.9,
+          tp2_frequency_pct: 0.0,
+          full_stop_frequency_pct: 59.4,
+          avg_modeled_net_r_per_filled: -0.395,
+        },
+        limitations: ["Funding coverage is incomplete (16/32 fills, 50.0%)."],
+      },
+    },
+  });
+  assert.equal(sufficient.status, "SUFFICIENT");
+  assert.equal(sufficient.filledTrades, 32);
+  assert.equal(sufficient.metrics.positive_outcome_frequency_pct, 37.5);
+  assert.equal(sufficient.warnings.length, 1);
+
+  const insuff = normalizeHistoricalContext({
+    market_intelligence: { warnings: [] },
+    recorded_production_a1: {
+      summary: {
+        status: "INSUFFICIENT_EVIDENCE",
+        denominators: { total_opportunities: 1, filled_trades: 0 },
+        metrics: null,
+        insufficiency_reason: "Matched sample below minimum thresholds.",
+      },
+    },
+  });
+  assert.equal(insuff.status, "INSUFFICIENT_EVIDENCE");
+  assert.equal(insuff.metrics, null);
 });

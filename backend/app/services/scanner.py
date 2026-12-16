@@ -115,7 +115,8 @@ def selected_exchanges(exchange: str | None) -> list[str]:
     if normalized != "all":
         return [normalized]
     exchanges = ["hyperliquid"]
-    if get_settings().variational_enabled:
+    from app.exchanges.variational import variational_candles_configured
+    if variational_candles_configured():
         exchanges.append("variational")
     return exchanges
 
@@ -438,12 +439,19 @@ async def run_scan(exchange: str = "hyperliquid", timeframe: str = "4h", *, forc
         markets = await discover_all_scan_markets(selected_exchange)
         scan_markets = []
         active_trade_diagnostics: list[dict] = []
+        from app.services.trade_history import active_crypto_trades_for_symbols, list_active_crypto_trades
+        windows_by_exchange = []
+        all_window_symbols: list[str] = []
         for current_exchange in selected_exchanges(selected_exchange):
             exchange_markets = [market for market in markets if market["exchange"] == current_exchange]
             selected_window = scan_window(current_exchange, exchange_markets, market_limit, timeframe=timeframe)
             logger.info("%s markets selected for scan: %s", current_exchange.title(), len(selected_window))
+            windows_by_exchange.append(selected_window)
+            all_window_symbols.extend(str(market.get("symbol", "")) for market in selected_window)
+        active_by_symbol = await run_crypto_work(active_crypto_trades_for_symbols, all_window_symbols)
+        for selected_window in windows_by_exchange:
             for market in selected_window:
-                existing_trade = await run_crypto_work(active_crypto_trade_for_symbol, str(market.get("symbol", "")))
+                existing_trade = active_by_symbol.get(canonical_crypto_symbol(str(market.get("symbol", ""))))
                 if existing_trade is None:
                     scan_markets.append(market)
                     continue
@@ -541,7 +549,76 @@ async def run_scan(exchange: str = "hyperliquid", timeframe: str = "4h", *, forc
         # Non-blocking AI research generation strictly for confirmed READY signals only.
         try:
             from app.services.ai_research import get_ai_research_service
-            get_ai_research_service().schedule_batch(executable_ranked, source="scan")
+            ai_contexts: dict[str, dict[str, Any]] | None = None
+            if get_settings().historical_intelligence_enabled and executable_ranked:
+                try:
+                    from app.services.ai_research.gate import canonical_signal_id, dump_idea
+                    from app.services.historical_intelligence import (
+                        count_causal_24h_canonical_signals,
+                        extract_live_decision_context,
+                        save_decision_context,
+                    )
+                    from app.services.market_data import _candle_cache
+                    from app.utils.database import get_connection
+                    btc_df = None
+                    for ex_key in ("hyperliquid", selected_exchange):
+                        for lim_key in (PREFILTER_LIMIT, 220, 300):
+                            cached_btc = _candle_cache.get((ex_key, "BTCUSDT", timeframe, lim_key))
+                            if cached_btc is not None:
+                                btc_df = cached_btc[1] if isinstance(cached_btc, tuple) else cached_btc
+                                break
+                        if btc_df is not None:
+                            break
+                    sym_dfs: dict[str, Any] = {}
+                    for idea in executable_ranked:
+                        idea_data = dump_idea(idea)
+                        sym_key = str(idea_data.get("symbol") or "").upper()
+                        ex_i = str(idea_data.get("exchange") or selected_exchange).lower()
+                        for lim_key in (PREFILTER_LIMIT, 220, 300):
+                            cached_sym = _candle_cache.get((ex_i, sym_key, timeframe, lim_key))
+                            if cached_sym is not None:
+                                sym_dfs[sym_key] = cached_sym[1] if isinstance(cached_sym, tuple) else cached_sym
+                                break
+
+                    def _capture_and_persist_hi_contexts():
+                        active_rows = list_active_crypto_trades(exchange="all", limit=200)
+                        contexts: dict[str, dict[str, Any]] = {}
+                        with get_connection() as hi_conn:
+                            for idea in executable_ranked:
+                                idea_data = dump_idea(idea)
+                                sym_key = str(idea_data.get("symbol") or "").upper()
+                                dec_ts = idea_data.get("decision_at") or idea_data.get("created_at") or datetime.now(UTC).isoformat()
+                                breadth_24h = count_causal_24h_canonical_signals(
+                                    hi_conn,
+                                    direction=str(idea_data.get("direction") or ""),
+                                    decision_at_utc=dec_ts,
+                                    timeframe=str(idea_data.get("timeframe") or timeframe),
+                                )
+                                ctx = extract_live_decision_context(
+                                    idea=idea_data,
+                                    symbol_df=sym_dfs.get(sym_key),
+                                    btc_df=btc_df,
+                                    active_trades=active_rows,
+                                    same_direction_24h_signals_override=breadth_24h,
+                                    decision_at=dec_ts,
+                                )
+                                sig_id = canonical_signal_id(idea_data, source="scan")
+                                save_decision_context(
+                                    hi_conn,
+                                    signal_id=sig_id,
+                                    context=ctx,
+                                    opportunity_key=idea_data.get("opportunity_key"),
+                                    trade_idea_id=idea_data.get("id") or idea_data.get("trade_idea_id"),
+                                    strategy_version=ctx.get("strategy_version"),
+                                    decision_at=ctx.get("decision_at"),
+                                )
+                                contexts[sym_key] = ctx
+                        return contexts
+
+                    ai_contexts = await run_crypto_work(_capture_and_persist_hi_contexts)
+                except Exception:
+                    logger.warning("Historical intelligence live context skipped; AI research continues unaffected.")
+            get_ai_research_service().schedule_batch(executable_ranked, source="scan", analysis_contexts=ai_contexts)
         except Exception:
             logger.warning("AI research scheduling skipped for scan batch; signals unaffected.")
         duration = round(monotonic() - started, 2)
@@ -583,7 +660,13 @@ async def run_scan(exchange: str = "hyperliquid", timeframe: str = "4h", *, forc
                 },
             },
         }
-        _scan_cache[key] = (monotonic(), result)
+        cache_ts = monotonic()
+        _scan_cache[key] = (cache_ts, result)
+        if selected_exchange == "all" and selected_exchanges("all") == ["hyperliquid"]:
+            hl_key = ("hyperliquid", timeframe.lower())
+            _scan_cache[hl_key] = (cache_ts, {**result, "exchange": "hyperliquid"})
+            _refresh_duration_seconds[hl_key] = duration
+            _refresh_finished_at[hl_key] = datetime.now(UTC).replace(microsecond=0)
         logger.info(
             "Scan completed: Markets: %s Scan window: %s Filtered: %s Analyzed: %s Valid setups: %s Candle successes: %s Candle failures: %s Failed symbols: %s Time: %ss",
             len(markets),
@@ -715,7 +798,8 @@ async def _scan_loop() -> None:
     while True:
         try:
             timeframe = get_settings().default_timeframe
-            for exchange in ("all", "hyperliquid"):
+            exchanges_to_refresh = ("all",) if selected_exchanges("all") == ["hyperliquid"] else ("all", "hyperliquid")
+            for exchange in exchanges_to_refresh:
                 trigger_top_ideas_refresh(exchange, timeframe, force=True)
         except Exception:
             logger.exception("Background scan failed")

@@ -30,6 +30,7 @@ from app.services.ai_research.openrouter import OpenRouterClient, OpenRouterErro
 from app.services.ai_research.schemas import AIResearchEnvelope, ResearchSource, TokenUsage
 from app.services.ai_research.store import AIResearchStore
 from app.services.ai_research.validator import validate_llm_research
+from app.services.historical_intelligence import HistoricalIntelligenceService
 
 logger = logging.getLogger(__name__)
 
@@ -47,6 +48,13 @@ class AIResearchService:
         self.settings = settings or get_settings()
         self.store = store or AIResearchStore()
         self.client = client or OpenRouterClient(settings=self.settings)
+        self.historical_intelligence = HistoricalIntelligenceService(
+            enabled=bool(getattr(self.settings, "historical_intelligence_enabled", False)),
+            store_path=str(getattr(self.settings, "historical_intelligence_store_path", "") or ""),
+            min_filled=int(getattr(self.settings, "historical_intelligence_min_filled", 25)),
+            min_independent_blocks=int(getattr(self.settings, "historical_intelligence_min_independent_blocks", 6)),
+            min_active_days=int(getattr(self.settings, "historical_intelligence_min_active_days", 8)),
+        )
         self._inflight: dict[tuple[str, str], asyncio.Task] = {}
 
     def _now_iso(self) -> str:
@@ -82,8 +90,54 @@ class AIResearchService:
             token_usage=TokenUsage(),
             fallback_reason=fallback_reason,
             quantitative_snapshot=snap,
+            historical_performance_context=evidence_bundle.get("historical_performance_context"),
             report=report,
         )
+
+    def _evaluate_historical_context(
+        self,
+        data: dict[str, Any],
+        *,
+        source: ResearchSource,
+        analysis_context: dict[str, Any] | None = None,
+    ) -> dict[str, Any] | None:
+        """Non-blocking, failure-isolated historical intelligence lookup (strictly production A1 only)."""
+        if not self.historical_intelligence.enabled or source != "scan":
+            return None
+        try:
+            ctx_in = analysis_context or {}
+            return self.historical_intelligence.evaluate_signal(
+                direction=str(data.get("direction") or ""),
+                timeframe=str(ctx_in.get("timeframe") or data.get("timeframe") or "4h"),
+                setup_family=ctx_in.get("setup_family") or data.get("setup_family"),
+                market_regime=ctx_in.get("market_regime") or data.get("market_regime"),
+                query_timestamp_utc=str(ctx_in.get("decision_at") or data.get("decision_at") or data.get("created_at") or self._now_iso()),
+                strategy_version=ctx_in.get("strategy_version"),
+                btc_5d_return=ctx_in.get("btc_5d_return"),
+                btc_24h_return=ctx_in.get("btc_24h_return"),
+                atr_percentile=ctx_in.get("atr_percentile"),
+                same_direction_24h_signals=ctx_in.get("same_direction_24h_signals"),
+                same_direction_open_exposure=ctx_in.get("same_direction_open_exposure"),
+                btc_correlation_30bar=ctx_in.get("btc_correlation_30bar"),
+                include_modeled_research=False,
+            )
+        except Exception:
+            logger.warning("Historical intelligence lookup failed; continuing without historical context.")
+            return None
+
+    def _effective_fingerprint(
+        self,
+        data: dict[str, Any],
+        *,
+        source: ResearchSource,
+        sentinel_asset: dict[str, Any] | None = None,
+        hist_ctx: dict[str, Any] | None = None,
+    ) -> str:
+        base_fp = signal_material_fingerprint(data, source=source, sentinel_asset=sentinel_asset)
+        if not self.historical_intelligence.enabled or hist_ctx is None:
+            return base_fp
+        hi_fp = self.historical_intelligence.context_fingerprint(hist_ctx)
+        return f"{base_fp}:hi:{hi_fp}" if hi_fp else base_fp
 
     def get_cached(
         self,
@@ -129,7 +183,18 @@ class AIResearchService:
 
         data = dump_idea(idea)
         signal_id = canonical_signal_id(data, source=source, sentinel_asset=sentinel_asset)
-        fingerprint = signal_material_fingerprint(data, source=source, sentinel_asset=sentinel_asset)
+        hist_ctx = await asyncio.to_thread(
+            self._evaluate_historical_context,
+            data,
+            source=source,
+            analysis_context=analysis_context,
+        )
+        fingerprint = self._effective_fingerprint(
+            data,
+            source=source,
+            sentinel_asset=sentinel_asset,
+            hist_ctx=hist_ctx,
+        )
 
         existing = await asyncio.to_thread(self.store.get_report, signal_id, fingerprint=fingerprint)
         if existing is not None:
@@ -149,6 +214,8 @@ class AIResearchService:
             sentinel_asset=sentinel_asset,
             analysis_context=analysis_context,
         )
+        if hist_ctx is not None:
+            evidence_bundle["historical_performance_context"] = hist_ctx
         snap = evidence_bundle["quantitative_trade"]
 
         # Check OpenRouter availability, rate limits, and daily request budget.
@@ -270,6 +337,7 @@ class AIResearchService:
                 token_usage=usage,
                 fallback_reason=None,
                 quantitative_snapshot=snap,
+                historical_performance_context=evidence_bundle.get("historical_performance_context"),
                 report=validated_report,
             )
             await asyncio.to_thread(self.store.save_report, envelope)
@@ -359,11 +427,15 @@ class AIResearchService:
         *,
         source: ResearchSource,
         sentinel_asset: dict[str, Any] | None = None,
+        analysis_contexts: dict[str, dict[str, Any]] | None = None,
     ) -> int:
         scheduled = 0
         for idea in ideas or []:
             try:
-                if self.schedule_for_signal(idea, source=source, sentinel_asset=sentinel_asset):
+                data = dump_idea(idea)
+                cid = canonical_signal_id(data, source=source, sentinel_asset=sentinel_asset)
+                ctx = (analysis_contexts or {}).get(cid) or (analysis_contexts or {}).get(str(data.get("symbol") or "").upper())
+                if self.schedule_for_signal(idea, source=source, sentinel_asset=sentinel_asset, analysis_context=ctx):
                     scheduled += 1
             except Exception:
                 logger.exception("Could not schedule AI research for signal; continuing unaffected.")

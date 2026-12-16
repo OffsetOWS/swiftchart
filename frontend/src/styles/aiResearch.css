@@ -176,3 +176,66 @@
   margin-top: 2px;
   color: var(--tm-up);
 }
+
+/* Compact Historical Context block inside AI Research Insight (feature-flag gated) */
+.air-hist {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: var(--hairline) solid var(--tm-row-line);
+}
+.air-hist-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+.air-hist-label {
+  color: var(--tm-muted);
+  font-size: var(--text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.air-hist-count {
+  color: var(--tm-soft);
+  font-size: var(--text-label);
+}
+.air-hist-scope {
+  margin: -4px 0 0;
+  color: var(--tm-muted);
+  font-size: var(--text-label);
+  line-height: 1.35;
+}
+.air-hist-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+}
+.air-hist-grid div {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-caption);
+  color: var(--tm-soft);
+}
+.air-hist-grid strong {
+  color: var(--tm-ink);
+  font-weight: 600;
+}
+.air-hist-warnings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  color: var(--tm-warn, #e5a93c);
+  font-size: var(--text-label);
+  line-height: 1.4;
+}
+.air-hist-note,
+.air-hist-limit {
+  margin: 0;
+  color: var(--tm-muted);
+  font-size: var(--text-label);
+  line-height: 1.4;
+}

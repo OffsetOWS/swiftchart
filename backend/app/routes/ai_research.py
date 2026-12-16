@@ -171,7 +171,26 @@ async def get_or_schedule_signal_research(req: SignalResearchRequest):
                 status_code=404,
                 detail="Confirmed READY Scan signal not found; AI research only activates for validated READY setups.",
             )
-        envelope = await service.get_or_schedule(idea, source="scan")
+        persisted_ctx = None
+        if service.historical_intelligence.enabled:
+            def _load_persisted_scan_context():
+                try:
+                    from app.services.ai_research.gate import canonical_signal_id, dump_idea
+                    from app.services.historical_intelligence import load_decision_context
+                    from app.utils.database import get_connection
+                    idea_data = dump_idea(idea)
+                    sig_id = req.signal_id or canonical_signal_id(idea_data, source="scan")
+                    with get_connection() as conn:
+                        return load_decision_context(
+                            conn,
+                            signal_id=sig_id,
+                            opportunity_key=idea_data.get("opportunity_key"),
+                            trade_idea_id=idea_data.get("id") or idea_data.get("trade_idea_id"),
+                        )
+                except Exception:
+                    return None
+            persisted_ctx = await asyncio.to_thread(_load_persisted_scan_context)
+        envelope = await service.get_or_schedule(idea, source="scan", analysis_context=persisted_ctx)
     else:
         idea, asset, research_ctx = await _find_confirmed_sentinel_signal(req)
         if idea is None or asset is None:

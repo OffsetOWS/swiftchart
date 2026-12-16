@@ -27,3 +27,19 @@ def test_variational_candle_normalization_from_list_rows():
 
     assert len(df) == 1
     assert float(df["volume"].iloc[0]) == 12.5
+
+
+def test_unconfigured_variational_skips_http_and_all_scan(monkeypatch):
+    import asyncio
+    import pytest
+    from app.config import get_settings
+    from app.exchanges.base import MarketDataUnavailable
+    from app.exchanges.variational import VariationalClient, variational_candles_configured
+    from app.services import scanner
+
+    monkeypatch.setattr(get_settings(), "variational_api_key", "")
+    assert variational_candles_configured() is False
+    assert scanner.selected_exchanges("all") == ["hyperliquid"]
+
+    with pytest.raises(MarketDataUnavailable, match="not configured"):
+        asyncio.run(VariationalClient().get_candles("BTCUSDT", "4h", 50))

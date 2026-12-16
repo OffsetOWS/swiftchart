@@ -151,6 +151,40 @@ export default function AIResearchPanel({
           <p key={idx}>{paragraph}</p>
         ))}
       </div>
+
+      {state.historicalContext ? (
+        <div className="air-hist" aria-label="Comparable Multi-Asset History">
+          <div className="air-hist-head">
+            <span className="air-hist-label">Comparable Multi-Asset History</span>
+            <span className="air-hist-count">
+              {state.historicalContext.filledTrades} entered / {state.historicalContext.totalOpportunities} comparable
+            </span>
+          </div>
+          <p className="air-hist-scope">
+            Comparable past setups across assets (not {symbol ? `${symbol}-only` : "single-asset"} history)
+          </p>
+          {state.historicalContext.status === "SUFFICIENT" && state.historicalContext.metrics ? (
+            <div className="air-hist-grid">
+              <div><span>Pos. freq</span><strong>{state.historicalContext.metrics.positive_outcome_frequency_pct}%</strong></div>
+              <div><span>TP1 / TP2</span><strong>{state.historicalContext.metrics.tp1_frequency_pct}% / {state.historicalContext.metrics.tp2_frequency_pct}%</strong></div>
+              <div><span>Full SL</span><strong>{state.historicalContext.metrics.full_stop_frequency_pct}%</strong></div>
+              <div><span>Avg net R</span><strong>{Number(state.historicalContext.metrics.avg_modeled_net_r_per_filled) >= 0 ? "+" : ""}{Number(state.historicalContext.metrics.avg_modeled_net_r_per_filled).toFixed(2)}R</strong></div>
+            </div>
+          ) : (
+            <p className="air-hist-note">
+              {state.historicalContext.insufficiencyReason || "Insufficient historical evidence to display outcome frequencies."}
+            </p>
+          )}
+          {state.historicalContext.warnings.length > 0 ? (
+            <ul className="air-hist-warnings">
+              {state.historicalContext.warnings.map((w, idx) => <li key={idx}>{w}</li>)}
+            </ul>
+          ) : null}
+          {state.historicalContext.limitations.length > 0 ? (
+            <p className="air-hist-limit">{state.historicalContext.limitations.join(" ")}</p>
+          ) : null}
+        </div>
+      ) : null}
     </section>
   );
 }

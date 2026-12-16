@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     openrouter_daily_request_budget: int = Field(default=200, ge=1, le=10_000)
     openrouter_max_output_tokens: int = Field(default=2400, ge=256, le=8000)
     ai_research_database: str = ""
+    historical_intelligence_enabled: bool = False
+    historical_intelligence_store_path: str = ""
+    historical_intelligence_min_filled: int = Field(default=25, ge=5, le=500)
+    historical_intelligence_min_independent_blocks: int = Field(default=6, ge=2, le=100)
+    historical_intelligence_min_active_days: int = Field(default=8, ge=2, le=365)
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

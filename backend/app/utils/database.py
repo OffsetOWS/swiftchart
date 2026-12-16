@@ -272,6 +272,8 @@ def init_db() -> None:
         ensure_scores(connection)
         ensure_outcomes(connection)
         ensure_delivery_schema(connection)
+        from app.services.historical_intelligence.persistence import ensure_historical_intelligence_schema
+        ensure_historical_intelligence_schema(connection)
         # Cover the exact accepted/rejected aggregate without reading millions
         # of wide review records or building a temporary GROUP BY tree.
         connection.execute("""CREATE INDEX IF NOT EXISTS idx_signal_reviews_statistics

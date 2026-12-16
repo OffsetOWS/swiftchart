@@ -217,6 +217,43 @@ def build_deterministic_research(bundle: dict[str, Any]) -> ResearchInsight:
             )
     else:
         risk_sentences.append("Primary risks include sudden broader-market volatility, funding shifts, and slippage if price moves rapidly outside the entry zone.")
+    hist_ctx = bundle.get("historical_performance_context")
+    if isinstance(hist_ctx, dict):
+        rec_a1_block = hist_ctx.get("recorded_production_a1") or {}
+        rec_a1 = rec_a1_block.get("summary") or {}
+        den = rec_a1.get("denominators") or {}
+        cov = rec_a1.get("coverage") or {}
+        m_ctx = hist_ctx.get("market_intelligence") or {}
+        if rec_a1.get("status") == "SUFFICIENT" and rec_a1.get("metrics"):
+            hm = rec_a1["metrics"]
+            avg_r = float(hm.get("avg_modeled_net_r_per_filled") or 0.0)
+            if avg_r >= 0.15:
+                tone = "historically constructive"
+            elif avg_r <= -0.05:
+                tone = "historically weak"
+            else:
+                tone = "historically mixed"
+            dropped = rec_a1_block.get("dropped_conditions") or []
+            caveats: list[str] = []
+            if dropped:
+                caveats.append("using a broadened match")
+            fund_pct = cov.get("funding_matched_pct")
+            if fund_pct is not None and float(fund_pct) < 100.0:
+                caveats.append("with partial funding coverage")
+            caveat_text = f" ({', '.join(caveats)})" if caveats else ""
+            risk_sentences.append(
+                f"Across comparable past multi-asset setups rather than {symbol}-only history, "
+                f"this backdrop has been {tone}{caveat_text}; see the verified history block below "
+                f"for exact figures, noting past outcomes do not predict future results."
+            )
+        else:
+            risk_sentences.append(
+                f"Comparable multi-asset history has too few filled setups ({den.get('filled_trades', 0)}) "
+                f"to draw reliable historical conclusions for this pattern."
+            )
+        warns = m_ctx.get("warnings") or []
+        if warns:
+            risk_sentences.append(str(warns[0]))
     inv_cond = _sanitize_prose(
         str(bundle.get("invalidation_condition") or f"A confirmed {timeframe} candle close {'below' if direction == 'Long' else 'above'} {stop_price} invalidates the setup.")
     )

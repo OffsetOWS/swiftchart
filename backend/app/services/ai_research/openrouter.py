@@ -34,7 +34,8 @@ STRICT REQUIREMENTS:
 5. NEVER modify, contradict, or invent trade direction, entry zone, stop loss, TP1, TP2, risk-to-reward, liquidity, volume, or holder metrics. Never copy numbers from style guidance, and never cite historical win rates unless explicitly present inside historical_performance_context.
 6. Explain structural target rationale for TP1/TP2 ONLY when explicitly supported by retained strategy evidence (check retained_basis_present). If a target's calculation basis is absent or null, state the exact target price and R-multiple plainly without inventing resistance, Fibonacci, or liquidity objectives.
 7. NEVER include subheadings, markdown formatting, bullet points, or internal engineering terminology (never write HTF_BULLISH, RANGE_BOUND, TRENDING_UP, TRADE_ALLOWED, strategy_decision, entry_quality_status, quantitative_evidence, v2_decision_reason, signal_fingerprint, or schema).
-8. Return ONLY a single valid JSON object matching this exact schema:
+8. When historical_performance_context is present, keep the narrative concise and natural for ordinary traders: give only a brief qualitative takeaway and any key market-context warning without repeating the exact historical percentages or R-multiples already displayed in the separate Comparable Multi-Asset History card. Always clarify that comparable setups reflect multi-asset history rather than single-asset history, withhold statistics whenever status is INSUFFICIENT_EVIDENCE, and never frame past frequencies as future probabilities.
+9. Return ONLY a single valid JSON object matching this exact schema:
 {
   "paragraphs": [
     "Paragraph 1...",

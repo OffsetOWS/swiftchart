@@ -29,6 +29,16 @@ def _headers() -> dict[str, str]:
     return {"Authorization": f"Bearer {key}", "X-API-Key": key}
 
 
+def variational_candles_configured() -> bool:
+    """Return True only when Variational is enabled and configured with candle API credentials."""
+    settings = get_settings()
+    return bool(
+        settings.variational_enabled
+        and str(settings.variational_api_key or "").strip()
+        and str(settings.variational_candles_path or "").strip()
+    )
+
+
 def _normalize_symbol(value: str) -> str:
     ticker = value.upper().strip()
     for suffix in ("-PERP", "_PERP", "PERP", "-USDC", "_USDC", "USDC", "-USD", "_USD", "USD", "-USDT", "_USDT", "USDT"):
@@ -158,6 +168,10 @@ class VariationalClient(ExchangeClient):
     async def get_candles(self, symbol: str, timeframe: str, limit: int = 300) -> pd.DataFrame:
         if not get_settings().variational_enabled:
             raise MarketDataUnavailable("Variational is disabled.")
+        if not variational_candles_configured():
+            raise MarketDataUnavailable(
+                "Variational candle API is not configured (missing VARIATIONAL_API_KEY)."
+            )
         base_asset = symbol.upper().replace("USDT", "")
         interval = TIMEFRAME_TO_VARIATIONAL.get(timeframe.lower(), "4h")
         params = {

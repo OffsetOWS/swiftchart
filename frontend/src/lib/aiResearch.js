@@ -91,6 +91,7 @@ export function normalizeResearchState(envelope, { eligible = true, loading = fa
       tokenUsage: envelope.token_usage || null,
       paragraphs,
       wordCount,
+      historicalContext: normalizeHistoricalContext(envelope.historical_performance_context),
       report: envelope.report,
     };
   }
@@ -118,6 +119,37 @@ export function normalizeResearchState(envelope, { eligible = true, loading = fa
     fallbackReason: error || "AI research insight is temporarily unavailable. Quantitative trade levels above remain authoritative.",
     paragraphs: [],
     wordCount: 0,
+    historicalContext: null,
     report: null,
+  };
+}
+
+export function normalizeHistoricalContext(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const rec = raw.recorded_production_a1;
+  const summary = rec?.summary;
+  if (!summary || typeof summary !== "object") return null;
+  const den = summary.denominators || {};
+  const metrics = summary.status === "SUFFICIENT" ? summary.metrics || null : null;
+  const warnings = Array.isArray(raw.market_intelligence?.warnings)
+    ? raw.market_intelligence.warnings.map((w) => String(w || "").trim()).filter(Boolean)
+    : [];
+  const limitations = Array.isArray(summary.limitations)
+    ? summary.limitations.map((l) => String(l || "").trim()).filter(Boolean)
+    : summary.disclaimer
+      ? [String(summary.disclaimer)]
+      : [];
+  return {
+    status: summary.status || "INSUFFICIENT_EVIDENCE",
+    cohortLabel: rec.cohort_label || rec.cohort || "verified_a1",
+    matchedLevel: rec.matched_level ?? null,
+    matchedLevelName: rec.matched_level_name || null,
+    droppedConditions: Array.isArray(rec.dropped_conditions) ? rec.dropped_conditions : [],
+    totalOpportunities: Number(den.total_opportunities || 0),
+    filledTrades: Number(den.filled_trades || 0),
+    metrics,
+    warnings,
+    limitations,
+    insufficiencyReason: summary.insufficiency_reason || null,
   };
 }

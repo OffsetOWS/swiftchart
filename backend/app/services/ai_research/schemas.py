@@ -47,4 +47,5 @@ class AIResearchEnvelope(BaseModel):
     token_usage: TokenUsage = Field(default_factory=TokenUsage)
     fallback_reason: str | None = None
     quantitative_snapshot: dict[str, Any] = Field(default_factory=dict)
+    historical_performance_context: dict[str, Any] | None = None
     report: ResearchInsight | None = None
