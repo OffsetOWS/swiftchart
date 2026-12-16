@@ -15,6 +15,18 @@ RESEARCH_HOLDOUT_UTC = "2026-12-10T00:00:00+00:00"
 # Allowed cohorts — A1 recorded outcomes are strictly separated from C2/C3 modeled research outcomes.
 ALLOWED_COHORTS = frozenset({"verified_a1_strict", "verified_a1_wider", "modeled_c2", "modeled_c3"})
 
+# Live A1 strategy tags eligible for explicitly labelled wider A1 fallback (never V3/V4/experimental).
+COMPATIBLE_LIVE_A1_TAGS = frozenset({"v1", "v2", "a1"})
+
+
+def _is_compatible_live_a1_tag(version: str | None) -> bool:
+    if not version:
+        return False
+    norm = str(version).strip().lower()
+    if norm in COMPATIBLE_LIVE_A1_TAGS:
+        return True
+    return norm.startswith(("v1.", "v2.", "a1."))
+
 # Documented hierarchical matching fallback levels (most specific -> broadest).
 FALLBACK_LEVELS: tuple[tuple[int, str, tuple[str, ...]], ...] = (
     (
@@ -181,6 +193,27 @@ class HistoricalMatcher:
         conn.row_factory = sqlite3.Row
         requested_non_null = [c for c, v in q_fields.items() if v is not None]
         try:
+            requested_ver = str(query.strategy_version).strip() if query.strategy_version else None
+            effective_ver = requested_ver
+            version_match_mode = "unfiltered_wider_a1" if requested_ver is None else "exact_version"
+            version_fallback_note: str | None = None
+            if requested_ver:
+                exact_exists = conn.execute(
+                    "SELECT 1 FROM historical_observations WHERE cohort = ? AND strategy_version = ? LIMIT 1",
+                    (query.cohort, requested_ver),
+                ).fetchone()
+                if exact_exists is None:
+                    if query.cohort == "verified_a1_wider" and _is_compatible_live_a1_tag(requested_ver):
+                        effective_ver = None
+                        version_match_mode = "wider_a1_fallback"
+                        version_fallback_note = (
+                            f"Live strategy tag '{requested_ver}' maps to the compatible A1 lineage without an exact "
+                            f"commit-hash cohort; showing explicitly labelled wider A1 multi-version history for the "
+                            f"same strategy family (not an exact version match)."
+                        )
+                    else:
+                        version_match_mode = "exact_version_unmatched"
+
             fallback_trace: list[dict[str, Any]] = []
             last_result: dict[str, Any] | None = None
             seen_filter_sets: set[tuple[tuple[str, Any], ...]] = set()
@@ -201,14 +234,18 @@ class HistoricalMatcher:
                     continue
                 seen_filter_sets.add(sig)
                 dropped = [c for c in requested_non_null if c not in filters]
+                if version_match_mode == "wider_a1_fallback":
+                    dropped = [*dropped, "strategy_version"]
 
-                rows = self._query_rows(conn, query.cohort, cutoff_utc, filters, query.strategy_version)
+                rows = self._query_rows(conn, query.cohort, cutoff_utc, filters, effective_ver)
                 summary = compute_cohort_summary(
                     rows,
                     min_filled=self.min_filled,
                     min_independent_blocks=self.min_independent_blocks,
                     min_active_days=self.min_active_days,
                 )
+                if version_fallback_note:
+                    summary["limitations"].append(version_fallback_note)
                 if dropped:
                     summary["limitations"].append(
                         f"Relaxed to level {level_num} ({level_name}); dropped contextual conditions: {', '.join(dropped)}."
@@ -230,7 +267,9 @@ class HistoricalMatcher:
                     "outcome_kind": (
                         "modeled_research" if query.cohort.startswith("modeled_") else "verified_production"
                     ),
-                    "strategy_version_filter": query.strategy_version,
+                    "requested_strategy_version": requested_ver,
+                    "strategy_version_filter": effective_ver,
+                    "version_match_mode": version_match_mode,
                     "effective_cutoff_utc": cutoff_utc,
                     "matched_level": level_num,
                     "matched_level_name": level_name,

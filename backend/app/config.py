@@ -117,7 +117,7 @@ class Settings(BaseSettings):
 
     openrouter_api_key: SecretStr = Field(default=SecretStr(""))
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
-    openrouter_model: str = "meta/muse-ember-1.1:free"
+    openrouter_model: str = "openrouter/free"
     openrouter_enabled: bool = True
     openrouter_allow_paid_models: bool = False
     openrouter_data_collection: str = "deny"

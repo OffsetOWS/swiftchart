@@ -28,7 +28,7 @@ STRICT REQUIREMENTS:
 1. Write exactly 3 concise paragraphs totaling approximately 155 to 235 words (strictly under 250 words).
 2. Synthesize rather than restate: explain why this asset's market structure and regime create an edge right now, how liquidity and participation validate the entry zone (for Sentinel, weave only the most decision-relevant CoinGecko liquidity, volume, flow, holder dispersion, and authority facts cleanly rather than listing every counter), how the exact profit-target model pairs with structural stop-loss and candle-close invalidation, and what specific failure modes would break the thesis.
 3. Match verified_evidence.target_execution.execution_mode strictly:
-   - If "two_stage_50_50": describe the 50% TP1 scale and 50% TP2 runner accurately; NEVER claim the stop automatically moves to breakeven.
+   - If "two_stage_50_50": describe the 50% TP1 scale and 50% TP2 runner accurately; do NOT mention breakeven stop moves.
    - If "single_target_full_exit": describe the unified single-target full exit (100%); NEVER mention 50% partial scaling, two-stage ladders, or a runner.
 4. NEVER repeat boilerplate dashboard copy like "scored 88 as an A+ setup" mechanically unless directly needed for conviction context.
 5. NEVER modify, contradict, or invent trade direction, entry zone, stop loss, TP1, TP2, risk-to-reward, liquidity, volume, or holder metrics. Never copy numbers from style guidance, and never cite historical win rates unless explicitly present inside historical_performance_context.
@@ -62,7 +62,7 @@ class OpenRouterClient:
         self._external_client = http_client
 
     def configured_model(self) -> str:
-        model = str(self.settings.openrouter_model or "meta/muse-ember-1.1:free").strip()
+        model = str(self.settings.openrouter_model or "openrouter/free").strip()
         if not self.settings.openrouter_allow_paid_models and not is_free_model(model):
             raise OpenRouterError(
                 f"Configured model '{model}' is not a free OpenRouter model and paid models are disabled."

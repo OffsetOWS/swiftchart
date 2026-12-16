@@ -552,6 +552,85 @@ class HistoricalIntelligenceTests(unittest.TestCase):
         self.assertIsNone(load_decision_context(conn2, signal_id="scan:legacy:BTCUSDT:4h:LONG"))
         conn2.close()
 
+    def test_strategy_version_mapping_wider_fallback_and_v4_isolation(self) -> None:
+        matcher = HistoricalMatcher(self.db_path, min_filled=10, min_independent_blocks=3, min_active_days=5)
+
+        # 1. Exact commit hash matches strictly
+        exact = matcher.match(
+            HistoricalQuery(
+                query_timestamp_utc="2026-12-05T00:00:00+00:00",
+                direction="SHORT",
+                timeframe="4h",
+                setup_family="trend_continuation",
+                strategy_version="039fae5e",
+                cohort="verified_a1_wider",
+            )
+        )
+        self.assertEqual(exact["version_match_mode"], "exact_version")
+        self.assertEqual(exact["strategy_version_filter"], "039fae5e")
+        self.assertNotIn("strategy_version", exact["dropped_conditions"])
+
+        # 2. Live A1 tag ('v1') on wider cohort falls back with explicit label & disclosure
+        wider_v1 = matcher.match(
+            HistoricalQuery(
+                query_timestamp_utc="2026-12-05T00:00:00+00:00",
+                direction="SHORT",
+                timeframe="4h",
+                setup_family="trend_continuation",
+                strategy_version="v1",
+                cohort="verified_a1_wider",
+            )
+        )
+        self.assertEqual(wider_v1["version_match_mode"], "wider_a1_fallback")
+        self.assertEqual(wider_v1["requested_strategy_version"], "v1")
+        self.assertIsNone(wider_v1["strategy_version_filter"])
+        self.assertIn("strategy_version", wider_v1["dropped_conditions"])
+        self.assertEqual(wider_v1["summary"]["status"], "SUFFICIENT")
+        self.assertTrue(any("not an exact version match" in l for l in wider_v1["summary"]["limitations"]))
+
+        # 3. Incompatible setup_family ('breakout') is NEVER silently pooled with trend_continuation
+        diff_fam = matcher.match(
+            HistoricalQuery(
+                query_timestamp_utc="2026-12-05T00:00:00+00:00",
+                direction="SHORT",
+                timeframe="4h",
+                setup_family="breakout",
+                strategy_version="v1",
+                cohort="verified_a1_wider",
+            )
+        )
+        self.assertEqual(diff_fam["summary"]["status"], "INSUFFICIENT_EVIDENCE")
+        self.assertIsNone(diff_fam["summary"]["metrics"])
+
+        # 4. Incompatible future strategy version ('v4') NEVER falls back to A1 history
+        v4_res = matcher.match(
+            HistoricalQuery(
+                query_timestamp_utc="2026-12-05T00:00:00+00:00",
+                direction="SHORT",
+                timeframe="4h",
+                setup_family="trend_continuation",
+                strategy_version="v4",
+                cohort="verified_a1_wider",
+            )
+        )
+        self.assertEqual(v4_res["version_match_mode"], "exact_version_unmatched")
+        self.assertEqual(v4_res["summary"]["status"], "INSUFFICIENT_EVIDENCE")
+        self.assertIsNone(v4_res["summary"]["metrics"])
+
+        # 5. Strict cohort NEVER silently widens 'v1'
+        strict_v1 = matcher.match(
+            HistoricalQuery(
+                query_timestamp_utc="2026-12-05T00:00:00+00:00",
+                direction="SHORT",
+                timeframe="4h",
+                setup_family="trend_continuation",
+                strategy_version="v1",
+                cohort="verified_a1_strict",
+            )
+        )
+        self.assertEqual(strict_v1["version_match_mode"], "exact_version_unmatched")
+        self.assertEqual(strict_v1["summary"]["status"], "INSUFFICIENT_EVIDENCE")
+
 
 if __name__ == "__main__":
     unittest.main()

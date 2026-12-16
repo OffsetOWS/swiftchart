@@ -193,7 +193,12 @@ def validate_llm_research(raw_text: str, evidence_bundle: dict[str, Any]) -> tup
         )
         if re.search(r"\b(?:50%|two-stage|partial\s+scale|runner)\b", positive_only):
             issues.append("Narrative claims two-stage 50/50 scaling on a single-target (100% exit) setup.")
-    if re.search(r"\b(?:automatically\s+moves?\s+to\s+breakeven|stop\s+moves?\s+to\s+breakeven\s+automatically)\b", lower):
+    breakeven_positive = re.sub(
+        r"\b(?:not|never|no|without)\s+(?:automatically\s+)?(?:moves?\s+to\s+breakeven|move\s+the\s+stop\s+to\s+breakeven)\b",
+        "",
+        lower,
+    )
+    if re.search(r"\b(?:automatically\s+moves?\s+to\s+breakeven|stop\s+moves?\s+to\s+breakeven\s+automatically)\b", breakeven_positive):
         issues.append("Narrative falsely claims automatic stop-to-breakeven shift not enabled in default tracking.")
 
     # Build verified numeric catalog from quantitative + on-chain evidence so cited levels cannot be fabricated.
