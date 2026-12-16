@@ -631,6 +631,59 @@ class HistoricalIntelligenceTests(unittest.TestCase):
         self.assertEqual(strict_v1["version_match_mode"], "exact_version_unmatched")
         self.assertEqual(strict_v1["summary"]["status"], "INSUFFICIENT_EVIDENCE")
 
+    def test_get_or_schedule_hits_hi_fingerprint_cache(self) -> None:
+        try:
+            import asyncio
+            from app.config import Settings
+            from app.services.ai_research.service import AIResearchService
+            from app.services.ai_research.store import AIResearchStore
+        except ModuleNotFoundError:
+            self.skipTest("pydantic_settings not installed in bare unittest env")
+
+        store = AIResearchStore(db_path=Path(self.tmp.name) / "ai_hi_cache.db")
+        settings = Settings(
+            openrouter_enabled=False,
+            historical_intelligence_enabled=True,
+            historical_intelligence_store_path=str(self.db_path),
+            historical_intelligence_min_filled=10,
+            historical_intelligence_min_independent_blocks=3,
+            historical_intelligence_min_active_days=5,
+        )
+        svc = AIResearchService(settings=settings, store=store)
+        idea = {
+            "symbol": "SOLUSDT",
+            "exchange": "hyperliquid",
+            "timeframe": "4h",
+            "direction": "Short",
+            "entry_zone": [140.0, 142.0],
+            "stop_loss": 148.0,
+            "take_profit_1": 130.0,
+            "take_profit_2": 120.0,
+            "risk_reward_ratio": 2.5,
+            "setup_score": 76,
+            "setup_family": "trend_continuation",
+            "market_regime": "TRENDING_DOWN",
+            "strategy_version": "v1",
+            "strategy_decision": "TRADE",
+            "entry_status": "READY",
+            "created_at": "2026-12-05T00:00:00+00:00",
+        }
+        ctx = {
+            "decision_at": "2026-12-05T00:00:00+00:00",
+            "strategy_version": "v1",
+            "setup_family": "trend_continuation",
+            "market_regime": "TRENDING_DOWN",
+            "timeframe": "4h",
+            "btc_5d_return": -0.04,
+            "btc_24h_return": -0.01,
+        }
+        env1 = asyncio.run(svc.generate_for_signal(idea, source="scan", analysis_context=ctx))
+        env2 = asyncio.run(svc.get_or_schedule(idea, source="scan", analysis_context=ctx))
+        assert env1 is not None and env2 is not None
+        self.assertTrue(env2.cached)
+        self.assertIsNotNone(env2.historical_performance_context)
+        self.assertEqual(env2.fingerprint, env1.fingerprint)
+
 
 if __name__ == "__main__":
     unittest.main()

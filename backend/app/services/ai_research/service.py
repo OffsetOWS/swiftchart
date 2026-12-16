@@ -456,7 +456,18 @@ class AIResearchService:
 
         data = dump_idea(idea)
         signal_id = canonical_signal_id(data, source=source, sentinel_asset=sentinel_asset)
-        fingerprint = signal_material_fingerprint(data, source=source, sentinel_asset=sentinel_asset)
+        hist_ctx = await asyncio.to_thread(
+            self._evaluate_historical_context,
+            data,
+            source=source,
+            analysis_context=analysis_context,
+        )
+        fingerprint = self._effective_fingerprint(
+            data,
+            source=source,
+            sentinel_asset=sentinel_asset,
+            hist_ctx=hist_ctx,
+        )
 
         cached = await asyncio.to_thread(self.store.get_report, signal_id, fingerprint=fingerprint)
         if cached is not None:
@@ -476,6 +487,8 @@ class AIResearchService:
             sentinel_asset=sentinel_asset,
             analysis_context=analysis_context,
         )
+        if hist_ctx is not None:
+            evidence_bundle["historical_performance_context"] = hist_ctx
 
         # If OpenRouter is configured, schedule async generation non-blockingly and return immediate 'generating' brief.
         if self.client.is_configured():
