@@ -1,17 +1,34 @@
 export const SENTINEL_CATEGORIES = [
-  ["QUALIFIED", "Qualified"], ["SETUPS", "Setups"], ["WATCHLIST", "Watchlist"],
+  ["READY", "Ready"], ["DEVELOPING", "Developing"], ["WATCHLIST", "Watchlist"], ["QUALIFIED", "Qualified"],
 ];
+
+export function normalizeSentinelCategory(value) {
+  const upper = String(value || "").toUpperCase();
+  if (upper === "SETUPS") return "READY";
+  return SENTINEL_CATEGORIES.some(([key]) => key === upper) ? upper : "READY";
+}
 
 export function isQualifiedAsset(asset) {
   return asset?.qualified === true && !asset.stale && ["ESTABLISHED", "EMERGING"].includes(asset.state);
 }
 
-export function filterSentinelAssets(assets, { query = "", category = "QUALIFIED" } = {}) {
+export function preferredDevelopingSetup(asset) {
+  if (!isQualifiedAsset(asset) || preferredSentinelSetup(asset)) return null;
+  for (const timeframe of ["4h", "1h"]) {
+    const row = (asset.analysis || []).find((analysis) => analysis.timeframe === timeframe && analysis.setup_status === "developing");
+    if (row) return { ...(row.developing_setup || {}), timeframe, market_regime: row.developing_setup?.market_regime || row.market_regime, direction: row.developing_setup?.direction || row.direction };
+  }
+  return null;
+}
+
+export function filterSentinelAssets(assets, { query = "", category = "READY" } = {}) {
   const needle = query.trim().toLowerCase();
-  const selected = SENTINEL_CATEGORIES.some(([key]) => key === category) ? category : "QUALIFIED";
+  const selected = normalizeSentinelCategory(category);
   return assets.filter((asset) => (
     (selected === "WATCHLIST" ? asset.state === "WATCHLIST"
-      : selected === "SETUPS" ? Boolean(preferredSentinelSetup(asset)) : isQualifiedAsset(asset))
+      : selected === "READY" ? Boolean(preferredSentinelSetup(asset))
+        : selected === "DEVELOPING" ? Boolean(preferredDevelopingSetup(asset))
+          : isQualifiedAsset(asset))
     && (!needle || [asset.name, asset.symbol, asset.mint].some((value) => String(value || "").toLowerCase().includes(needle)))
   )).sort((a, b) => (Number(b.liquidity_usd) || 0) - (Number(a.liquidity_usd) || 0));
 }

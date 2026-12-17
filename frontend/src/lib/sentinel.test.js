@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { filterSentinelAssets, isQualifiedAsset, preferredSentinelSetup, SENTINEL_CATEGORIES, sentinelChange, sentinelNumber, sentinelPrice, spotOpportunities, visibleQualificationReasons } from "./sentinel.js";
+import { filterSentinelAssets, isQualifiedAsset, normalizeSentinelCategory, preferredDevelopingSetup, preferredSentinelSetup, SENTINEL_CATEGORIES, sentinelChange, sentinelNumber, sentinelPrice, spotOpportunities, visibleQualificationReasons } from "./sentinel.js";
 
 // Isolated UI contract fixtures, not live market or qualification evidence.
 const assets = [
@@ -10,7 +10,7 @@ const assets = [
   { mint: "mint-excluded", symbol: "REJECTED", state: "EXCLUDED", qualified: false, liquidity_usd: 1000 },
 ];
 test("only fresh explicitly qualified established/emerging assets are admitted", () => {
-  assert.deepEqual(filterSentinelAssets(assets).map((asset) => asset.mint), ["mint-alpha"]);
+  assert.deepEqual(filterSentinelAssets(assets, { category: "QUALIFIED" }).map((asset) => asset.mint), ["mint-alpha"]);
   assert.equal(isQualifiedAsset({ qualified: true, state: "WATCHLIST" }), false);
   assert.equal(isQualifiedAsset({ qualified: "true", state: "ESTABLISHED" }), false);
 });
@@ -34,13 +34,19 @@ test("spot opportunities never include shorts, unready entries, or stale assets"
   assert.deepEqual(spotOpportunities(asset, "1h"), []);
 });
 
-test("Setups shows only qualified assets with a ready spot opportunity", () => {
+test("Ready, Developing, Watchlist, and Qualified are strictly separated", () => {
   const ready = { direction: "Long", strategy_decision: "TRADE", entry_status: "READY" };
   const setupAsset = { ...assets[0], analysis: [{ timeframe: "1h", opportunities: [ready] }] };
+  const developingAsset = { ...assets[0], mint: "mint-dev", analysis: [{ timeframe: "4h", setup_status: "developing", opportunities: [], developing_setup: { entry_zone: [1, 1.1], stop_loss: 0.9, take_profit_1: 1.3 } }] };
   const unready = { ...setupAsset, mint: "unready", analysis: [{ timeframe: "4h", opportunities: [{ ...ready, entry_status: "WAIT_FOR_RETEST" }] }] };
-  assert.deepEqual(SENTINEL_CATEGORIES.map(([, label]) => label), ["Qualified", "Setups", "Watchlist"]);
-  assert.deepEqual(filterSentinelAssets([...assets, setupAsset, unready, { ...setupAsset, stale: true }], { category: "SETUPS" }), [setupAsset]);
+  assert.deepEqual(SENTINEL_CATEGORIES.map(([, label]) => label), ["Ready", "Developing", "Watchlist", "Qualified"]);
+  assert.equal(normalizeSentinelCategory("SETUPS"), "READY");
+  assert.deepEqual(filterSentinelAssets([...assets, setupAsset, developingAsset, unready, { ...setupAsset, stale: true }], { category: "READY" }), [setupAsset]);
+  assert.deepEqual(filterSentinelAssets([...assets, setupAsset, developingAsset, unready], { category: "SETUPS" }), [setupAsset]);
+  assert.deepEqual(filterSentinelAssets([...assets, setupAsset, developingAsset, unready], { category: "DEVELOPING" }), [developingAsset]);
   assert.equal(preferredSentinelSetup(setupAsset).timeframe, "1h");
+  assert.equal(preferredSentinelSetup(developingAsset), null);
+  assert.equal(preferredDevelopingSetup(developingAsset).timeframe, "4h");
 });
 
 test("market rows distinguish missing changes from zero and keep prices precise", () => {

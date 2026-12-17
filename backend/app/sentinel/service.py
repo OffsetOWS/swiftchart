@@ -6,6 +6,7 @@ import time
 
 from app.sentinel.config import get_sentinel_settings
 from app.sentinel.catalog import catalog_market_assets
+from app.sentinel.classification import annotate_asset_classification
 from app.sentinel.provider import CoinGeckoClient, ProviderUnavailable
 from app.sentinel.qualification import final_qualification, meets_volume_floor, metric_tier, number, validated_candles, volume_floor_reason
 from app.sentinel.store import SentinelStore
@@ -66,8 +67,12 @@ def _shadow_summary_record(asset, analysis, *, preserved=False):
                     'entry_zone': op.get('entry_zone'),
                     'stop_loss': op.get('stop_loss'),
                     'take_profit_1': op.get('take_profit_1'),
+                    'take_profit_2': op.get('take_profit_2'),
                     'risk_reward_ratio': op.get('risk_reward_ratio'),
-                    'setup_type': op.get('setup_type'),
+                    'setup_type': op.get('setup_type') or op.get('setup_family'),
+                    'reason': op.get('reason'),
+                    'market_regime': op.get('market_regime') or row.get('market_regime'),
+                    'direction': op.get('higher_timeframe_bias') or row.get('direction'),
                 })
         for candidate in (row.get('research') or {}).get('candidates', ()):
             if candidate.get('thesis', {}).get('status') == 'developing':
@@ -122,7 +127,11 @@ class SentinelService:
         result = await asyncio.to_thread(self.store.snapshot, summary_only)
         result['assets'] = [asset for asset in result['assets'] if not is_usd_stablecoin(asset,self.usd_stablecoin_ids)]
         self.apply_public_policy(result['assets'])
+        historical_ready = await asyncio.to_thread(
+            self.store.recent_historical_ready, 25, 14, self.usd_stablecoin_ids
+        )
         result.update(enabled=True, admission_enabled=self.settings.sentinel_admission_enabled, provisional_policy=True,
+            experimental_research=True, historical_ready=historical_ready,
             refreshing=bool(self.task and not self.task.done()), error=self.error,
             counts=dict(Counter(a['state'] for a in result['assets'])), attribution='Data by CoinGecko API',
             data_stale=bool(result['assets']) and all(a['stale'] for a in result['assets']))
@@ -133,6 +142,7 @@ class SentinelService:
         for asset in assets:
             for field in INTERNAL_FIELDS:
                 asset.pop(field, None)
+            annotate_asset_classification(asset, self.usd_stablecoin_ids)
             asset['stale'] = now-asset['fetched_at'] > self.settings.sentinel_stale_seconds
             if asset['stale']:
                 asset['qualified'] = False
@@ -236,6 +246,8 @@ class SentinelService:
                                 except Exception:
                                     asset.update(qualified=False, state='WATCHLIST', analysis=[], qualification_reasons=['Technical analysis is temporarily unavailable.'])
                                     logger.warning('Sentinel strategy evaluation failed; asset removed from automatic scans.')
+                            if asset['qualified'] and asset['analysis']:
+                                shadow_records.append(_shadow_summary_record(asset, asset['analysis'], preserved=True))
                         elif asset.get('shadow_qualified'):
                             shadow_out = list(prev_asset.get('shadow_analysis') or [])
                             if not shadow_out:
@@ -278,6 +290,7 @@ class SentinelService:
                 if asset['qualified']:
                     try:
                         asset['analysis'] = await asyncio.to_thread(analyze_spot, asset, asset['candles'])
+                        shadow_records.append(_shadow_summary_record(asset, asset['analysis'], preserved=False))
                         try:
                             from app.services.ai_research import get_ai_research_service
                             ai_service = get_ai_research_service()

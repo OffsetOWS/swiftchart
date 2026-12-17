@@ -295,6 +295,118 @@ class SentinelStore:
             value = json.loads(row[0]) if row else []
             return set(value) if isinstance(value,list) and all(isinstance(item,str) for item in value) else set()
 
+    def recent_historical_ready(self, limit=20, days=14, usd_stablecoin_ids=()):
+        """Return deduplicated recent historical READY setups with original timestamps."""
+        from app.sentinel.classification import classify_sentinel_asset
+        now = time.time()
+        cutoff = now - days * 86400
+        with self.connect() as db:
+            rows = db.execute(
+                """SELECT run_at, mint, symbol, tier, ready_count, payload
+                   FROM shadow_evaluations
+                   WHERE ready_count > 0 AND run_at >= ?
+                   ORDER BY run_at ASC""",
+                (cutoff,),
+            ).fetchall()
+            if not rows:
+                return []
+            mints = sorted({row['mint'] for row in rows})
+            placeholders = ','.join('?' for _ in mints)
+            asset_meta = {}
+            for mint, payload in db.execute(
+                f'SELECT mint, payload FROM market_assets WHERE mint IN ({placeholders})',
+                mints,
+            ):
+                asset_meta[mint] = json.loads(payload)
+
+        deduped = []
+        for row in rows:
+            payload = json.loads(row['payload'])
+            frames_by_tf = {f.get('timeframe'): f for f in (payload.get('frames') or [])}
+            for op in payload.get('ready_opportunities') or ():
+                tf = str(op.get('timeframe') or '4h').lower()
+                zone = list(op.get('entry_zone') or [])
+                if len(zone) != 2 or op.get('stop_loss') is None or op.get('take_profit_1') is None:
+                    continue
+                merged = False
+                for existing in reversed(deduped):
+                    if (
+                        existing['mint'] == row['mint']
+                        and existing['timeframe'] == tf
+                        and existing['entry_zone'] == zone
+                        and (row['run_at'] - existing['_last_run_at']) <= 86400
+                    ):
+                        existing['_last_run_at'] = max(existing['_last_run_at'], row['run_at'])
+                        existing['observations'] += 1
+                        merged = True
+                        break
+                if merged:
+                    continue
+                frame = frames_by_tf.get(tf) or {}
+                meta = asset_meta.get(row['mint']) or {}
+                classification = classify_sentinel_asset(
+                    {
+                        'mint': row['mint'],
+                        'symbol': row['symbol'] or meta.get('symbol'),
+                        'name': meta.get('name'),
+                        'coingecko_id': meta.get('coingecko_id'),
+                        'coingecko_ids': meta.get('coingecko_ids'),
+                    },
+                    usd_stablecoin_ids,
+                )
+                step_seconds = 3600 if tf == '1h' else 14400
+                is_expired = (now - row['run_at']) >= 12 * step_seconds
+                regime = op.get('market_regime') or frame.get('market_regime')
+                direction = op.get('direction') or frame.get('direction')
+                reason = op.get('reason')
+                if not reason:
+                    regime_label = str(regime or '').replace('_', ' ').title()
+                    setup_label = str(op.get('setup_type') or '').replace('_', ' ').strip()
+                    if setup_label and regime_label:
+                        reason = f'{setup_label} spot-long setup in {regime_label} regime ({tf.upper()}).'
+                    elif regime_label:
+                        reason = f'Spot-long setup qualified in {regime_label} regime ({tf.upper()}).'
+                    else:
+                        reason = f'Spot-long setup passed Sentinel qualification and {tf.upper()} strategy gates.'
+                deduped.append({
+                    'id': f"{row['mint']}:{tf}:{int(row['run_at'])}",
+                    'mint': row['mint'],
+                    'symbol': row['symbol'] or meta.get('symbol') or row['mint'][:6],
+                    'name': meta.get('name') or row['symbol'] or row['mint'],
+                    'logo_url': meta.get('logo_url'),
+                    'tier': row['tier'] or meta.get('candidate_tier'),
+                    'timeframe': tf,
+                    'direction': 'Long',
+                    'higher_timeframe_bias': direction,
+                    'market_regime': regime,
+                    'setup_type': op.get('setup_type'),
+                    'entry_zone': zone,
+                    'stop_loss': op.get('stop_loss'),
+                    'take_profit_1': op.get('take_profit_1'),
+                    'take_profit_2': op.get('take_profit_2'),
+                    'risk_reward_ratio': op.get('risk_reward_ratio'),
+                    'liquidity_usd': payload.get('liquidity_usd') if payload.get('liquidity_usd') is not None else meta.get('liquidity_usd'),
+                    'volume_24h_usd': payload.get('volume_24h_usd') if payload.get('volume_24h_usd') is not None else meta.get('volume_24h_usd'),
+                    'price_usd': meta.get('price_usd'),
+                    'reason': reason,
+                    'signal_timestamp': datetime.fromtimestamp(row['run_at'], UTC).isoformat(),
+                    'status': 'expired' if is_expired else 'historical',
+                    'historical': True,
+                    'experimental': True,
+                    'observations': 1,
+                    '_first_run_at': row['run_at'],
+                    '_last_run_at': row['run_at'],
+                    **classification,
+                })
+
+        deduped.sort(key=lambda item: item['_first_run_at'], reverse=True)
+        output = []
+        for item in deduped[:limit]:
+            item['last_seen_at'] = datetime.fromtimestamp(item.pop('_last_run_at'), UTC).isoformat()
+            item.pop('_first_run_at', None)
+            output.append(item)
+        return output
+
     def asset(self, mint):
         from app.sentinel.catalog import catalog_asset
         with self.connect() as db:

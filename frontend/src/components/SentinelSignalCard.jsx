@@ -82,6 +82,7 @@ export default function SentinelSignalCard({ candidate, asset, frame }) {
             {asset.demo ? <span className="sentinel-demo-pill">DEMO</span> : null}
             <span className="graphite-side long">SPOT LONG</span>
             <span className={`sentinel-state-pill is-${badge.tone}`}>{badge.label}</span>
+            <span className="sentinel-exp-pill">Experimental research</span>
           </div>
           <strong>{confirmed ? "Spot long opportunity" : thesis.status === "developing" ? "Developing spot setup" : "Candidate not approved"}</strong>
           <span className="sentinel-signal-sub">{String(idea.timeframe).toUpperCase()} · {thesis.setup_type}{idea.setup_grade ? ` · ${idea.setup_grade}` : ""}</span>
