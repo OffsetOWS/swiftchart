@@ -8,6 +8,18 @@ SwiftChart is a mobile-first market intelligence platform for crypto traders. It
 
 The project is paper-first: signals are analysis outputs, not promises of profit, and live execution is disabled by default.
 
+## Data & research milestones
+
+As of December 2026, SwiftChart has accumulated **over 1.8 million historical crypto candidate evaluations**. These are candidate assessments, including repeated evaluations and rejected setups, not executed trades or a profitability claim.
+
+Ongoing quantitative research examines historical replay, entry and exit assumptions, transaction-cost sensitivity, and portfolio exposure. Findings remain research-stage until validated prospectively.
+
+### Recent product development
+
+- [SwiftChart Sentinel](https://github.com/OffsetOWS/swiftchart-sentinel) extends the platform with Solana spot-market discovery, deterministic asset qualification, candle validation, and transparent risk explanations.
+- **AI Research Insight** provides evidence-grounded explanations after deterministic setup qualification; AI does not generate entry, stop, or target prices.
+- Historical outcome tracking and risk-defined signal delivery support reproducible evaluation across the platform.
+
 ## The problem
 
 Crypto traders often stitch together charts, screeners, alerts, spreadsheets, and exchange terminals while making time-sensitive decisions. Raw indicator alerts also tend to ignore context: the same pattern behaves differently in a trend, a range, a breakout, or exhausted price action.
