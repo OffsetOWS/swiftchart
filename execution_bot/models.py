@@ -32,6 +32,10 @@ class SignalIn(BaseModel):
     reason: str = Field(default="SwiftChart signal", max_length=1000)
     signal_id: str | None = Field(default=None, max_length=120)
     exchange: str = Field(default="hyperliquid", max_length=32)
+    portfolio_id: str = Field(default="default", max_length=16)
+    btc_5d_aligned: bool | None = None
+    ai_size_multiplier: float | None = Field(default=None, ge=0.0, le=1.0)
+    tp_profile: str | None = Field(default=None, max_length=32)
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
     @field_validator("pair")
@@ -76,6 +80,7 @@ class RiskSettingsSnapshot(BaseModel):
 
 class ExecutionPlan(BaseModel):
     signal: SignalIn
+    portfolio_id: str = "default"
     symbol: str
     side: SignalSide
     entry: float
@@ -89,6 +94,8 @@ class ExecutionPlan(BaseModel):
     position_size: float
     notional_value: float
     leverage: float
+    required_margin: float = 0.0
+    leverage_reason: str = ""
     take_profits: list[dict[str, float]]
     market_condition: str
     mode: TradeMode

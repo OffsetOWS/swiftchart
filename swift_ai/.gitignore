@@ -1,0 +1,13 @@
+# Isolated Swift AI secrets, runtime databases, and local virtual environments
+.env
+.env.service
+.env.execution
+.env.local
+.venv/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+__pycache__/

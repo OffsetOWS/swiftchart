@@ -14,7 +14,7 @@ _INITIALIZED = False
 
 
 def _sqlite_path() -> Path:
-    url = get_execution_settings().execution_database_url
+    url = get_execution_settings().effective_database_url
     if not url.startswith("sqlite:///"):
         raise ValueError("Execution bot currently supports SQLite EXECUTION_DATABASE_URL values.")
     return Path(url.replace("sqlite:///", "", 1))
@@ -23,8 +23,10 @@ def _sqlite_path() -> Path:
 def _connect():
     path = _sqlite_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(path)
+    connection = sqlite3.connect(path, timeout=5.0)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA journal_mode=WAL")
+    connection.execute("PRAGMA busy_timeout=5000")
     return connection
 
 
@@ -122,46 +124,83 @@ def init_db() -> None:
             )
             """
         )
+        connection.execute(
+            """
+            CREATE TABLE IF NOT EXISTS execution_mtm_snapshots (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                portfolio_id TEXT NOT NULL DEFAULT 'default',
+                realized_balance REAL NOT NULL,
+                unrealized_pnl REAL NOT NULL DEFAULT 0,
+                mtm_equity REAL NOT NULL,
+                peak_mtm_equity REAL NOT NULL,
+                drawdown_percent REAL NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
         connection.execute("INSERT OR IGNORE INTO execution_state (key, value) VALUES ('status', 'active')")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_execution_trades_status ON execution_trades(status)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_execution_signals_created_at ON execution_signals(created_at)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_execution_events_created_at ON execution_events(created_at)")
         connection.execute("CREATE INDEX IF NOT EXISTS idx_execution_webhook_nonces_created_at ON execution_webhook_nonces(created_at)")
+        connection.execute("CREATE INDEX IF NOT EXISTS idx_execution_mtm_portfolio ON execution_mtm_snapshots(portfolio_id, created_at)")
         _ensure_trade_columns(connection)
     _INITIALIZED = True
 
 
 def _ensure_trade_columns(connection: sqlite3.Connection) -> None:
-    columns = {row["name"] for row in connection.execute("PRAGMA table_info(execution_trades)").fetchall()}
-    additions = {
-        "fill_price": "REAL",
-        "filled_at": "TEXT",
-        "stop_order_id": "TEXT",
-        "tp_order_ids": "TEXT",
-        "last_exchange_sync_at": "TEXT",
-        "exchange_payload": "TEXT",
-    }
-    for column, definition in additions.items():
-        if column not in columns:
-            connection.execute(f"ALTER TABLE execution_trades ADD COLUMN {column} {definition}")
+    for table, additions in (
+        (
+            "execution_trades",
+            {
+                "portfolio_id": "TEXT NOT NULL DEFAULT 'default'",
+                "fill_price": "REAL",
+                "filled_at": "TEXT",
+                "stop_order_id": "TEXT",
+                "tp_order_ids": "TEXT",
+                "last_exchange_sync_at": "TEXT",
+                "exchange_payload": "TEXT",
+            },
+        ),
+        ("execution_signals", {"portfolio_id": "TEXT NOT NULL DEFAULT 'default'"}),
+        ("execution_events", {"portfolio_id": "TEXT NOT NULL DEFAULT 'default'"}),
+    ):
+        columns = {row["name"] for row in connection.execute(f"PRAGMA table_info({table})").fetchall()}
+        for column, definition in additions.items():
+            if column not in columns:
+                connection.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_execution_trades_portfolio ON execution_trades(portfolio_id, status)")
+    connection.execute("CREATE INDEX IF NOT EXISTS idx_execution_signals_portfolio ON execution_signals(portfolio_id, created_at)")
+
+
+def _state_key(base_key: str, portfolio_id: str = "default") -> str:
+    return base_key if portfolio_id == "default" else f"{portfolio_id}:{base_key}"
 
 
 def signal_hash(signal: SignalIn) -> str:
+    pid = signal.portfolio_id or "default"
+    prefix = "" if pid == "default" else f"{pid}:"
     if signal.signal_id:
-        return signal.signal_id
+        return f"{prefix}{signal.signal_id}"
     rounded_entry = round(signal.entry, 6)
-    return f"{signal.pair}:{signal.side.value}:{rounded_entry}:{signal.timeframe}:{signal.created_at.isoformat()[:16]}"
+    return f"{prefix}{signal.pair}:{signal.side.value}:{rounded_entry}:{signal.timeframe}:{signal.created_at.isoformat()[:16]}"
 
 
-def get_status() -> BotStatus:
+def get_status(portfolio_id: str = "default") -> BotStatus:
     with get_connection() as connection:
-        row = connection.execute("SELECT value FROM execution_state WHERE key = 'status'").fetchone()
+        row = connection.execute(
+            "SELECT value FROM execution_state WHERE key = ?",
+            (_state_key("status", portfolio_id),),
+        ).fetchone()
     return BotStatus(row["value"] if row else "active")
 
 
-def set_status(status: BotStatus) -> None:
+def set_status(status: BotStatus, portfolio_id: str = "default") -> None:
     with get_connection() as connection:
-        connection.execute("INSERT OR REPLACE INTO execution_state (key, value) VALUES ('status', ?)", (status.value,))
+        connection.execute(
+            "INSERT OR REPLACE INTO execution_state (key, value) VALUES (?, ?)",
+            (_state_key("status", portfolio_id), status.value),
+        )
 
 
 def state_value(key: str, default: str | None = None) -> str | None:
@@ -186,41 +225,95 @@ def runtime_base_risk_percent() -> float:
         return settings.base_risk_percent
 
 
-def account_balance() -> float:
+def account_balance(portfolio_id: str = "default") -> float:
     settings = get_execution_settings()
-    stored_balance = state_value("account_balance")
+    stored_balance = state_value(_state_key("account_balance", portfolio_id))
     if stored_balance is not None:
         try:
             return float(stored_balance)
         except ValueError:
             pass
     with get_connection() as connection:
-        row = connection.execute("SELECT balance_after FROM execution_trades WHERE balance_after IS NOT NULL ORDER BY id DESC LIMIT 1").fetchone()
+        row = connection.execute(
+            "SELECT balance_after FROM execution_trades WHERE portfolio_id = ? AND balance_after IS NOT NULL ORDER BY id DESC LIMIT 1",
+            (portfolio_id,),
+        ).fetchone()
     return float(row["balance_after"]) if row else settings.starting_balance
 
 
-def set_account_balance(balance: float) -> None:
+def set_account_balance(balance: float, portfolio_id: str = "default") -> None:
     if balance <= 0:
         return
-    set_state_value("account_balance", str(balance))
-    set_state_value("account_balance_synced_at", datetime.now(timezone.utc).isoformat())
+    set_state_value(_state_key("account_balance", portfolio_id), str(balance))
+    set_state_value(_state_key("account_balance_synced_at", portfolio_id), datetime.now(timezone.utc).isoformat())
 
 
-def open_trade_count() -> int:
+def record_mtm_snapshot(realized_balance: float, unrealized_pnl: float = 0.0, portfolio_id: str = "default") -> dict[str, float]:
+    from execution_bot.portfolio_accounting import compute_drawdown_percent, compute_mtm_equity
+
+    mtm_eq = compute_mtm_equity(realized_balance, unrealized_pnl)
+    peak_raw = state_value(_state_key("peak_mtm_equity", portfolio_id))
+    prev_peak = float(peak_raw) if peak_raw is not None else mtm_eq
+    peak_eq = max(prev_peak, mtm_eq)
+    dd_pct = compute_drawdown_percent(peak_eq, mtm_eq)
+    set_state_value(_state_key("peak_mtm_equity", portfolio_id), str(peak_eq))
+    set_state_value(_state_key("current_mtm_equity", portfolio_id), str(mtm_eq))
+    set_state_value(_state_key("mtm_drawdown_percent", portfolio_id), str(dd_pct))
     with get_connection() as connection:
-        row = connection.execute("SELECT COUNT(*) AS count FROM execution_trades WHERE status = 'open'").fetchone()
+        connection.execute(
+            """
+            INSERT INTO execution_mtm_snapshots
+            (portfolio_id, realized_balance, unrealized_pnl, mtm_equity, peak_mtm_equity, drawdown_percent)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (portfolio_id, realized_balance, unrealized_pnl, mtm_eq, peak_eq, dd_pct),
+        )
+    return {"mtm_equity": mtm_eq, "peak_mtm_equity": peak_eq, "drawdown_percent": dd_pct}
+
+
+def current_mtm_drawdown_percent(portfolio_id: str = "default") -> float:
+    raw = state_value(_state_key("mtm_drawdown_percent", portfolio_id))
+    if raw is None:
+        return 0.0
+    try:
+        return float(raw)
+    except ValueError:
+        return 0.0
+
+
+def open_trade_count(portfolio_id: str = "default") -> int:
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT COUNT(*) AS count FROM execution_trades WHERE status = 'open' AND portfolio_id = ?",
+            (portfolio_id,),
+        ).fetchone()
     return int(row["count"])
 
 
-def open_exposure_for_symbol(symbol: str) -> float:
+def open_exposure_for_symbol(symbol: str, portfolio_id: str = "default") -> float:
     with get_connection() as connection:
-        row = connection.execute("SELECT COALESCE(SUM(position_size * entry), 0) AS exposure FROM execution_trades WHERE status = 'open' AND symbol = ?", (symbol,)).fetchone()
+        row = connection.execute(
+            "SELECT COALESCE(SUM(position_size * entry), 0) AS exposure FROM execution_trades WHERE status = 'open' AND symbol = ? AND portfolio_id = ?",
+            (symbol, portfolio_id),
+        ).fetchone()
     return float(row["exposure"])
 
 
-def consecutive_losses() -> int:
+def open_risk_percent_total(portfolio_id: str = "default") -> float:
     with get_connection() as connection:
-        rows = connection.execute("SELECT final_pnl FROM execution_trades WHERE status = 'closed' AND final_pnl IS NOT NULL ORDER BY id DESC LIMIT 5").fetchall()
+        row = connection.execute(
+            "SELECT COALESCE(SUM(risk_percent), 0) AS risk_pct FROM execution_trades WHERE status = 'open' AND portfolio_id = ?",
+            (portfolio_id,),
+        ).fetchone()
+    return float(row["risk_pct"])
+
+
+def consecutive_losses(portfolio_id: str = "default") -> int:
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT final_pnl FROM execution_trades WHERE status = 'closed' AND portfolio_id = ? AND final_pnl IS NOT NULL ORDER BY id DESC LIMIT 5",
+            (portfolio_id,),
+        ).fetchall()
     losses = 0
     for row in rows:
         if float(row["final_pnl"]) < 0:
@@ -230,47 +323,68 @@ def consecutive_losses() -> int:
     return losses
 
 
-def daily_pnl() -> float:
+def last_loss_closed_at(portfolio_id: str = "default") -> datetime | None:
+    with get_connection() as connection:
+        row = connection.execute(
+            "SELECT closed_at FROM execution_trades WHERE status = 'closed' AND portfolio_id = ? AND final_pnl < 0 AND closed_at IS NOT NULL ORDER BY id DESC LIMIT 1",
+            (portfolio_id,),
+        ).fetchone()
+    if not row or not row["closed_at"]:
+        return None
+    dt = datetime.fromisoformat(str(row["closed_at"]).replace("Z", "+00:00"))
+    return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
+
+
+def daily_pnl(portfolio_id: str = "default") -> float:
     since = (datetime.now(timezone.utc) - timedelta(days=1)).isoformat()
     with get_connection() as connection:
-        row = connection.execute("SELECT COALESCE(SUM(final_pnl), 0) AS pnl FROM execution_trades WHERE closed_at >= ?", (since,)).fetchone()
+        row = connection.execute(
+            "SELECT COALESCE(SUM(final_pnl), 0) AS pnl FROM execution_trades WHERE portfolio_id = ? AND closed_at >= ?",
+            (portfolio_id, since),
+        ).fetchone()
     return float(row["pnl"])
 
 
-def weekly_pnl() -> float:
+def weekly_pnl(portfolio_id: str = "default") -> float:
     since = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
     with get_connection() as connection:
-        row = connection.execute("SELECT COALESCE(SUM(final_pnl), 0) AS pnl FROM execution_trades WHERE closed_at >= ?", (since,)).fetchone()
+        row = connection.execute(
+            "SELECT COALESCE(SUM(final_pnl), 0) AS pnl FROM execution_trades WHERE portfolio_id = ? AND closed_at >= ?",
+            (portfolio_id, since),
+        ).fetchone()
     return float(row["pnl"])
 
 
 def is_duplicate(signal: SignalIn, duplicate_window_seconds: int) -> bool:
     cutoff = (datetime.now(timezone.utc) - timedelta(seconds=duplicate_window_seconds)).isoformat()
+    pid = signal.portfolio_id or "default"
     with get_connection() as connection:
         row = connection.execute(
             """
             SELECT id FROM execution_signals
-            WHERE pair = ? AND side = ? AND timeframe = ? AND ABS(entry - ?) < 0.000001 AND created_at >= ? AND accepted = 1
+            WHERE portfolio_id = ? AND pair = ? AND side = ? AND timeframe = ? AND ABS(entry - ?) < 0.000001 AND created_at >= ? AND accepted = 1
             LIMIT 1
             """,
-            (signal.pair, signal.side.value, signal.timeframe, signal.entry, cutoff),
+            (pid, signal.pair, signal.side.value, signal.timeframe, signal.entry, cutoff),
         ).fetchone()
     return row is not None
 
 
 def claim_signal(signal: SignalIn) -> bool:
     key = signal_hash(signal)
+    pid = signal.portfolio_id or "default"
     try:
         with get_connection() as connection:
             connection.execute(
                 """
                 INSERT INTO execution_signals
-                (signal_hash, signal_id, pair, side, entry, confidence, timeframe, exchange, reason, accepted, rejection_reason, payload)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'processing', ?)
+                (signal_hash, signal_id, portfolio_id, pair, side, entry, confidence, timeframe, exchange, reason, accepted, rejection_reason, payload)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 'processing', ?)
                 """,
                 (
                     key,
                     signal.signal_id,
+                    pid,
                     signal.pair,
                     signal.side.value,
                     signal.entry,
@@ -288,12 +402,13 @@ def claim_signal(signal: SignalIn) -> bool:
 
 def record_signal(decision: SignalDecision) -> str:
     key = signal_hash(decision.signal)
+    pid = decision.signal.portfolio_id or "default"
     with get_connection() as connection:
         connection.execute(
             """
             INSERT INTO execution_signals
-            (signal_hash, signal_id, pair, side, entry, confidence, timeframe, exchange, reason, accepted, rejection_reason, payload)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (signal_hash, signal_id, portfolio_id, pair, side, entry, confidence, timeframe, exchange, reason, accepted, rejection_reason, payload)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(signal_hash) DO UPDATE SET
               accepted = CASE
                 WHEN execution_signals.accepted = 1 AND excluded.accepted = 0 THEN execution_signals.accepted
@@ -308,6 +423,7 @@ def record_signal(decision: SignalDecision) -> str:
             (
                 key,
                 decision.signal.signal_id,
+                pid,
                 decision.signal.pair,
                 decision.signal.side.value,
                 decision.signal.entry,
@@ -323,15 +439,20 @@ def record_signal(decision: SignalDecision) -> str:
     return key
 
 
-def log_event(event_type: str, details: dict[str, Any] | str | None = None, trade_id: int | None = None) -> None:
+def log_event(
+    event_type: str,
+    details: dict[str, Any] | str | None = None,
+    trade_id: int | None = None,
+    portfolio_id: str = "default",
+) -> None:
     if isinstance(details, str) or details is None:
         payload = details
     else:
         payload = json.dumps(details)
     with get_connection() as connection:
         connection.execute(
-            "INSERT INTO execution_events (trade_id, event_type, details) VALUES (?, ?, ?)",
-            (trade_id, event_type, payload),
+            "INSERT INTO execution_events (trade_id, portfolio_id, event_type, details) VALUES (?, ?, ?, ?)",
+            (trade_id, portfolio_id, event_type, payload),
         )
 
 
@@ -360,15 +481,17 @@ def recent_event_count(event_type: str, window_seconds: int) -> int:
 
 
 def record_trade(signal_key: str, plan: ExecutionPlan, order_id: str | None = None) -> int:
+    pid = plan.portfolio_id or "default"
     with get_connection() as connection:
         cursor = connection.execute(
             """
             INSERT INTO execution_trades
-            (signal_hash, symbol, side, entry, stop_loss, position_size, leverage, risk_amount, risk_percent, take_profits, mode, exchange_order_id, notes)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            (signal_hash, portfolio_id, symbol, side, entry, stop_loss, position_size, leverage, risk_amount, risk_percent, take_profits, mode, exchange_order_id, notes)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 signal_key,
+                pid,
                 plan.symbol,
                 plan.side.value,
                 plan.entry,
@@ -384,7 +507,10 @@ def record_trade(signal_key: str, plan: ExecutionPlan, order_id: str | None = No
             ),
         )
         trade_id = int(cursor.lastrowid)
-        connection.execute("INSERT INTO execution_events (trade_id, event_type, details) VALUES (?, 'entry', ?)", (trade_id, plan.model_dump_json()))
+        connection.execute(
+            "INSERT INTO execution_events (trade_id, portfolio_id, event_type, details) VALUES (?, ?, 'entry', ?)",
+            (trade_id, pid, plan.model_dump_json()),
+        )
     return trade_id
 
 
@@ -435,15 +561,19 @@ def close_trade(trade_id: int, final_pnl: float, balance: float | None = None, n
         set_account_balance(float(balance))
 
 
-def list_open_trades(limit: int = 10) -> list[dict[str, Any]]:
+def list_open_trades(limit: int = 10, portfolio_id: str | None = None) -> list[dict[str, Any]]:
     with get_connection() as connection:
-        return [
-            dict(row)
-            for row in connection.execute(
+        if portfolio_id is not None:
+            rows = connection.execute(
+                "SELECT * FROM execution_trades WHERE status = 'open' AND portfolio_id = ? ORDER BY id DESC LIMIT ?",
+                (portfolio_id, limit),
+            ).fetchall()
+        else:
+            rows = connection.execute(
                 "SELECT * FROM execution_trades WHERE status = 'open' ORDER BY id DESC LIMIT ?",
                 (limit,),
             ).fetchall()
-        ]
+        return [dict(row) for row in rows]
 
 
 def list_closed_trades(limit: int = 10) -> list[dict[str, Any]]:
